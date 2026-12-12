@@ -1,0 +1,19 @@
+{
+  "name": "game-slop",
+  "version": "1.0.0",
+  "description": "Small games, prototypes, and game-dev agent workflows, split out from `motion-bits`.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "phaser": "^4.3.0"
+  }
+}
