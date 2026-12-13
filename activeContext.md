@@ -1,0 +1,77 @@
+# game-slop active context
+
+## 2026-12-13 HetcoGames “The AI Smell of Good UI” guide
+
+### Plan
+- [x] Fetch the full article text (site is a JS shell; Markdown source lives at `md/Gaming articles (3).md`) and the other two essays in the series
+- [x] Check the author’s GitHub (`HetcoGames` org) and live Pages projects for repos, skills, and examples
+- [x] Write `docs/guides/hetco-ai-smell-good-ui.md` — insights, lessons, skills/exercises, examples
+- [x] Index the guide in `AGENTS.md` and `README.md`
+- [x] Verify: guide links resolve, counts/licenses quoted correctly, `git status` shows only intended files
+
+### Review / Results
+- Guide added (73 lines): Part 3 insights (11), series lessons (Parts 1–2), 10 labelled exercises + five-screen check, examples incl. Music Lab.
+- Author GitHub: `HetcoGames` org, `public_repos: 0`, profile “no public repositories” (`VERIFIED` 2026-12-13); Pages sources 404 via API unauthenticated — no installable skill/repo exists to add (`NOT FOUND`). Music Lab engine is evaluation/personal-only; commercial shipping needs a licence from Simon Johnson.
+- Verification: `python -X utf8 C:/Users/tukum/scratch/verify_hetco.py` — 19/20 checks pass (the 1 “fail” was my own >100-line padding expectation; 73 long lines matches the other guides’ 14–52). Source/article, GitHub, and Music Lab URLs all HTTP 200; local index links resolve.
+- `git status`: `AGENTS.md`/`README.md` modified, guide + this file untracked. Not committed/pushed.
+
+## 2026-12-13 First-game workflow artifact
+
+Scope (user's answers): workflow map only, no game inside; world = energy work in general; mechanic decided later, so it is a picker.
+
+### Plan
+- [x] Build `docs/pilot/first-game-workflow.html`: 6 steps on a power line, pickers that rewrite the prompts, tool board, artifact limits, sources
+- [x] Drive it in a browser (steps, pickers, checks, copy, saved state) and look at phone and desktop screenshots
+- [x] Publish as a private artifact and index it in `README.md`
+
+### Review / Results
+- Published, private: https://claude.ai/artifact/Synw28bqoCsHDVdL5o98QL (slug d2626c80-4bfe-4d60-bab4-77dad0dec6a5).
+- Playwright run at 393, 360, 720 and 1440 px: all checks pass (pickers, checks, copy, saved state, reset, no overflow, 44 px targets, no page errors). Opened and clicked on the live link in Helium.
+- Not checked: a physical phone. The prompts have not been run yet.
+- Next: pick mechanics, run the Brief prompt. Game goes in `games/energy-pilot/`.
+
+## 2026-12-13 Brick breaker direction
+
+User's direction: Arkanoid-style brick breaker with energy power-ups, levels and themes, going wild like DX-Ball and Richard Davey's Pong games on sixfingerpunch.com (Racket and Tennis).
+
+- [x] Watch both Six Finger Punch games run for 100 seconds and note how they escalate
+- [x] Change the workflow page from six mechanics to worlds, drops and the moment the world changes
+- [x] Draft `design/game-brief.md`
+- [ ] User approves the brief
+- [ ] Grey-box sketches: bat feel, ball storm, world flip
+
+### Review / Results
+- Republished to the same private link (version 1797117590-5c2c). Playwright passes at 393, 360, 720 and 1440 px, `shot.py --artifact` passes, and the live page was clicked through in Helium.
+- No game code yet. Not checked: a physical phone.
+
+## 2026-12-13 Era-progression art overhaul (dark dragon Asia + de-slopped sprites)
+
+User's direction:
+- Asia coal belt theme needs a **dark dragon** look instead of the shaggy smog beast.
+- Current sprites look like AI slop; redo all 6 levels and sprites on a **game-art-history progression** (1-bit B&W pixel -> 8-bit -> 16-bit -> cel cartoon -> modern cel/anime -> dark ink dragon) fused with energy history (like Phaser's Racket/Tennis).
+- Use `/necro` lanes for era art-direction & prompt writing, then run free `banana.py` sequentially in the browser queue, then update `design/game-brief.md` and `docs/pilot/first-game-workflow.html`.
+
+### Plan
+- [x] Run 2 `/necro` lanes (`era-art` for 6 era level background prompts incl. dark dragon Asia; `era-sprites` for per-era non-slop sprite sheet prompts)
+- [x] Verify & synthesize prompts, then generate 6 level backgrounds + 4 era sprite sheets via free `banana.py` (sequential browser queue) and visually inspect every image
+- [x] Slice sprite sheets (`banana.py sprites --grid 3x3 --count 8`), convert to WebP data URIs, and update `docs/pilot/art/`, `design/game-brief.md`, and `docs/pilot/first-game-workflow.html`
+- [x] Run `docs/pilot/test_workflow.py` and `shot.py --artifact`, inspect PNGs, and record results
+
+### Review / Results
+- `/necro` lanes (`era-art`, `era-sprites`, OpenCode `opencode-go/deepseek-v4.1-flash`) produced `era-art.md`, `era-sprites.md`, and 10 Nano Banana 3 prompts, then were cleaned up.
+- All 10 assets generated free via `banana.py` (Nano Banana 3, 0 credits spent): 6 era backgrounds (`ny` 1-bit B&W pixel, `niagara` 8-bit NES, `denmark` 16-bit SNES, `europe` 90s cel cartoon, `vietnam` modern anime cel, `asia` dark ink coal dragon) + 4 transparent 4×2 sprite sheets (`sprites-1bit`, `clean` 16-bit, `fossil` 16-bit with iron smog dragon head, `sprites-cel-boss` with dark obsidian coal dragon). Pilot caught Flow's 16:9 crop on `1024x1024`, fixed to `1600x800` (4×2).
+- Updated `docs/pilot/art/`, `design/game-brief.md`, and `docs/pilot/first-game-workflow.html` (882 KB, down from 1.18 MB, with per-era sprite evolution in Step 3 Look and `/necro + banana` workflow copy).
+- Verification: `python -X utf8 docs/pilot/test_workflow.py _era/shots` → `ALL PASS []` (phone 393px, small 360px dark, pane 720px, desktop 1440px); `shot.py --artifact` → OK on phone, phone-landscape, and desktop; all screenshots visually inspected.
+
+## 2026-12-13 era-sprites lane: non-slop sprite prompts
+
+### Plan
+- [x] Read `design/game-brief.md`, `docs/pilot/art/clean.txt` and `fossil.txt`, and confirm the 0..7 order against `docs/pilot/first-game-workflow.html` lines 131-136
+- [x] Write `_era/prompts/sprites-1bit.txt`, `sprites-16bit-clean.txt`, `sprites-16bit-fossil.txt`, `sprites-cel-boss.txt`
+- [x] Write `era-sprites.md`: anti-slop rules, era table, grid map, per-sheet cell map, index map, palettes, generate/slice recipe, QA list
+- [x] Verify every file (start line, grid sentence verbatim, 100-170 words, one paragraph, ends with the no-text line, no dollar sign)
+
+### Review / Results
+- Index map confirmed: clean 0 solar, 1 wind, 2 hydro, 3 nuclear, 4 geothermal, 5 battery, 6 interconnector, 7 fusion (fusion is line 133, the gamble group, which is why line 131 only lists seven clean drops). Fossil 0 coal, 1 oil, 2 gas, 3 power station (no HTML sprite index), 4 coal train, 5 smog, 6 oil slick, 7 locked contract.
+- Word counts: 162 / 168 / 169 / 170. Check script `C:/Users/tukum/AppData/Local/Temp/opencode/check_sprites.py` reports ALL_PASS on all files.
+- Not done here (next step, separate run): image generation with `banana.py`, slicing with `sprites --grid 3x3 --count 8`, and wiring the cells into `docs/pilot/art/`. No file under `docs/pilot/art/`, `design/game-brief.md` or `first-game-workflow.html` was touched.

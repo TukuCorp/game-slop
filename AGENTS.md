@@ -28,11 +28,12 @@ Small games, playable prototypes, and game-dev agent workflows, split out from `
   - `docs/guides/nano-banana-3-game-stack.md` — AI game stack, Nano Banana 3 transparent RGBA sprite sheets (`gemini-nano-banana-3`), and image-first 3D/arena workflows.
   - `docs/guides/phaser-4-3-arrakis.md` — Phaser 4.3 World3D, SDF shapes, docs MCP, and 33 official skills.
   - `docs/guides/papercraft-threejs-fal.md` — Paper Odyssey (`three.js` + `papercraft` + `fal`) workflow.
+  - `docs/guides/hetco-ai-smell-good-ui.md` — HetcoGames (Simon Johnson) essay series on the AI monoculture in game UI: logo test, one-page rulebook, identity-vs-utility, and 10 exercises; author GitHub has no public repos/skills, Music Lab engine is evaluation-only (commercial licence required to ship).
 - **Catalog**: `docs/game-skills-and-tools.md` — full inventory from GitHub `tukumalu` star lists and X `@tukumalu91` bookmarks.
 
 ## Default Prototype Workflow
 1. Write a 1-page `design/game-brief.md` with Keep / Avoid / Out-of-scope lines (Donchitos v1.3 pattern).
-2. Lock a visual style-key or reference image before generating assets (xikhar / Kevin Ngo pattern).
+2. Lock a visual style-key or reference image before generating assets (xikhar / Kevin Ngo pattern). Generate sprites, atlases, backgrounds and music with the global `/banana` skill.
 3. Build a playable browser prototype (Phaser 4.3, `papercraft`, or `pixelcore`) and verify with a runnable check + screenshot (`shot.py`) before calling done.
 
 ## Rules
