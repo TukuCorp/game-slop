@@ -1,0 +1,202 @@
+[
+  {
+    "key": "ny",
+    "caption": "Pearl Street lamps flicker over the first fossil wall",
+    "cleanShare": 12,
+    "score": 1250,
+    "lives": 3,
+    "ball": {"x": 560, "y": 1120, "trail": [[425, 1015], [470, 1050], [515, 1085]]},
+    "extraBalls": [],
+    "bat": {"x": 540},
+    "rows": [
+      {"type": "coal", "y": 320, "missing": []},
+      {"type": "coal", "y": 400, "missing": [7]},
+      {"type": "gas", "y": 480, "missing": [3]},
+      {"type": "gas", "y": 560, "missing": []},
+      {"type": "oil", "y": 640, "missing": [0, 4]},
+      {"type": "oil", "y": 720, "missing": [2, 5]}
+    ],
+    "drops": [
+      {"id": "solar", "x": 200, "y": 950},
+      {"id": "wind", "x": 820, "y": 950},
+      {"id": "brownout", "x": 500, "y": 1350},
+      {"id": "fusion", "x": 800, "y": 1350}
+    ],
+    "enemies": [],
+    "twist": "Plain classic: one ball, straight rules, then the tear"
+  },
+  {
+    "key": "niagara",
+    "caption": "Sine wave ball swings past the falls dynamo",
+    "cleanShare": 29,
+    "score": 3600,
+    "lives": 3,
+    "ball": {"x": 340, "y": 1140, "trail": [[205, 1050], [250, 1080], [295, 1110]]},
+    "extraBalls": [[880, 1140]],
+    "bat": {"x": 620},
+    "rows": [
+      {"type": "coal", "y": 320, "missing": [4]},
+      {"type": "coal", "y": 400, "missing": [1, 6]},
+      {"type": "gas", "y": 480, "missing": [0]},
+      {"type": "gas", "y": 560, "missing": [3, 7]},
+      {"type": "oil", "y": 640, "missing": [2, 5]},
+      {"type": "oil", "y": 720, "missing": [1, 4, 6]}
+    ],
+    "drops": [
+      {"id": "geothermal", "x": 200, "y": 950},
+      {"id": "battery", "x": 500, "y": 1350},
+      {"id": "interconnector", "x": 800, "y": 1350},
+      {"id": "curtailment", "x": 320, "y": 1470}
+    ],
+    "enemies": [
+      {"id": "train", "x": 820, "y": 950, "w": 220},
+      {"id": "smog", "x": 500, "y": 950, "w": 160}
+    ],
+    "twist": "Ball swings along a sine wave drawn 1 second ahead"
+  },
+  {
+    "key": "denmark",
+    "caption": "Gusts bend balls between eleven offshore turbines",
+    "cleanShare": 47,
+    "score": 5400,
+    "lives": 3,
+    "ball": {"x": 700, "y": 1180, "trail": [[835, 1090], [790, 1120], [745, 1150]]},
+    "extraBalls": [[300, 1180]],
+    "bat": {"x": 460},
+    "rows": [
+      {"type": "coal", "y": 320, "missing": []},
+      {"type": "coal", "y": 400, "missing": [5]},
+      {"type": "gas", "y": 480, "missing": [2, 6]},
+      {"type": "gas", "y": 560, "missing": [1]},
+      {"type": "oil", "y": 640, "missing": [0, 3, 7]},
+      {"type": "oil", "y": 720, "missing": [4, 6]}
+    ],
+    "drops": [
+      {"id": "wind", "x": 200, "y": 950},
+      {"id": "solar", "x": 800, "y": 1350},
+      {"id": "gasprice", "x": 200, "y": 1350},
+      {"id": "negative", "x": 640, "y": 1470}
+    ],
+    "enemies": [
+      {"id": "slick", "x": 880, "y": 950, "w": 180},
+      {"id": "smog", "x": 500, "y": 950, "w": 160}
+    ],
+    "twist": "Gusts bend the ball, shown 1 second ahead; turbine blades deflect"
+  },
+  {
+    "key": "europe",
+    "caption": "Portals link countries across daylight hills and pylons",
+    "cleanShare": 65,
+    "score": 7300,
+    "lives": 3,
+    "ball": {"x": 480, "y": 1200, "trail": [[345, 1095], [390, 1130], [435, 1165]]},
+    "extraBalls": [[760, 1080], [350, 1450]],
+    "bat": {"x": 580},
+    "rows": [
+      {"type": "coal", "y": 320, "missing": [2]},
+      {"type": "coal", "y": 400, "missing": [0, 7]},
+      {"type": "gas", "y": 480, "missing": [5]},
+      {"type": "gas", "y": 560, "missing": [2, 4]},
+      {"type": "oil", "y": 640, "missing": [1, 3, 5, 7]},
+      {"type": "oil", "y": 720, "missing": [0, 2, 6]}
+    ],
+    "drops": [
+      {"id": "interconnector", "x": 820, "y": 950},
+      {"id": "hydro", "x": 200, "y": 1350},
+      {"id": "brownout", "x": 800, "y": 1350},
+      {"id": "gasprice", "x": 640, "y": 1470}
+    ],
+    "enemies": [
+      {"id": "contract", "x": 200, "y": 950, "w": 180},
+      {"id": "train", "x": 500, "y": 950, "w": 220}
+    ],
+    "twist": "Ring portals teleport balls between linked countries"
+  },
+  {
+    "key": "vietnam",
+    "caption": "Solar panels split balls into melting beams",
+    "cleanShare": 82,
+    "score": 9200,
+    "lives": 3,
+    "ball": {"x": 620, "y": 1120, "trail": [[485, 1225], [530, 1190], [575, 1155]]},
+    "extraBalls": [[860, 1320], [280, 1320]],
+    "bat": {"x": 500},
+    "rows": [
+      {"type": "coal", "y": 320, "missing": [6]},
+      {"type": "coal", "y": 400, "missing": [2, 4]},
+      {"type": "gas", "y": 480, "missing": [0, 3]},
+      {"type": "gas", "y": 560, "missing": [5, 7]},
+      {"type": "oil", "y": 640, "missing": [1, 4, 6]},
+      {"type": "oil", "y": 720, "missing": [3, 6]}
+    ],
+    "drops": [
+      {"id": "solar", "x": 820, "y": 950},
+      {"id": "geothermal", "x": 200, "y": 950},
+      {"id": "fusion", "x": 640, "y": 1470},
+      {"id": "negative", "x": 320, "y": 1470}
+    ],
+    "enemies": [
+      {"id": "slick", "x": 500, "y": 950, "w": 180},
+      {"id": "contract", "x": 300, "y": 1150, "w": 180}
+    ],
+    "twist": "Solar panels split balls into brick-melting beams"
+  },
+  {
+    "key": "asia",
+    "caption": "The coal dragon coils above the final wall",
+    "cleanShare": 96,
+    "score": 11500,
+    "lives": 3,
+    "ball": {"x": 540, "y": 1240, "trail": [[450, 1105], [480, 1150], [510, 1195]]},
+    "extraBalls": [[840, 1120]],
+    "bat": {"x": 560},
+    "rows": [
+      {"type": "coal", "y": 320, "missing": [0, 1, 4, 5, 7]},
+      {"type": "coal", "y": 400, "missing": [2, 3, 6, 7]},
+      {"type": "gas", "y": 480, "missing": [1, 5]},
+      {"type": "gas", "y": 560, "missing": [0, 4, 6]},
+      {"type": "oil", "y": 640, "missing": [2, 7]},
+      {"type": "oil", "y": 720, "missing": [3, 6]}
+    ],
+    "drops": [
+      {"id": "nuclear", "x": 200, "y": 950},
+      {"id": "battery", "x": 800, "y": 1350},
+      {"id": "breaker", "x": 200, "y": 1350},
+      {"id": "polarity", "x": 640, "y": 1470}
+    ],
+    "enemies": [
+      {"id": "train", "x": 820, "y": 950, "w": 220},
+      {"id": "slick", "x": 500, "y": 950, "w": 180},
+      {"id": "contract", "x": 300, "y": 1150, "w": 180}
+    ],
+    "twist": "Live dark coal dragon boss; retire the last coal plant to win"
+  },
+  {
+    "key": "tear",
+    "caption": "Black and white New York tears into Niagara colour",
+    "cleanShare": 20,
+    "score": 2100,
+    "lives": 3,
+    "ball": {"x": 520, "y": 1160, "trail": [[385, 1055], [430, 1090], [475, 1125]]},
+    "extraBalls": [],
+    "bat": {"x": 540},
+    "rows": [
+      {"type": "coal", "y": 320, "missing": []},
+      {"type": "coal", "y": 400, "missing": [6]},
+      {"type": "gas", "y": 480, "missing": [3]},
+      {"type": "gas", "y": 560, "missing": [7]},
+      {"type": "oil", "y": 640, "missing": [0, 4]},
+      {"type": "oil", "y": 720, "missing": [2, 5, 7]}
+    ],
+    "drops": [
+      {"id": "hydro", "x": 200, "y": 1350},
+      {"id": "nuclear", "x": 820, "y": 950},
+      {"id": "breaker", "x": 360, "y": 1470},
+      {"id": "polarity", "x": 920, "y": 1470}
+    ],
+    "enemies": [
+      {"id": "smog", "x": 620, "y": 950, "w": 180}
+    ],
+    "twist": "Screen tears open mid-rally while the ball is in flight, no pause"
+  }
+]

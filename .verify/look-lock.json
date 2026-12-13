@@ -1,0 +1,31 @@
+{
+  "task": "lock the Gridbreaker look",
+  "claims": [
+    {
+      "id": "tear-fixed",
+      "claim": "the torn layer is no longer stretched at 400x710",
+      "run": "python -X utf8 games/energy-pilot/sketches/test_tear.py",
+      "fails_on_base": true,
+      "base_fail_pattern": "tear layer stretched",
+      "base_setup": "cp \"$(git rev-parse --path-format=absolute --git-common-dir)/../games/energy-pilot/sketches/test_tear.py\" games/energy-pilot/sketches/"
+    },
+    {
+      "id": "phone-page",
+      "claim": "the tabbed sketch page works by touch at phone sizes",
+      "run": "python -X utf8 games/energy-pilot/sketches/test_phone.py",
+      "expect_output": "ALL PASS"
+    },
+    {
+      "id": "workflow-page",
+      "claim": "the workflow page links the sketches and passes its checks",
+      "run": "python -X utf8 docs/pilot/test_workflow.py reports/shots",
+      "expect_output": "ALL PASS"
+    },
+    {
+      "id": "era-art",
+      "claim": "approved sheets, backgrounds and mock-ups are in the project",
+      "run": "python -X utf8 .verify/checks/check_era_art.py",
+      "expect_output": "sheets 15 ok"
+    }
+  ]
+}
