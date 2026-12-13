@@ -1,55 +1,55 @@
-# Game brief: clean power vs fossil wall (working title)
+# Gridbreaker — One-Page Game Brief
 
-Status: draft, waiting for approval. Lines marked (guess) are not decided yet.
+Status: ready for approval.
 
-**Pitch.** You move one bat. Clean power drops are your weapons. The brick wall is the fossil fleet, stacked in [merit order](https://www.cleanenergywire.org/factsheets/setting-power-price-merit-order-effect): the plants that cost most to run sit lowest and go first, with oil at the bottom, then gas, and coal at the top. Each brick broken raises the clean share from 0 to 100%. Nuclear is clean power, not renewable, so the good side is called clean power.
+**Pitch.** One bat, one HTML file (Phaser 4.3, phone and desktop). Clean power drops are your weapons; the brick wall is the fossil fleet in [merit order](https://www.cleanenergywire.org/factsheets/setting-power-price-merit-order-effect) (displacement order: highest marginal cost sits lowest and goes first — oil, then gas, coal on top). Nuclear is clean power, not renewable. Every brick broken raises clean share from 0% to 100%.
 
-**Player and place.** One thumb on a phone, or a mouse or arrow keys on a desktop. One HTML file built with Phaser 4.3. A full run lasts about 4 minutes (guess).
+**Core truth.** *Near impossible to beat fossil fuel legacy and status quo, even now.* Cheap, fast clean power does not empty the wall on its own: fossil rows refill, lock shut under contracts, cloud the field, and fight back. The final 10% in Asia takes longer (~48 s) than the first 20% in New York (~42 s) — only chaining clean drops cracks 100%.
 
-**How a run ends.** You run out of lives (3, guess), or you retire the last coal plant in Asia to reach 100% clean share.
+**Run and controls.** ~4 minutes across all 6 eras. **One control all run**: move the bat (thumb drag above the finger on phone; mouse or arrow keys on desktop). **3 lives**: lose one when the last ball drops or on Breaker trip; 0 lives is Blackout. **Win**: retire the last coal plant under the Asia dragon to hit 100% clean share. **Screen tear**: hitting an era's clean-share milestone (or the 45 s cap in New York) rips the screen open mid-rally while the ball is in flight — no menu, no pause.
 
-| Level (default marked *) | Visual era | History and place | What changes in play |
+## Six eras, six art histories
+
+| Era | Art era | Share & time | Energy history | Twist in play |
+|---|---|---|---|---|
+| 1. New York, 1882 | 1-bit B&W pixel | 0→20% (~42 s, cap 45 s) | Pearl Street opens [4 Sep 1882](https://ethw.org/Milestones:Pearl_Street_Station,_1882) | Plain classic, one ball, straight rules, then the tear |
+| 2. Niagara, 1896 | 8-bit NES pixel | 20→38% (~36 s) | AC reaches Buffalo [16 Nov 1896](https://www.pbs.org/tesla/ll/ll_niagara.html) | Ball swings along a sine wave drawn 1 s ahead |
+| 3. Denmark, 1991 | 16-bit SNES pixel | 38→56% (~38 s) | First offshore wind farm, [11 turbines at Vindeby](https://orsted.com/en/media/news/2017/03/the-worlds-first-offshore-wind-farm-is-retiring) | Gusts bend the ball (shown 1 s ahead); blades deflect |
+| 4. Europe, open grid | 90s cel cartoon | 56→74% (~38 s) | EU wind + solar beat fossil in 2025: [30% vs 29%](https://ember-energy.org/latest-insights/european-electricity-review-2026/) | Ring portals teleport balls between linked countries |
+| 5. Vietnam, 2020 | Modern anime cel | 74→90% (~38 s) | Solar jumped 86 MW (2018) to [~16,500 MW (2020)](https://www.iseas.edu.sg/articles-commentaries/iseas-perspective/2021-28-vietnams-solar-power-boom-policy-implications-for-other-asean-member-states-by-thang-nam-do-and-paul-j-burke/) | Solar panels split balls into brick-melting beams |
+| 6. Asia, coal belt | Dark ink dragon boss | 90→100% (~48 s) | Asia made [82% of world coal power in 2025](https://ember-energy.org/latest-insights/global-electricity-review-2026/) | Live dark coal dragon boss; retire the last coal plant |
+
+**Asia boss (dark coal dragon).** Coiled across 3 top coal segments, furnace-grate eyes lit. Exhales a refill row every 6 s and telegraphs one attack every 9 s (1.2 s cue: smog breath, locked-contract chain, coal train, or corner slicks). Retiring a segment halts refills for 8 s. Cracked with one control only — break the final coal plant to shatter the dragon at 100%.
+
+**Merit-order wall.** Oil (bottom, 1 hit, drops bat-sliding slick) · Gas (middle, 1 hit, blasts neighbours) · Coal (top, 3 hits, leaks smog).
+
+| Enemy | Status-quo pushback | Hard counter (first spawn guaranteed) | Soft counter (never a dead end) |
 |---|---|---|---|
-| 1. New York, 1882* | 1-bit B&W pixel | Edison's Pearl Street station opens on [4 September 1882](https://ethw.org/Milestones:Pearl_Street_Station,_1882). | Plain black and white, straight rules, about 45 seconds. Then the screen tears open mid-rally. |
-| 2. Niagara, 1896* | 8-bit NES pixel | Alternating current, backed by Tesla and Westinghouse, reaches Buffalo on [16 November 1896](https://www.pbs.org/tesla/ll/ll_niagara.html). | The ball swings in a wave. |
-| 3. Denmark, 1991 | 16-bit SNES pixel | First offshore wind farm, [11 turbines at Vindeby](https://orsted.com/en/media/news/2017/03/the-worlds-first-offshore-wind-farm-is-retiring). | Gusts bend the ball and turbine blades bat it back. |
-| 4. Europe, open grid* | 90s cel cartoon | Wind and solar made more EU power than fossil fuels in 2025, [30% against 29%](https://ember-energy.org/latest-insights/european-electricity-review-2026/). | The ball jumps between linked countries. |
-| 5. Vietnam, 2020 | Modern anime cel | Solar grew from 86 MW in 2018 to about [16,500 MW by the end of 2020](https://www.iseas.edu.sg/articles-commentaries/iseas-perspective/2021-28-vietnams-solar-power-boom-policy-implications-for-other-asean-member-states-by-thang-nam-do-and-paul-j-burke/). | Solar panels split the ball into beams. |
-| 6. Asia, coal belt* | Dark ink dragon boss | Asia made [82% of the world's coal power in 2025](https://ember-energy.org/latest-insights/global-electricity-review-2026/). | Dark coal-and-smog dragon looms over coal trains and locked contracts. Retire the last coal plant to win. |
+| Smog | Dark dragon smog head hides the ball | Wind clears it | Thins after 6 s |
+| Coal train | Refills a cleared row (-1 to -2% share) | Nuclear smashes it | Curtailment freezes refills |
+| Oil slick | Slides the bat (0.65× friction) | Hydro washes it away | Clears after 5 bat touches |
+| Locked contract | Chains a row shut ([coal PPAs](https://www.wri.org/insights/foreign-investment-could-stall-early-coal-retirement)) | Interconnector breaks the chain | Era tear releases banked row |
 
-| Fossil side | Role | What it does and what beats it |
-|---|---|---|
-| Oil brick | Bottom row | 1 hit. Leaves a slick that makes the bat slide. Hydro washes slicks away. |
-| Gas brick | Middle rows | 1 hit. Explodes into its neighbours. |
-| Coal brick | Top rows | 3 hits. Leaks smog. |
-| Smog | Enemy | Dark dragon smog head hides the ball. Wind clears it. |
-| Coal train | Enemy | Refills a row. Nuclear smashes it. |
-| Locked contract | Enemy | Chains a row shut ([long-term coal contracts](https://www.wri.org/insights/foreign-investment-could-stall-early-coal-retirement)). Interconnector breaks the chain. |
+## The 14 drops (differ by shape and colour; fall slowly)
 
-| Drops | Items (default marked *) |
+- **Clean power (7 — catch):** Solar (bat fires beam) · Wind (gust clears smog, lifts balls) · Hydro (wave saves lost balls, washes slicks) · Nuclear (one huge piercing ball smashes coal trains) · Geothermal (vent saves next lost ball) · Battery (doubles next catch) · Interconnector (splits balls ×3, breaks contracts).
+- **Grid trouble (3 — dodge):** Brownout (small bat, dim lights, 2× clean-share tick) · Curtailment (ball breaks nothing for 5 s, freezes refills) · Breaker trip (lose a life; fast red-outlined hazard).
+- **Market gambles (4 — your call):** Fusion (3-row blast or blank + faster ball) · Gas price shock (5× score + 2× share window, wall drops) · Negative prices (1-hit bricks, clean share drips down) · Polarity flip (up is down 8 s, coal takes 1 hit).
+
+## Rulebook: fixed vs era-shift
+
+| Never changes (all 6 eras) | Transforms each era |
 |---|---|
-| Catch (clean power) | Solar* (bat fires a beam), Wind* (gust clears smog and pushes balls up), Hydro* (wave carries lost balls back up and washes slicks away), Nuclear* (one huge ball smashes through everything), Geothermal (a vent saves the next lost ball), Battery (doubles the next drop you catch), Interconnector* (every ball splits in 3 and breaks locked contracts). |
-| Dodge | Brownout* (small bat, dim lights), Curtailment* (ball bounces but breaks nothing), Breaker trip (lose a life). |
-| Gamble | Fusion (huge blast or nothing at all), Gas price shock* (score times 5, but the wall drops), Negative prices (bricks break at a touch, but score counts down), Polarity flip* (up is down for 8 seconds). |
+| One bat control; ball, bat and drops brightest on top | Visual era (1-bit → 8-bit → 16-bit → 90s cel → anime cel → ink dragon) |
+| Drop silhouettes, merit-order wall, 0–100% clean share, 3 lives | Sprite sheet (zero AI-slop faces, readable at 40 px) and palette |
+| Fair chaos caps: ≤30 balls, ≤12 drops, ≤3 flashes/s, Calm mode | Era mechanic (wave, gusts, portals, beams, dragon boss) and Web Audio synth |
 
-**Keep**
-- The controls never change between levels.
-- The ball, bat and drops stay the brightest things on screen, drawn on top.
-- The first change of level comes mid-rally with no warning.
-- Visuals evolve through game-art history (1-bit B&W pixel → 8-bit → 16-bit → 90s cel cartoon → modern anime cel → dark ink dragon) fused with energy history, and sprites transform to match each era (free Nano Banana 3 via the banana skill; `/necro` for era art direction and prompts).
-- At most 30 balls and 12 falling drops. Drops differ by shape as well as colour.
+**Keep.** Unchanged bat controls; unannounced mid-rally first tear; game-art-history progression fused with energy history (free Nano Banana 3 via `banana` skill, `/necro` for prompts); iconic non-slop silhouettes; fair chaos caps.
 
-**Avoid**
-- Generic AI-slop cartoon clipart mascots (no goofy faces slapped onto batteries, barrels or scrolls; iconic silhouettes only).
-- More than 3 flashes a second. A Calm mode turns off shake, flashing and spinning.
-- The same dark neon look in every level.
-- Names, art, sounds or level layouts from Arkanoid, DX-Ball, Racket or Tennis.
-- Paid assets or other engines (Phaser 4.3 only).
+**Avoid.** AI-slop clipart mascots/faces; >3 flashes/s; uniform dark neon across levels; copying names, art, sound or layouts from Arkanoid, DX-Ball, Racket or Tennis; paid assets or engines other than Phaser 4.3.
 
-**Out of scope.** Accounts, online scores, multiplayer, level editor, shop, paid assets.
+**Out of scope.** Code (until approved), accounts, online leaderboards, multiplayer, level editor, shop, paid assets.
 
-**Play first, as grey boxes.** Does the bat alone feel good? Are 30 balls fun or noise? Does the first change of level land?
+**Play first (3 grey-box sketches).** (1) *Bat feel*: phone + mouse catch rate ≥60%, 20% NY within 45 s. (2) *30-ball storm*: ≤33 ms frames with 30 balls + 12 drops. (3) *Mid-rally tear*: fires in flight with zero unfair ball/life loss.
 
-**Open.** One true detail from energy work that most players would not know. The title. Whether Denmark and Vietnam ship in the first build or stay optional (guess).
-
-**References.** [DX-Ball 2](https://en.wikipedia.org/wiki/DX-Ball_2) for drops, [Racket](https://racket.sixfingerpunch.com/) and [Tennis](https://tennis.sixfingerpunch.com/) for a plain start that breaks open.
+**References.** [DX-Ball 2](https://en.wikipedia.org/wiki/DX-Ball_2) for drops; [Racket](https://racket.sixfingerpunch.com/) and [Tennis](https://tennis.sixfingerpunch.com/) for a plain start that breaks open.

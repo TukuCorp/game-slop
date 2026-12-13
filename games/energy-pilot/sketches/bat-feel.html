@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gridbreaker sketch 1 — bat feel</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0a0a0a; overflow: hidden; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #e9e9e9; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #stage { position: relative; }
+  canvas { display: block; touch-action: none; background: #101010; }
+  /* HUD lives in logical board units and is scaled with the canvas,
+     so chips never wrap or overlap bricks at any viewport size. */
+  #hud {
+    position: absolute; left: 0; top: 0; width: 400px; height: 710px;
+    transform-origin: 0 0; pointer-events: none;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 8px; padding: 8px 10px;
+  }
+  #stats { display: flex; gap: 6px; flex-wrap: nowrap; }
+  .chip {
+    font-size: 13px; letter-spacing: .04em;
+    padding: 5px 7px; border: 1px solid #3a3a3a; border-radius: 6px;
+    background: rgba(255,255,255,.07); color: #d7d7d7; white-space: nowrap;
+  }
+  .chip b { color: #fff; font-weight: 700; }
+  #restart {
+    pointer-events: auto; min-width: 48px; min-height: 48px;
+    padding: 0 14px; font: inherit; font-size: 13px;
+    font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: #111; background: #e8e8e8; border: 1px solid #fff; border-radius: 8px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  #restart:active { background: #b9b9b9; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="400" height="710" aria-label="Grey-box bat feel sketch"></canvas>
+  <div id="hud">
+    <div id="stats">
+      <span class="chip">HITS <b id="s-hits">0</b></span>
+      <span class="chip">BOUNCES <b id="s-bounces">0</b></span>
+      <span class="chip">CATCH <b id="s-catch">—</b></span>
+    </div>
+    <button id="restart" type="button">Restart</button>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  // ---- logical board (9:16 portrait) ----
+  var W = 400, H = 710;
+  var THUMB_H = 95;                 // open zone at the bottom, no bat inside
+  var BAT_W = 84, BAT_H = 12, BAT_Y = 588;
+  var BALL_R = 6, SPEED = 420, KEY_SPEED = 700;
+  var ROWS = 4, COLS = 8, MARGIN = 20, GAP = 6, BTOP = 62, BH = 18, ROW_GAP = 6;
+  var BW = (W - MARGIN * 2 - GAP * (COLS - 1)) / COLS;
+  var SHADES = ['#e6e6e6', '#cbcbcb', '#b0b0b0', '#959595'];
+
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var stage = document.getElementById('stage');
+  var hud = document.getElementById('hud');
+  var elHits = document.getElementById('s-hits'), elBounces = document.getElementById('s-bounces');
+  var elCatch = document.getElementById('s-catch'), btnRestart = document.getElementById('restart');
+
+  // ---- state ----
+  var batX = W / 2;
+  var bricks = [];
+  var bricksLeft = 0;
+  var hits = 0, bounces = 0, misses = 0;
+  var ball = null;
+  var ballCd = 0;
+  var respawnIn = 0;
+  var resetFlash = 0;
+  var keys = { left: false, right: false };
+  var sx = 1, sy = 1, drag = null;
+
+  // ---- setup ----
+  function resetWall() {
+    bricks = [];
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        bricks.push({
+          x: MARGIN + c * (BW + GAP),
+          y: BTOP + r * (BH + ROW_GAP),
+          w: BW, h: BH, row: r
+        });
+      }
+    }
+    bricksLeft = bricks.length;
+  }
+
+  function spawnBall() {
+    var a = Math.random() * 0.7 - 0.35;    // gentle ±20° serve
+    ball = {
+      x: batX,
+      y: BAT_Y - 140,
+      vx: Math.sin(a) * SPEED,
+      vy: -Math.cos(a) * SPEED
+    };
+    ballCd = 0.12;
+  }
+
+  function restart() {
+    batX = W / 2;
+    hits = 0; bounces = 0; misses = 0;
+    ballCd = 0; respawnIn = 0; resetFlash = 0;
+    resetWall();
+    spawnBall();
+  }
+
+  // ---- bat ----
+  function hitBat() {
+    if (ballCd > 0) return;
+    var off = (ball.x - batX) / (BAT_W / 2);            // -1 .. +1
+    off = off < -1 ? -1 : off > 1 ? 1 : off;
+    var ang = off * (Math.PI / 3);                       // up to ±60° from vertical
+    ball.vx = Math.sin(ang) * SPEED;
+    ball.vy = -Math.cos(ang) * SPEED;
+    ball.y = BAT_Y - BAT_H / 2 - BALL_R - 1;             // pushed clear: no sticky bat
+    ballCd = 0.06;
+    hits += 1;
+  }
+
+  function batCollide() {
+    if (!ball || ball.vy <= 0) return;                   // only on the way down
+    var top = BAT_Y - BAT_H / 2, bot = BAT_Y + BAT_H / 2;
+    if (ball.y + BALL_R < top || ball.y - BALL_R > bot) return;
+    if (ball.x + BALL_R < batX - BAT_W / 2) return;
+    if (ball.x - BALL_R > batX + BAT_W / 2) return;
+    hitBat();
+  }
+
+  // ---- ball collisions ----
+  function walls() {
+    if (ball.x - BALL_R < 0) { ball.x = BALL_R; ball.vx = Math.abs(ball.vx); }
+    else if (ball.x + BALL_R > W) { ball.x = W - BALL_R; ball.vx = -Math.abs(ball.vx); }
+    if (ball.y - BALL_R < 0) { ball.y = BALL_R; ball.vy = Math.abs(ball.vy); }
+  }
+
+  function bricksCollide() {
+    for (var i = 0; i < bricks.length; i++) {
+      var b = bricks[i];
+      if (ball.x + BALL_R < b.x || ball.x - BALL_R > b.x + b.w) continue;
+      if (ball.y + BALL_R < b.y || ball.y - BALL_R > b.y + b.h) continue;
+      var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      var px = (b.w / 2 + BALL_R) - Math.abs(ball.x - cx);
+      var py = (b.h / 2 + BALL_R) - Math.abs(ball.y - cy);
+      if (px < py) {
+        ball.x += ball.x < cx ? -px : px;
+        ball.vx = -ball.vx;
+      } else {
+        ball.y += ball.y < cy ? -py : py;
+        ball.vy = -ball.vy;
+      }
+      bricks.splice(i, 1);
+      bricksLeft -= 1;
+      bounces += 1;
+      if (bricksLeft === 0) { resetWall(); resetFlash = 0.9; }
+      return;
+    }
+  }
+
+  function loseBall() {
+    ball = null;
+    misses += 1;
+    respawnIn = 0.6;
+  }
+
+  function moveBall(dist) {
+    var s = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy) || SPEED;
+    ball.x += (ball.vx / s) * dist;
+    ball.y += (ball.vy / s) * dist;
+    walls();
+    bricksCollide();
+    batCollide();
+    if (ball && ball.y - BALL_R > H) loseBall();
+  }
+
+  // ---- update ----
+  function update(dt) {
+    ballCd = Math.max(0, ballCd - dt);
+    resetFlash = Math.max(0, resetFlash - dt);
+
+    var dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (dir !== 0) batX += dir * KEY_SPEED * dt;
+    if (batX < BAT_W / 2) batX = BAT_W / 2;
+    if (batX > W - BAT_W / 2) batX = W - BAT_W / 2;
+
+    if (!ball) {
+      if (respawnIn > 0) {
+        respawnIn -= dt;
+        if (respawnIn <= 0) spawnBall();
+      }
+      return;
+    }
+
+    var remaining = SPEED * dt;
+    while (remaining > 0 && ball) {
+      var d = remaining < 2.5 ? remaining : 2.5;          // sub-steps: no tunnelling
+      moveBall(d);
+      remaining -= d;
+    }
+  }
+
+  // ---- draw ----
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+    else ctx.rect(x, y, w, h);
+  }
+
+  function draw() {
+    ctx.setTransform(sx, 0, 0, sy, 0, 0);
+    ctx.fillStyle = '#101010';
+    ctx.fillRect(0, 0, W, H);
+
+    // open thumb zone at the bottom
+    var tzTop = H - THUMB_H;
+    ctx.fillStyle = 'rgba(255,255,255,0.045)';
+    ctx.fillRect(0, tzTop, W, THUMB_H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.moveTo(0, tzTop + 0.5);
+    ctx.lineTo(W, tzTop + 0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,0.44)';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('THUMB ZONE \u00b7 DRAG ANYWHERE', W / 2, tzTop + 32);
+    ctx.fillText('BAT SITS ABOVE YOUR FINGER', W / 2, tzTop + 48);
+
+    // bricks
+    for (var i = 0; i < bricks.length; i++) {
+      var b = bricks[i];
+      ctx.fillStyle = SHADES[b.row];
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = '#1a1a1a';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(b.x + 0.75, b.y + 0.75, b.w - 1.5, b.h - 1.5);
+    }
+
+    // bat
+    ctx.fillStyle = '#f4f4f4';
+    roundRect(batX - BAT_W / 2, BAT_Y - BAT_H / 2, BAT_W, BAT_H, 5);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.fillRect(batX - 2, BAT_Y - BAT_H / 2 + 3, 4, BAT_H - 6);
+
+    // ball
+    if (ball) {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+      ctx.stroke();
+    }
+
+    // wall respawn flash
+    if (resetFlash > 0) {
+      ctx.globalAlpha = Math.min(1, resetFlash * 1.6);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('WALL RESPAWNED', W / 2, 340);
+      ctx.globalAlpha = 1;
+    }
+
+    // board frame
+    ctx.strokeStyle = '#2a2a2a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, W - 2, H - 2);
+  }
+
+  function syncHud() {
+    var h = String(hits), b = String(bounces);
+    var denom = hits + misses;
+    var c = denom ? Math.round((hits / denom) * 100) + '%' : '\u2014';
+    if (elHits.textContent !== h) elHits.textContent = h;
+    if (elBounces.textContent !== b) elBounces.textContent = b;
+    if (elCatch.textContent !== c) elCatch.textContent = c;
+  }
+
+  // ---- pointer: 1:1 relative drag ----
+  canvas.addEventListener('pointerdown', function (e) {
+    if (drag !== null) return;
+    drag = { id: e.pointerId, x: e.clientX };
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var rect = canvas.getBoundingClientRect();
+    var k = rect.width > 0 ? W / rect.width : 1;          // css px -> logical px
+    var dx = (e.clientX - drag.x) * k;
+    drag.x = e.clientX;
+    batX += dx;
+    if (batX < BAT_W / 2) batX = BAT_W / 2;
+    if (batX > W - BAT_W / 2) batX = W - BAT_W / 2;
+    e.preventDefault();
+  });
+
+  function endDrag(e) {
+    if (!drag) return;
+    if (e && e.pointerId !== drag.id) return;
+    if (e) { try { canvas.releasePointerCapture(e.pointerId); } catch (_) {} }
+    drag = null;
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // ---- keyboard ----
+  var KEYMAP = {
+    ArrowLeft: 'left', ArrowRight: 'right',
+    a: 'left', A: 'left', d: 'right', D: 'right'
+  };
+  window.addEventListener('keydown', function (e) {
+    var k = KEYMAP[e.key];
+    if (!k) return;
+    keys[k] = true;
+    e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) {
+    var k = KEYMAP[e.key];
+    if (!k) return;
+    keys[k] = false;
+    e.preventDefault();
+  });
+  window.addEventListener('blur', function () { keys.left = keys.right = false; });
+
+  btnRestart.addEventListener('click', restart);
+
+  // ---- crisp fit: 9:16 board in any viewport, no scroll ----
+  function fit() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var scale = Math.min(vw / W, vh / H);
+    var cssW = W * scale, cssH = H * scale;
+    canvas.style.width = cssW + 'px';
+    canvas.style.height = cssH + 'px';
+    stage.style.width = cssW + 'px';
+    stage.style.height = cssH + 'px';
+    hud.style.transform = 'scale(' + (cssW / W) + ')';
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.max(1, Math.round(cssW * dpr));
+    canvas.height = Math.max(1, Math.round(cssH * dpr));
+    sx = canvas.width / W;
+    sy = canvas.height / H;
+  }
+
+  ['resize', 'orientationchange'].forEach(function (ev) {
+    window.addEventListener(ev, fit);
+  });
+
+  // ---- test hook ----
+  window.__SKETCH = {
+    getState: function () {
+      return {
+        balls: ball ? 1 : 0,
+        bricksLeft: bricksLeft,
+        batX: batX,
+        bounces: bounces,
+        misses: misses
+      };
+    }
+  };
+
+  // ---- loop ----
+  var last = 0;
+  function frame(now) {
+    var dt = last ? Math.min(0.033, (now - last) / 1000) : 0.016;
+    last = now;
+    update(dt);
+    draw();
+    syncHud();
+    requestAnimationFrame(frame);
+  }
+
+  fit();
+  resetWall();
+  spawnBall();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

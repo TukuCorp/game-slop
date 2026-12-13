@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gridbreaker sketch 2 — Ball storm (30 balls)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#080808;color:#ddd;box-sizing:border-box;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    -webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    padding:6px;height:100vh;height:100dvh}
+  #c{display:block;background:#0a0a0a;touch-action:none;border-radius:3px}
+  #bar{flex:0 0 auto;display:flex;align-items:center;gap:10px;height:48px}
+  #spawn{height:44px;min-width:180px;padding:0 18px;border:0;border-radius:8px;background:#ececec;
+    color:#101010;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  #spawn:hover{background:#fff}
+  #spawn:active{transform:translateY(1px)}
+  #note{font-size:11px;color:#6d6d6d}
+  @media (max-height:520px){#note{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" width="400" height="710" aria-label="Ball storm playfield"></canvas>
+<div id="bar">
+  <button id="spawn" type="button">Spawn 30 balls</button>
+  <span id="note">?burst=1 runs the 30-ball benchmark</span>
+</div>
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------- constants
+const W = 400, H = 710;                 // logical 9:16 portrait board
+const MAX_BALLS = 30, MAX_DROPS = 12;   // fair chaos caps
+const BALL_R = 4.5, BASE_SPEED = 250, SUB = 1 / 120;
+const BAT_Y = 600, BAT_W = 78, BAT_H = 11;
+const THUMB_Y = 615;                    // everything below is thumb zone
+const COLS = 10, ROWS = 6, BW = 34, BH = 16, GX = 4, GY = 5, BTOP = 76, BLEFT = 12;
+const EXPLODE_CHANCE = 0.3;
+
+// ---------------------------------------------------------------- elements
+const cvs = document.getElementById('c');
+const ctx = cvs.getContext('2d');
+const btn = document.getElementById('spawn');
+
+// ---------------------------------------------------------------- state
+const bat = { x: W / 2, y: BAT_Y, w: BAT_W, h: BAT_H };
+const balls = [], bricks = [], drops = [], rings = [];
+const keys = { left: false, right: false };
+const ringStamps = [];
+const frameTimes = [];
+
+let bricksAlive = 0, wallTimer = 0, respawn = 0.8, dropsSpawned = 0;
+let cssW = 400, acc = 0, last = performance.now();
+let fps = 60, avgMs = 16.7, maxMs = 16.7, catchPulse = 0;
+
+// ---------------------------------------------------------------- sizing
+function fit() {
+  const availH = window.innerHeight - 68;   // button bar + gaps + padding
+  const availW = window.innerWidth - 12;
+  const s = Math.min(availW / W, availH / H);
+  const cw = Math.max(140, Math.round(W * s));
+  const ch = Math.max(249, Math.round(H * s));
+  cssW = cw;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cvs.style.width = cw + 'px';
+  cvs.style.height = ch + 'px';
+  cvs.width = Math.round(cw * dpr);
+  cvs.height = Math.round(ch * dpr);
+  ctx.setTransform(cvs.width / W, 0, 0, cvs.height / H, 0, 0);
+}
+
+// ---------------------------------------------------------------- helpers
+function rr(x, y, w, h, r) {
+  r = Math.min(r, h / 2, w / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function newBall(x, y, ang, speed) {
+  return { x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, r: BALL_R };
+}
+
+function launchBall() {
+  if (balls.length) return;
+  balls.push(newBall(bat.x, bat.y - 18, -Math.PI / 2 + (Math.random() - 0.5) * 0.7, BASE_SPEED));
+}
+
+// ---------------------------------------------------------------- wall
+function buildWall() {
+  bricks.length = 0;
+  let expCount = 0, guard = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const e = Math.random() < EXPLODE_CHANCE;
+      if (e) expCount++;
+      bricks.push({ r, c, x: BLEFT + c * (BW + GX), y: BTOP + r * (BH + GY), w: BW, h: BH, exp: e, alive: true });
+    }
+  }
+  while (expCount < 8 && guard++ < 400) {           // never a wall without chain potential
+    const b = bricks[Math.floor(Math.random() * bricks.length)];
+    if (!b.exp) { b.exp = true; expCount++; }
+  }
+  bricksAlive = bricks.length;
+  wallTimer = 0;
+}
+
+// ---------------------------------------------------------------- flash budget
+function canRing() {                                // <= 3 crisp rings per second, no screen flash
+  const now = performance.now();
+  while (ringStamps.length && now - ringStamps[0] > 1000) ringStamps.shift();
+  if (ringStamps.length >= 3) return false;
+  ringStamps.push(now);
+  return true;
+}
+
+// ---------------------------------------------------------------- drops
+function spawnDrop(b) {
+  dropsSpawned++;
+  drops.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, vy: 54 + Math.random() * 12 });
+}
+
+function maybeDrop(b) {
+  if (drops.length >= MAX_DROPS) return;
+  if (dropsSpawned < 3) { spawnDrop(b); return; }   // first 3 drops guaranteed Interconnectors
+  if (Math.random() < 0.16) spawnDrop(b);
+}
+
+function splitBalls() {
+  const src = balls.slice();
+  for (const b of src) {
+    const a = Math.atan2(b.vy, b.vx);
+    const sp = Math.hypot(b.vx, b.vy) || BASE_SPEED;
+    for (const d of [-0.26, 0.26]) {
+      if (balls.length >= MAX_BALLS) break;
+      balls.push(newBall(b.x, b.y, a + d, sp));     // every active ball -> 3
+    }
+  }
+  while (balls.length > MAX_BALLS) balls.shift();    // hard clamp, oldest out
+}
+
+// ---------------------------------------------------------------- bricks
+function destroy(b, depth) {
+  if (!b.alive) return;
+  b.alive = false;
+  bricksAlive--;
+  if (canRing()) rings.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: 4, life: 0.28, ttl: 0.28 });
+  maybeDrop(b);
+  if (b.exp && depth < 40) {
+    for (const n of bricks) {
+      if (n.alive && Math.abs(n.r - b.r) <= 1 && Math.abs(n.c - b.c) <= 1) destroy(n, depth + 1);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- physics
+function step(dt) {
+  const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (dir) bat.x += dir * 470 * dt;
+  bat.x = Math.max(bat.w / 2 + 2, Math.min(W - bat.w / 2 - 2, bat.x));
+
+  for (const b of balls) {
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+
+    if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); }
+    else if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx); }
+    if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); }
+
+    if (b.vy > 0 && b.y + b.r >= bat.y && b.y - b.r <= bat.y + bat.h + 2 &&
+        Math.abs(b.x - bat.x) <= bat.w / 2 + b.r) {
+      b.y = bat.y - b.r;
+      const off = Math.max(-1, Math.min(1, (b.x - bat.x) / (bat.w / 2)));
+      const ang = -Math.PI / 2 + off * 1.0;
+      const sp = Math.max(BASE_SPEED, Math.hypot(b.vx, b.vy));
+      b.vx = Math.cos(ang) * sp;
+      b.vy = Math.sin(ang) * sp;
+      catchPulse = Math.max(catchPulse, 0.12);
+    }
+
+    for (const br of bricks) {
+      if (!br.alive) continue;
+      const nx = Math.max(br.x, Math.min(b.x, br.x + br.w));
+      const ny = Math.max(br.y, Math.min(b.y, br.y + br.h));
+      const dx = b.x - nx, dy = b.y - ny;
+      if (dx * dx + dy * dy > b.r * b.r) continue;
+
+      const cx = br.x + br.w / 2, cy = br.y + br.h / 2;
+      const ox = (br.w / 2 + b.r) - Math.abs(b.x - cx);
+      const oy = (br.h / 2 + b.r) - Math.abs(b.y - cy);
+      if (ox < oy) {
+        const s = b.x < cx ? -1 : 1;
+        b.x = cx + s * (br.w / 2 + b.r);
+        b.vx = s * Math.abs(b.vx);
+      } else {
+        const s = b.y < cy ? -1 : 1;
+        b.y = cy + s * (br.h / 2 + b.r);
+        b.vy = s * Math.abs(b.vy);
+      }
+      destroy(br, 0);
+      break;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- frame
+function update(dt) {
+  acc += dt;
+  let guard = 0;
+  while (acc >= SUB && guard++ < 12) { step(SUB); acc -= SUB; }
+  if (acc > SUB) acc = 0;
+
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i];
+    d.y += d.vy * dt;
+    if (d.y > H + 20) { drops.splice(i, 1); continue; }
+    if (d.y + 8 >= bat.y && d.y - 8 <= bat.y + bat.h &&
+        Math.abs(d.x - bat.x) <= bat.w / 2 + 16) {
+      drops.splice(i, 1);
+      splitBalls();
+      catchPulse = 0.2;
+    }
+  }
+
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.life -= dt;
+    r.r += 190 * dt;
+    if (r.life <= 0) rings.splice(i, 1);
+  }
+
+  for (let i = balls.length - 1; i >= 0; i--) {
+    if (balls[i].y - balls[i].r > H + 6) balls.splice(i, 1);
+  }
+  if (balls.length === 0) {
+    respawn -= dt;
+    if (respawn <= 0) { launchBall(); respawn = 0.8; }
+  } else {
+    respawn = 0.8;
+  }
+
+  if (bricksAlive <= 0) {
+    wallTimer += dt;
+    if (wallTimer > 0.55) buildWall();              // cleared wall respawns, storm continues
+  }
+  catchPulse = Math.max(0, catchPulse - dt);
+}
+
+// ---------------------------------------------------------------- draw
+function draw() {
+  ctx.fillStyle = '#0a0a0a';
+  ctx.fillRect(0, 0, W, H);
+
+  // thumb zone
+  ctx.fillStyle = 'rgba(255,255,255,0.025)';
+  ctx.fillRect(0, THUMB_Y, W, H - THUMB_Y);
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath();
+  ctx.moveTo(0, THUMB_Y + 0.5);
+  ctx.lineTo(W, THUMB_Y + 0.5);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,255,255,0.17)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('THUMB ZONE — drag anywhere here', W / 2, THUMB_Y + 58);
+
+  // bricks (dark, under everything bright)
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    const g = 38 + b.r * 6;
+    ctx.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    if (b.exp) {
+      ctx.strokeStyle = 'rgba(235,235,235,0.92)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.moveTo(b.x + 4, b.y + 4); ctx.lineTo(b.x + b.w - 4, b.y + b.h - 4);
+      ctx.moveTo(b.x + b.w - 4, b.y + 4); ctx.lineTo(b.x + 4, b.y + b.h - 4);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+    }
+  }
+
+  // detonation rings
+  for (const r of rings) {
+    const a = Math.max(0, r.life / r.ttl);
+    ctx.strokeStyle = 'rgba(210,210,210,' + (0.55 * a).toFixed(3) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // drops: grey capsule, x3
+  for (const d of drops) {
+    ctx.fillStyle = '#9c9c9c';
+    rr(d.x - 15, d.y - 7, 30, 14, 7);
+    ctx.fill();
+    ctx.fillStyle = '#0c0c0c';
+    ctx.font = 'bold 10px ui-monospace,monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('×3', d.x, d.y + 0.5);
+  }
+
+  // balls: brightest, on top
+  ctx.fillStyle = '#ffffff';
+  for (const b of balls) {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // bat
+  ctx.fillStyle = catchPulse > 0 ? '#ffffff' : '#f2f2f2';
+  rr(bat.x - bat.w / 2, bat.y, bat.w, bat.h, 5);
+  ctx.fill();
+
+  // HUD
+  ctx.font = '12px ui-monospace,monospace';
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#d8d8d8';
+  ctx.fillText('Balls: ' + balls.length + '/' + MAX_BALLS, 12, 22);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = fps >= 55 ? '#d8d8d8' : '#ff9a9a';
+  ctx.fillText('FPS: ' + fps, W / 2, 22);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = maxMs <= 33 ? '#d8d8d8' : '#ff9a9a';
+  ctx.fillText('Max ms: ' + Math.round(maxMs), W - 12, 22);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,255,255,0.30)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillText('bricks ' + bricksAlive + ' · drops ' + drops.length + ' · ≤30 balls', W / 2, 40);
+
+  if (bricksAlive <= 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '13px ui-monospace,monospace';
+    ctx.fillText('WALL CLEARED — RESPAWNING', W / 2, 360);
+  }
+}
+
+// ---------------------------------------------------------------- loop
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - last) / 1000);
+  last = ts;
+
+  update(dt);
+  draw();
+
+  const ms = dt * 1000;
+  frameTimes.push(ms);
+  if (frameTimes.length > 60) frameTimes.shift();
+  let sum = 0, mx = 0;
+  for (const t of frameTimes) { sum += t; if (t > mx) mx = t; }
+  avgMs = sum / frameTimes.length;
+  maxMs = mx;
+  fps = Math.round(1000 / avgMs);
+
+  requestAnimationFrame(loop);
+}
+
+// ---------------------------------------------------------------- input
+let dragX = null, dragId = null;
+cvs.addEventListener('pointerdown', (e) => {
+  if (dragId !== null) return;
+  dragId = e.pointerId;
+  dragX = e.clientX;
+  try { cvs.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault();
+});
+
+cvs.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== dragId || dragX === null) return;
+  const k = W / cssW;
+  bat.x += (e.clientX - dragX) * k;                 // 1:1 relative drag
+  bat.x = Math.max(bat.w / 2 + 2, Math.min(W - bat.w / 2 - 2, bat.x));
+  dragX = e.clientX;
+  e.preventDefault();
+});
+
+function endDrag(e) {
+  if (e.pointerId !== dragId) return;
+  dragId = null;
+  dragX = null;
+  try { cvs.releasePointerCapture(e.pointerId); } catch (_) {}
+}
+cvs.addEventListener('pointerup', endDrag);
+cvs.addEventListener('pointercancel', endDrag);
+
+const KEYMAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+window.addEventListener('keydown', (e) => { const k = KEYMAP[e.key]; if (k) { keys[k] = true; e.preventDefault(); } });
+window.addEventListener('keyup', (e) => { const k = KEYMAP[e.key]; if (k) keys[k] = false; });
+
+window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', () => setTimeout(fit, 120));
+
+// ---------------------------------------------------------------- test hooks
+function force30() {
+  balls.length = 0;
+  for (let i = 0; i < MAX_BALLS; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.8;
+    balls.push(newBall(W / 2 + (Math.random() - 0.5) * 240, 320 + Math.random() * 220,
+      a, BASE_SPEED * (0.9 + Math.random() * 0.25)));
+  }
+  while (drops.length < MAX_DROPS) {                // worst case: 12 falling drops too
+    drops.push({ x: 40 + Math.random() * (W - 80), y: 210 + Math.random() * 170, vy: 54 + Math.random() * 12 });
+  }
+  while (rings.length) rings.pop();
+}
+
+window.__SKETCH = {
+  force30,
+  getStats: () => ({
+    balls: balls.length,
+    drops: drops.length,
+    bricksLeft: bricksAlive,
+    fps,
+    avgFrameMs: Math.round(avgMs * 100) / 100,
+    maxFrameMs: Math.round(maxMs * 100) / 100
+  })
+};
+
+// ---------------------------------------------------------------- boot
+fit();
+buildWall();
+launchBall();
+if (new URLSearchParams(location.search).get('burst') === '1') force30();
+btn.addEventListener('click', () => { force30(); btn.blur(); });
+
+requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
+})();
+</script>
+</body>
+</html>

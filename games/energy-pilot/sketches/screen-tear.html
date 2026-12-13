@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Gridbreaker sketch 3 — mid-rally screen tear</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  body { display: grid; place-items: center; }
+  #stage { position: relative; line-height: 0; }
+  canvas { display: block; touch-action: none; background: #0a0a0a; }
+  #tearBtn {
+    position: absolute; top: 8px; right: 8px; min-width: 44px; min-height: 44px; padding: 0 10px;
+    font: 600 12px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase;
+    color: #dcdcdc; background: rgba(16,16,16,.75); border: 1px solid rgba(255,255,255,.32); border-radius: 8px;
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  #tearBtn:active { background: rgba(255,255,255,.9); color: #0a0a0a; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="400" height="710"></canvas>
+  <button id="tearBtn" type="button">Test tear</button>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  // ---- logical board (9:16 portrait) -------------------------------------
+  var W = 400, H = 710;
+  var COLS = 8, ROWS = 5, BW = 40, BH = 18, GX = 4, GY = 6;
+  var LEFT = 26, TOP = 72;
+  var BAT_Y = 600, BAT_H = 10, BAT_W = 78;          // bat bottom 610 < thumb zone 615
+  var BALL_R = 6, SPEED = 430;
+  var TOTAL = COLS * ROWS;
+  var TEAR_AT = 45, TEAR_CLEAR = 0.20, TEAR_DUR = 0.6;
+  var ROW_1 = ['#ffffff', '#e6e6e6', '#c9c9c9', '#a3a3a3', '#7d7d7d'];
+  var ROW_2 = ['#8b5cf6', '#a78bfa', '#ffd23f', '#f2c245', '#5eead4'];
+
+  var cv = document.getElementById('game');
+  var btn = document.getElementById('tearBtn');
+  var ctx = cv.getContext('2d');
+  var off = document.createElement('canvas');       // live phase-1 layer, torn apart
+  var octx = off.getContext('2d');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var scale = 1;
+
+  var qs = new URLSearchParams(window.location.search);
+  var tearParam = parseFloat(qs.get('tear'));
+  var tearAt = isFinite(tearParam) && tearParam >= 0 ? tearParam : null;
+
+  var bricks = [];
+  var bat = { x: (W - BAT_W) / 2 };
+  var ball = { x: W / 2, y: BAT_Y - BALL_R - 1, vx: 0, vy: 0, live: false, wait: 0.5, c: 0 };
+  var state = { phase: 1, elapsed: 0, torn: false, score: 0, bricksLeft: TOTAL, tearT: 0, due: 0 };
+  var seam = [];
+  var keys = { left: false, right: false };
+
+  // ---- layout -------------------------------------------------------------
+  function fit() {
+    var s = Math.min(window.innerWidth / W, window.innerHeight / H);
+    var cssW = Math.max(1, Math.floor(W * s));
+    var cssH = Math.max(1, Math.floor(H * s));
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var pxW = Math.round(cssW * dpr), pxH = Math.round(cssH * dpr);
+    if (cv.width !== pxW || cv.height !== pxH) {
+      cv.width = pxW; cv.height = pxH;
+      off.width = pxW; off.height = pxH;
+    }
+    cv.style.width = cssW + 'px';
+    cv.style.height = cssH + 'px';
+    scale = cssW / W;
+    ctx.setTransform(pxW / W, 0, 0, pxH / H, 0, 0);
+    octx.setTransform(pxW / W, 0, 0, pxH / H, 0, 0);
+  }
+
+  // ---- wall ---------------------------------------------------------------
+  function buildWall() {
+    bricks.length = 0;
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        bricks.push({
+          x: LEFT + c * (BW + GX), y: TOP + r * (BH + GY),
+          w: BW, h: BH, alive: true, row: r
+        });
+      }
+    }
+    state.bricksLeft = TOTAL;
+  }
+
+  function pad(n) { n = String(n); while (n.length < 4) n = '0' + n; return n; }
+  // ---- tear ---------------------------------------------------------------
+  function buildSeam() {
+    seam = [];
+    var n = 15;
+    for (var i = 0; i <= n; i++) {
+      var edge = i === 0 || i === n;
+      var j = Math.sin(i * 1.9) * 26 + Math.cos(i * 3.3) * 13 + (Math.random() * 24 - 12);
+      seam.push({ x: edge ? W * 0.47 : W * 0.47 + j, y: (i * H) / n });
+    }
+  }
+  function safeToTear() {
+    // ball airborne, above the bat's approach zone: at least ~0.55 s of flight left
+    return ball.live && ball.y < BAT_Y - 240 && ball.y > 90;
+  }
+  function startTear() {
+    if (state.torn) return;
+    state.torn = true;
+    state.phase = 2;
+    state.tearT = 0;
+    buildSeam();
+  }
+  btn.addEventListener('click', function () { startTear(); });
+
+  // ---- input (1:1 relative drag, arrows) ----------------------------------
+  var drag = null;
+  cv.addEventListener('pointerdown', function (e) {
+    drag = { id: e.pointerId, x: e.clientX };
+    if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    bat.x += (e.clientX - drag.x) / scale;
+    drag.x = e.clientX;
+    bat.x = Math.max(0, Math.min(W - BAT_W, bat.x));
+    e.preventDefault();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (t) {
+    cv.addEventListener(t, function (e) {
+      if (drag && e.pointerId === drag.id) drag = null;
+    });
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  // ---- ball ---------------------------------------------------------------
+  function serve() { ball.live = false; ball.wait = 0.55; ball.vx = 0; ball.vy = 0; }
+
+  function launch() {
+    ball.live = true;
+    var a = -Math.PI / 2 + (Math.random() * 0.6 - 0.3);
+    ball.vx = Math.cos(a) * SPEED;
+    ball.vy = Math.sin(a) * SPEED;
+  }
+
+  function hitBrick() {
+    for (var i = 0; i < bricks.length; i++) {
+      var b = bricks[i];
+      if (!b.alive) continue;
+      var nx = Math.max(b.x, Math.min(ball.x, b.x + b.w));
+      var ny = Math.max(b.y, Math.min(ball.y, b.y + b.h));
+      var dx = ball.x - nx, dy = ball.y - ny;
+      if (dx * dx + dy * dy > BALL_R * BALL_R) continue;
+      var pL = ball.x + BALL_R - b.x, pR = b.x + b.w - (ball.x - BALL_R);
+      var pT = ball.y + BALL_R - b.y, pB = b.y + b.h - (ball.y - BALL_R);
+      var m = Math.min(pL, pR, pT, pB);
+      if (m === pT) { ball.y = b.y - BALL_R; ball.vy = -Math.abs(ball.vy); }
+      else if (m === pB) { ball.y = b.y + b.h + BALL_R; ball.vy = Math.abs(ball.vy); }
+      else if (m === pL) { ball.x = b.x - BALL_R; ball.vx = -Math.abs(ball.vx); }
+      else { ball.x = b.x + b.w + BALL_R; ball.vx = Math.abs(ball.vx); }
+      b.alive = false;
+      state.bricksLeft--;
+      state.score += 10;
+      if (state.bricksLeft <= 0) buildWall();
+      return;
+    }
+  }
+
+  function step(dt) {
+    if (state.phase === 2) {
+      // subtle sine curve: steer the ball, then renormalise so speed never changes
+      ball.c += dt * 2.6;
+      ball.vx += Math.cos(ball.c) * 240 * dt;
+    }
+    var sp = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy) || SPEED;
+    var k = SPEED / sp;
+    ball.vx *= k; ball.vy *= k;
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+
+    if (ball.x < BALL_R) { ball.x = BALL_R; ball.vx = Math.abs(ball.vx); }
+    if (ball.x > W - BALL_R) { ball.x = W - BALL_R; ball.vx = -Math.abs(ball.vx); }
+    if (ball.y < BALL_R) { ball.y = BALL_R; ball.vy = Math.abs(ball.vy); }
+
+    if (ball.vy > 0 && ball.y + BALL_R >= BAT_Y && ball.y - BALL_R <= BAT_Y + BAT_H &&
+        ball.x + BALL_R > bat.x && ball.x - BALL_R < bat.x + BAT_W) {
+      ball.y = BAT_Y - BALL_R;
+      var o = (ball.x - (bat.x + BAT_W / 2)) / (BAT_W / 2);
+      o = Math.max(-1, Math.min(1, o));
+      var a = o * 0.95;
+      ball.vx = Math.sin(a) * SPEED;
+      ball.vy = -Math.cos(a) * SPEED;
+    }
+
+    hitBrick();
+
+    if (ball.y - BALL_R > H) serve();
+  }
+
+  // ---- physics tick -------------------------------------------------------
+  function update(dt, now) {
+    state.elapsed += dt;
+    var hold = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (hold) {
+      bat.x += hold * 620 * dt;
+      bat.x = Math.max(0, Math.min(W - BAT_W, bat.x));
+    }
+
+    if (!ball.live) {
+      ball.x = bat.x + BAT_W / 2;
+      ball.y = BAT_Y - BALL_R - 1;
+      ball.wait -= dt;
+      if (ball.wait <= 0) launch();
+    }
+
+    if (!state.torn) {
+      var cleared = 1 - state.bricksLeft / TOTAL;
+      if (tearAt !== null) {
+        if (state.elapsed >= tearAt) startTear();   // review shortcut: no safety wait
+      } else if (state.elapsed >= TEAR_AT || cleared >= TEAR_CLEAR) {
+        state.due += dt;
+        // never tear while the ball is about to be lost: keep it mid-flight
+        if (safeToTear() || (state.due > 3 && ball.live && ball.y < BAT_Y - 160)) startTear();
+      }
+    } else if (state.tearT < TEAR_DUR) {
+      state.tearT = Math.min(TEAR_DUR, state.tearT + dt);
+    }
+
+    var steps = Math.max(1, Math.ceil(dt * 120));
+    var sdt = dt / steps;
+    for (var i = 0; i < steps; i++) step(sdt);
+  }
+
+  // ---- drawing ------------------------------------------------------------
+  function drawField(g, t) {
+    var bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0b2838');
+    bg.addColorStop(0.55, '#0a2232');
+    bg.addColorStop(1, '#06131c');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+
+    var glow = g.createRadialGradient(W / 2, 210, 20, W / 2, 210, 340);
+    glow.addColorStop(0, 'rgba(139,92,246,0.20)');
+    glow.addColorStop(1, 'rgba(139,92,246,0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, H);
+
+    g.lineWidth = 1.3;
+    for (var i = 0; i < 8; i++) {
+      var base = 30 + i * 88;
+      g.beginPath();
+      for (var x = 0; x <= W; x += 8) {
+        var y = base +
+          Math.sin(x * 0.020 + t * 1.1 + i * 0.9) * 17 +
+          Math.sin(x * 0.007 - t * 0.55 + i * 1.7) * 9;
+        if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.strokeStyle = i % 2 ? 'rgba(255,210,63,0.28)' : 'rgba(139,92,246,0.36)';
+      g.stroke();
+    }
+  }
+
+  function drawBrick(g, b, phase) {
+    var fill = (phase === 1 ? ROW_1 : ROW_2)[b.row];
+    g.fillStyle = fill;
+    g.fillRect(b.x, b.y, b.w, b.h);
+    if (phase === 1) {
+      g.fillStyle = 'rgba(0,0,0,0.45)';
+      g.fillRect(b.x, b.y + b.h - 2, b.w, 2);
+      g.fillStyle = 'rgba(255,255,255,0.10)';
+      g.fillRect(b.x, b.y, b.w, 1);
+    } else {
+      g.fillStyle = 'rgba(255,255,255,0.35)';
+      g.fillRect(b.x, b.y, b.w, 1);
+      g.fillStyle = 'rgba(0,0,0,0.25)';
+      g.fillRect(b.x, b.y + b.h - 2, b.w, 2);
+    }
+  }
+
+  function drawPreview(g) {
+    if (!ball.live) return;
+    var p = { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy, c: ball.c };
+    var dt = 1 / 120;
+    for (var i = 0; i < 84; i++) {
+      p.c += dt * 2.6;
+      p.vx += Math.cos(p.c) * 240 * dt;
+      var sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || SPEED;
+      var k = SPEED / sp;
+      p.vx *= k; p.vy *= k;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.x < BALL_R) { p.x = BALL_R; p.vx = Math.abs(p.vx); }
+      if (p.x > W - BALL_R) { p.x = W - BALL_R; p.vx = -Math.abs(p.vx); }
+      if (p.y > BAT_Y + 30) break;
+      if (i % 6 === 5) {
+        g.globalAlpha = 0.12 + 0.5 * (1 - i / 84);
+        g.fillStyle = '#ffd23f';
+        g.beginPath();
+        g.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  function drawBat(g, phase) {
+    if (phase === 1) {
+      g.fillStyle = '#f2f2f2';
+      g.fillRect(bat.x, BAT_Y, BAT_W, BAT_H);
+      g.fillStyle = 'rgba(0,0,0,0.4)';
+      g.fillRect(bat.x, BAT_Y + BAT_H - 2, BAT_W, 2);
+    } else {
+      g.fillStyle = '#eaf5ff';
+      g.beginPath();
+      if (g.roundRect) g.roundRect(bat.x, BAT_Y, BAT_W, BAT_H, 5);
+      else g.rect(bat.x, BAT_Y, BAT_W, BAT_H);
+      g.fill();
+      g.fillStyle = '#ffd23f';
+      g.fillRect(bat.x + 8, BAT_Y + BAT_H - 3, BAT_W - 16, 2);
+    }
+  }
+
+  function drawBall(g, phase) {
+    if (phase === 2) {
+      g.shadowColor = 'rgba(139,92,246,0.95)';
+      g.shadowBlur = 16;
+    }
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+    g.fill();
+    g.shadowBlur = 0;
+  }
+
+  function drawHud(g, phase) {
+    g.font = '600 12px ui-monospace, Menlo, Consolas, monospace';
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = phase === 1 ? '#b9b9b9' : '#d7ecf7';
+    g.fillText('SCORE ' + pad(state.score) + '   BRICKS ' + state.bricksLeft, 16, 30);
+  }
+
+  function drawScene(g, phase, now) {
+    var t = now / 1000;
+    if (phase === 1) {
+      g.fillStyle = '#0a0a0a';
+      g.fillRect(0, 0, W, H);
+    } else {
+      drawField(g, t);
+    }
+    for (var i = 0; i < bricks.length; i++) {
+      if (bricks[i].alive) drawBrick(g, bricks[i], phase);
+    }
+    if (phase === 2) drawPreview(g);
+    drawBat(g, phase);
+    drawBall(g, phase);
+    drawHud(g, phase);
+  }
+
+  function seamPath(g, side) {
+    var x = side === 'l' ? -4 : W + 4;
+    g.beginPath();
+    g.moveTo(x, -4);
+    for (var i = 0; i < seam.length; i++) g.lineTo(seam[i].x, seam[i].y);
+    g.lineTo(x, H + 4);
+    g.closePath();
+  }
+
+  function drawTorn(now) {
+    var u = Math.min(1, state.tearT / TEAR_DUR);
+    drawScene(ctx, 2, now);                    // live phase 2 underneath
+    if (u >= 1) return;                        // tear finished: nothing left to peel
+
+    drawScene(octx, 1, now);                   // live phase-1 layer (never a frozen frame)
+
+    if (reduce) {                              // prefers-reduced-motion: clean cross-dissolve
+      ctx.save();
+      ctx.globalAlpha = 1 - u;
+      ctx.drawImage(off, 0, 0, W, H);
+      ctx.restore();
+      return;
+    }
+
+    var e = 1 - Math.pow(1 - u, 3);
+    ctx.save();
+    seamPath(ctx, 'l');
+    ctx.clip();
+    ctx.drawImage(off, -e * 300, -e * 24, W, H);
+    ctx.restore();
+
+    ctx.save();
+    seamPath(ctx, 'r');
+    ctx.clip();
+    ctx.drawImage(off, e * 300, e * 24, W, H);
+    ctx.restore();
+
+    ctx.save();                                // soft seam edge, single fade, no strobe
+    ctx.globalAlpha = (1 - u) * 0.7;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    seamPath(ctx, 'l');
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---- loop ---------------------------------------------------------------
+  var last = 0;
+  function frame(now) {
+    if (!last) last = now;
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt, now);
+    if (state.torn) drawTorn(now);
+    else drawScene(ctx, 1, now);
+    window.requestAnimationFrame(frame);
+  }
+
+  window.__SKETCH = {
+    triggerTear: function () { startTear(); },
+    getState: function () {
+      return {
+        phase: state.phase,
+        elapsed: state.elapsed,
+        torn: state.torn,
+        ballY: ball.y,
+        batX: bat.x,
+        bricksLeft: state.bricksLeft
+      };
+    }
+  };
+
+  buildWall();
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  window.requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -62,6 +62,15 @@ User's direction:
 - All 10 assets generated free via `banana.py` (Nano Banana 3, 0 credits spent): 6 era backgrounds (`ny` 1-bit B&W pixel, `niagara` 8-bit NES, `denmark` 16-bit SNES, `europe` 90s cel cartoon, `vietnam` modern anime cel, `asia` dark ink coal dragon) + 4 transparent 4×2 sprite sheets (`sprites-1bit`, `clean` 16-bit, `fossil` 16-bit with iron smog dragon head, `sprites-cel-boss` with dark obsidian coal dragon). Pilot caught Flow's 16:9 crop on `1024x1024`, fixed to `1600x800` (4×2).
 - Updated `docs/pilot/art/`, `design/game-brief.md`, and `docs/pilot/first-game-workflow.html` (882 KB, down from 1.18 MB, with per-era sprite evolution in Step 3 Look and `/necro + banana` workflow copy).
 - Verification: `python -X utf8 docs/pilot/test_workflow.py _era/shots` → `ALL PASS []` (phone 393px, small 360px dark, pane 720px, desktop 1440px); `shot.py --artifact` → OK on phone, phone-landscape, and desktop; all screenshots visually inspected.
+- Google Photos review album (`tukumalu91@gmail.com`, private): `"game-slop era review"` (`https://photos.google.com/u/1/album/AF1QipP_YrEbcH_llTkYTmSwaxwlUUBXvy5JLste_ZHK`) — 10 numbered assets + index contact sheet.
+- GitHub Pages live: `https://tukucorp.github.io/game-slop/pilot/first-game-workflow.html` (and root redirect `https://tukucorp.github.io/game-slop/`) — `HTTP/1.1 200 OK`, `903,153` bytes, `shot.py` live check passed on phone, phone-landscape, and desktop.
+
+## 2026-12-13 Gridbreaker brief + 3 grey-box sketches
+
+- [x] Finalized one-page `design/game-brief.md` via `/necro` (`brief-balance`, `brief-onepager`), anchored on *"near impossible to beat fossil fuel legacy/status-quo even now"* (55 lines, 0 `(guess)` tags).
+- [x] Built 3 single-HTML grey-box sketches via `/necro` (`sketch-bat`, `sketch-storm`, `sketch-tear`) in `games/energy-pilot/sketches/` (`bat-feel.html` 400 lines, `ball-storm.html` 450 lines, `screen-tear.html` 449 lines).
+- [x] Verified all 3 sketches with Playwright (`_era/test_sketches.py`) at `393x852` touch and `1440x900` mouse: `ALL PASS []`, zero console errors, zero overflow, **60 FPS** (`avg 16.66 ms`, `max 17.0–17.1 ms`) with 30 balls + 12 drops.
+- [x] Published playable sketches to GitHub Pages (`docs/sketches/` -> `https://tukucorp.github.io/game-slop/sketches/`).
 
 ## 2026-12-13 era-sprites lane: non-slop sprite prompts
 
@@ -75,3 +84,14 @@ User's direction:
 - Index map confirmed: clean 0 solar, 1 wind, 2 hydro, 3 nuclear, 4 geothermal, 5 battery, 6 interconnector, 7 fusion (fusion is line 133, the gamble group, which is why line 131 only lists seven clean drops). Fossil 0 coal, 1 oil, 2 gas, 3 power station (no HTML sprite index), 4 coal train, 5 smog, 6 oil slick, 7 locked contract.
 - Word counts: 162 / 168 / 169 / 170. Check script `C:/Users/tukum/AppData/Local/Temp/opencode/check_sprites.py` reports ALL_PASS on all files.
 - Not done here (next step, separate run): image generation with `banana.py`, slicing with `sprites --grid 3x3 --count 8`, and wiring the cells into `docs/pilot/art/`. No file under `docs/pilot/art/`, `design/game-brief.md` or `first-game-workflow.html` was touched.
+
+## 2026-12-13 brief-balance (Gridbreaker pacing, drops, boss)
+
+Task: `brief-brief-balance.md` -> `brief-balance.md`, gameplay pacing only.
+
+### Review / Results
+- `brief-balance.md` written at 87 lines (limit 90), UTF-8, no dollar signs.
+- 6-era pacing table sums to exactly 240s and 100 clean-share units, bands contiguous 0 -> 100; the tail is 2.3x harder per unit (4.8 s/unit in Asia vs 2.1 s/unit in New York), which encodes the near-impossible status quo.
+- All 14 drops, all 4 enemies, the merit-order wall and the live Asia dragon boss are covered. Audit found 3 real problems in the draft: Gas price shock paid score (not the win condition), Negative prices was a free win, and 3 of the 4 dodge drops had no reward at all.
+- Verification: `python -X utf8 C:/Users/tukum/AppData/Local/Temp/opencode/check_balance.py` -> PASS (14/14 drops, 4/4 enemies, 6/6 eras, 87 lines, 0 dollar signs); `check_arith.py` -> ALL ARITHMETIC PASS.
+- Not done: grey-box checks are specified, not run. No game code, no art prompts, `design/game-brief.md` untouched.
