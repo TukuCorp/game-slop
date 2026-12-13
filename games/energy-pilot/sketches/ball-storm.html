@@ -24,7 +24,7 @@
 <canvas id="c" width="400" height="710" aria-label="Ball storm playfield"></canvas>
 <div id="bar">
   <button id="spawn" type="button">Spawn 30 balls</button>
-  <span id="note">?burst=1 runs the 30-ball benchmark</span>
+  <span id="note">Fills the screen at once</span>
 </div>
 <script>
 (() => {
@@ -427,6 +427,7 @@ function force30() {
 window.__SKETCH = {
   force30,
   getStats: () => ({
+    batX: bat.x,
     balls: balls.length,
     drops: drops.length,
     bricksLeft: bricksAlive,

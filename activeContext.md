@@ -95,3 +95,25 @@ Task: `brief-brief-balance.md` -> `brief-balance.md`, gameplay pacing only.
 - All 14 drops, all 4 enemies, the merit-order wall and the live Asia dragon boss are covered. Audit found 3 real problems in the draft: Gas price shock paid score (not the win condition), Negative prices was a free win, and 3 of the 4 dodge drops had no reward at all.
 - Verification: `python -X utf8 C:/Users/tukum/AppData/Local/Temp/opencode/check_balance.py` -> PASS (14/14 drops, 4/4 enemies, 6/6 eras, 87 lines, 0 dollar signs); `check_arith.py` -> ALL ARITHMETIC PASS.
 - Not done: grey-box checks are specified, not run. No game code, no art prompts, `design/game-brief.md` untouched.
+
+## 2026-12-14 Look lock: era art, full sprite sets, mock-ups
+
+User's decisions: redo New York and Europe backgrounds; full sprite set for each of the 6 eras; drop shapes never change between eras (turbine and pylon everywhere); two approval stops in Google Photos. Necro lanes run on `opencode-go/muse-ember-1.1-free`.
+
+### Plan
+- [x] Publish the 3 sketches as one private artifact for the phone test
+- [x] Update the workflow page (sketch links, look step) and republish to the same artifact link
+- [x] Necro lanes: `look-sprites` (15 sprite prompts), `look-rules` (2 background prompts, rulebook, mock-up scenes)
+- [ ] Generate 2 backgrounds and 15 sheets with banana.py, one at a time; inspect each; 40 px check
+- [ ] STOP 1: upload backgrounds and sprite sheets to "game-slop era review", wait for verdict
+- [ ] Rulebook into `design/game-brief.md`
+- [ ] 6 level mock-ups and the tear moment at 9:16; 120 px check
+- [ ] STOP 2: upload mock-ups, wait for verdict
+
+**Resume point (2026-12-14 03:42):** both artifacts are published. Ember lane `look-gen` (brief `look-brief-gen.md`) makes the pilot sheets `denmark-trouble` and `niagara-clean` in `_look/art/`, then waits. Pilots passed and Task 2 was sent at 04:01. Next: look at every sheet (`python -X utf8 _look/check.py <names>` gives a 40 px check in `_look/shots/`), then upload backgrounds and sheets to the "game-slop era review" album and wait for approval. Nano Banana 3 refuses 2:1, so sheets are 16:9 (1600x900).
+
+**STOP 1 (2026-12-14):** all 15 sheets and both background fixes are done and checked. Review pictures are in `_look/review/` (built by `_look/review_pages.py`) and uploaded to "game-slop era review". Waiting for the owner's verdict. Open flags: black slick, train and smog head are hard to see at 40 px on dark backgrounds (plan: light rim in code); Europe and Vietnam sprites look nearly the same. After approval: rulebook into `design/game-brief.md`, then 7 mock-ups from `_look/scenes.json`.
+
+**STOP 1 approved (2026-12-14), all three fixes agreed.** Delegated because Claude quota is at 1%: Ember lane `look-viet` (brief `look-brief-viet.md`) and agy lane `look-mock` (brief `look-brief-mock.md`, uploads the mock-ups itself). Next: check `look-mock.md`, `_look/mock/` and `git diff design/game-brief.md`, then wait for the owner at STOP 2.
+
+**STOP 2 reached (2026-12-14).** Mock-ups are in `_look/mock/` (built by `_look/mockups.py`), album numbers 20-27, with 28 (all seven) and 29 (Denmark) replacing 20 and 23. Vietnam sheets redone, rulebook in the brief. 120 px check: nothing lost; the Denmark wind drop is the weakest. Waiting for the owner's verdict. After approval: copy final art and prompts to `docs/pilot/art/`, refresh the workflow page art and republish, then commit if asked.

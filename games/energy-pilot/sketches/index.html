@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gridbreaker sketches</title>
+<meta name="claude:search" content="Three playable grey-box sketches of a brick breaker game called Gridbreaker, for testing on a phone: bat feel, a 30-ball storm, and a screen that tears open mid-rally. Tabs at the top switch between them; drag a thumb or use a mouse or arrow keys. Plain black and grey, like early Breakout.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;background:#0a0a0a;color:#f4f4f4;font:15px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#f4f4f4;flex:none}
+nav button{min-height:46px;border:0;background:none;color:#0a0a0a;font:inherit;font-weight:600;line-height:1.1;cursor:pointer;touch-action:manipulation}
+nav button[aria-selected=true]{background:#0a0a0a;color:#fff}
+nav button:focus-visible{outline:3px solid #ff8a1f;outline-offset:-4px}
+p{margin:0;padding:7px 12px 5px;text-align:center;color:#d0d0d0;flex:none}
+iframe{flex:1;width:100%;border:0;display:block;background:#0a0a0a}
+@media(max-height:480px){p{display:none}nav button{min-height:44px}}
+</style></head><body>
+<nav role="tablist" aria-label="Sketches"></nav>
+<p id="ask" aria-live="polite"></p>
+<iframe id="play" title="Sketch"></iframe>
+<script>{
+const S=[['bat','Bat feel','bat-feel.html','Does the bat alone feel good?'],['storm','Ball storm','ball-storm.html','Are 30 balls fun, or noise?'],['tear','Screen tear','screen-tear.html','Does the surprise land? It comes after 45 seconds.']];
+const nav=document.querySelector('nav'),ask=document.querySelector('#ask'),play=document.querySelector('#play');let cur='';
+const show=()=>{const s=S.find(s=>'#'+s[0]===location.hash)||S[0];if(s[0]===cur)return;cur=s[0];ask.textContent=s[3];play.title=s[1];play.src=s[2];
+for(const b of nav.children){const on=b.id==='t-'+cur;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1}};
+nav.innerHTML=S.map(s=>'<button role="tab" id="t-'+s[0]+'" aria-controls="play">'+s[1]+'</button>').join('');
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b){location.hash=b.id.slice(2);show()}});
+nav.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const i=(S.findIndex(s=>s[0]===cur)+d+3)%3;location.hash=S[i][0];show();nav.children[i].focus()});
+play.addEventListener('load',()=>{try{play.contentWindow.focus()}catch(e){}});
+addEventListener('hashchange',show);show();
+}</script></body></html>

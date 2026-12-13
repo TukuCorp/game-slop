@@ -64,7 +64,7 @@
     var cssH = Math.max(1, Math.floor(H * s));
     var dpr = Math.min(3, window.devicePixelRatio || 1);
     var pxW = Math.round(cssW * dpr), pxH = Math.round(cssH * dpr);
-    if (cv.width !== pxW || cv.height !== pxH) {
+    if (cv.width !== pxW || cv.height !== pxH || off.width !== pxW || off.height !== pxH) {
       cv.width = pxW; cv.height = pxH;
       off.width = pxW; off.height = pxH;
     }

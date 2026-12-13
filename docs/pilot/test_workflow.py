@@ -38,6 +38,11 @@ with sync_playwright() as p:
         g.fill('#detail','Grid code <b>x</b> & "q"'); ok(name+' detail in prompt','Grid code <b>x</b> & "q"' in P())
         for i in range(6):
             go(f'#t{i}')
+            if i==1:
+                L=g.locator('.phones a').evaluate_all("a=>a.map(x=>x.href)"); ok(name+' sketch links',[x.split('#')[-1] for x in L]==['bat','storm','tear'] and all('/artifact/' in x for x in L),L)
+                ok(name+' sketch pictures',g.evaluate("[...document.querySelectorAll('.phones img')].filter(i=>i.complete&&i.naturalWidth>100).length")==3)
+                ok(name+' sketch prompt asks for verdict','my verdict' in P() and 'games/energy-pilot/sketches' in P())
+            if i==2: ok(name+' look locks drop shapes','keeps the same shape in all 6 eras' in P())
             if i==2: ok(name+' look uses drafts','docs/pilot/art' in P() and g.locator('.cast img').count()==16)
             if i==3: ok(name+' engine is Phaser','Phaser 4.3.0' in P())
             g.screenshot(path=f'{O}/{name}-{i}.png',full_page=False)

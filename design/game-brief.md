@@ -38,11 +38,26 @@ Status: ready for approval.
 
 ## Rulebook: fixed vs era-shift
 
-| Never changes (all 6 eras) | Transforms each era |
-|---|---|
-| One bat control; ball, bat and drops brightest on top | Visual era (1-bit → 8-bit → 16-bit → 90s cel → anime cel → ink dragon) |
-| Drop silhouettes, merit-order wall, 0–100% clean share, 3 lives | Sprite sheet (zero AI-slop faces, readable at 40 px) and palette |
-| Fair chaos caps: ≤30 balls, ≤12 drops, ≤3 flashes/s, Calm mode | Era mechanic (wave, gusts, portals, beams, dragon boss) and Web Audio synth |
+**Never changes:** bat (230x36@y1590, sole control; phone thumb, desktop mouse/keys), ball (40px, pure-white core, drawn on top), drop shapes (110px, same silhouette all eras, no faces; style/colours change), score (top-left x32/y64), clean-share meter (top-centre x290-790/y36-60, 0-100%).
+
+**Fair chaos limits, every era:** at most 30 balls, 12 drops and 3 flashes a second, plus Calm mode.
+
+**Changes per era:**
+
+|Era|Art era|Sprite style|Palette|Brick shape|Sound|
+|---|---|---|---|---|---|
+|1 New York 1882|1-bit black-and-white pixel|1-bit silhouettes, Bayer dither, no outline|#050505, #F4F7F3|plain slab, stepped corners|square-wave blips, relay clicks|
+|2 Niagara 1896|8-bit NES pixel|chunky pixels, black outline, no gradients|#0B2838 #8B5CF6 #FFD23F #F8F4E3|chunky block, pixel corners|chiptune arpeggio, zap crackle|
+|3 Denmark 1991|16-bit SNES pixel|16-bit pixels, 1px outline, banded shading|#154380 #F97316 #FFFFFF #7DD3FC|block, chamfered top corners|synth pads, chime pings|
+|4 Europe open grid|1990s cel cartoon|cel cartoon, thick ink, hard shadow, no glow|#2E6CB5 #3FA34D #FFC93C #C44133|rounded-end bar, thick outline|cartoon boings, spring twangs|
+|5 Vietnam 2020|modern anime cel|anime cel, thin tapered ink, two-tone|#7F1D1D #F59E0B #111827 #10B981|tapered lacquer tile, pointed ends|pizzicato plucks, bell tones|
+|6 Asia coal belt|dark ink-wash dragon boss|ink-wash contours, splatter, hot accent|#090B0E #DC2626 #E8A020 #10B981|torn-edge slab, brush corners|drum thuds, brush swishes|
+
+Brick hit box stays 115x56; only drawn decoration changes.
+
+**Brightness order:** ball, bat/drops, enemies/bricks, background last; ball pure white, never tinted; background simplest/darkest middle, detail top/bottom fifths.
+
+**Rim rule.** Dark sprites get a thin light outline on dark backgrounds. Ball/bat/drops get a light rim on dark, dark rim on light (bat/drops ~6px, ball ~4px), never matching the background; ball stays pure white.
 
 **Keep.** Unchanged bat controls; unannounced mid-rally first tear; game-art-history progression fused with energy history (free Nano Banana 3 via `banana` skill, `/necro` for prompts); iconic non-slop silhouettes; fair chaos caps.
 

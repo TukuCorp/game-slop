@@ -1,6 +1,7 @@
 node_modules/
 _src/
 _era/
+_look/
 _brief/
 *.log
 .DS_Store
