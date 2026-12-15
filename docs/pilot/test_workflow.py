@@ -43,7 +43,7 @@ with sync_playwright() as p:
                 ok(name+' sketch pictures',g.evaluate("[...document.querySelectorAll('.phones img')].filter(i=>i.complete&&i.naturalWidth>100).length")==3)
                 ok(name+' sketch prompt asks for verdict','my verdict' in P() and 'games/energy-pilot/sketches' in P())
             if i==2: ok(name+' look locks drop shapes','keeps the same shape in all 6 eras' in P())
-            if i==2: ok(name+' look uses drafts','docs/pilot/art' in P() and g.locator('.cast img').count()==16)
+            if i==2: ok(name+' look uses drafts','docs/pilot/art' in P() and g.locator('.cast img').count()==14 and g.locator('.rows img').count()>=6)
             if i==3: ok(name+' engine is Phaser','Phaser 4.3.0' in P())
             g.screenshot(path=f'{O}/{name}-{i}.png',full_page=False)
             g.locator('#panel').screenshot(path=f'{O}/{name}-panel{i}.png')

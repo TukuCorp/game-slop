@@ -119,3 +119,17 @@ User's decisions: redo New York and Europe backgrounds; full sprite set for each
 **STOP 2 reached (2026-12-14).** Mock-ups are in `_look/mock/` (built by `_look/mockups.py`), album numbers 20-27, with 28 (all seven) and 29 (Denmark) replacing 20 and 23. Vietnam sheets redone, rulebook in the brief. 120 px check: nothing lost; the Denmark wind drop is the weakest. Waiting for the owner's verdict. After approval: copy final art and prompts to `docs/pilot/art/`, refresh the workflow page art and republish, then commit if asked.
 
 **STOP 2 approved (2026-12-14): all mock-ups.** Final art and prompts are in `docs/pilot/art/eras/`, mock-ups in `docs/pilot/art/mockups/`, build scripts in `docs/pilot/art/tools/` (they read `_look/`, which stays local). Left: lighter outline on the Denmark wind drop, a gap in the coal bricks for the Asia dragon's face, refresh the workflow page with the final art and republish, phone verdict on the 3 sketches.
+
+## 2026-12-15 Gridbreaker look, second pass: genre history
+
+Owner: the first mock-ups look like AI slop (drops and enemies, bricks and layout, score bar and lettering). Direction picked: genre history, each era borrows the limits of one brick-breaker generation. All six eras, then one review. Run folder: `.coop/breakout-look/` (local).
+
+### Plan
+- [x] Measure 23 real screenshots and read the DX-Ball source; brief in `research/2026-12-15_brick-breaker-look.md`
+- [x] Renderer in `docs/pilot/art/tools/look2/`: one layout, six materials, 14 symbols, own digits
+- [x] 9 source images from Nano Banana 3 through an Ember lane (`docs/pilot/art/look2/`); Denmark's steel floor is drawn in code
+- [x] `check_look2.py` and `test_workflow.py` print ALL PASS
+- [x] Game brief and workflow page updated on the branch (draft until approval)
+- [ ] Peer review and verify
+- [ ] Owner review of six levels and the tear in the "game-slop era review" album
+- [ ] After approval: delete the old art and tools, publish the page

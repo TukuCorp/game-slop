@@ -1,6 +1,6 @@
 # Gridbreaker — One-Page Game Brief
 
-Status: ready for approval.
+Status: draft look, waiting for owner approval.
 
 **Pitch.** One bat, one HTML file (Phaser 4.3, phone and desktop). Clean power drops are your weapons; the brick wall is the fossil fleet in [merit order](https://www.cleanenergywire.org/factsheets/setting-power-price-merit-order-effect) (displacement order: highest marginal cost sits lowest and goes first — oil, then gas, coal on top). Nuclear is clean power, not renewable. Every brick broken raises clean share from 0% to 100%.
 
@@ -12,23 +12,23 @@ Status: ready for approval.
 
 | Era | Art era | Share & time | Energy history | Twist in play |
 |---|---|---|---|---|
-| 1. New York, 1882 | 1-bit B&W pixel | 0→20% (~42 s, cap 45 s) | Pearl Street opens [4 Sep 1882](https://ethw.org/Milestones:Pearl_Street_Station,_1882) | Plain classic, one ball, straight rules, then the tear |
-| 2. Niagara, 1896 | 8-bit NES pixel | 20→38% (~36 s) | AC reaches Buffalo [16 Nov 1896](https://www.pbs.org/tesla/ll/ll_niagara.html) | Ball swings along a sine wave drawn 1 s ahead |
-| 3. Denmark, 1991 | 16-bit SNES pixel | 38→56% (~38 s) | First offshore wind farm, [11 turbines at Vindeby](https://orsted.com/en/media/news/2017/03/the-worlds-first-offshore-wind-farm-is-retiring) | Gusts bend the ball (shown 1 s ahead); blades deflect |
-| 4. Europe, open grid | 90s cel cartoon | 56→74% (~38 s) | EU wind + solar beat fossil in 2025: [30% vs 29%](https://ember-energy.org/latest-insights/european-electricity-review-2026/) | Ring portals teleport balls between linked countries |
-| 5. Vietnam, 2020 | Modern anime cel | 74→90% (~38 s) | Solar jumped 86 MW (2018) to [~16,500 MW (2020)](https://www.iseas.edu.sg/articles-commentaries/iseas-perspective/2021-28-vietnams-solar-power-boom-policy-implications-for-other-asean-member-states-by-thang-nam-do-and-paul-j-burke/) | Solar panels split balls into brick-melting beams |
-| 6. Asia, coal belt | Dark ink dragon boss | 90→100% (~48 s) | Asia made [82% of world coal power in 2025](https://ember-energy.org/latest-insights/global-electricity-review-2026/) | Live dark coal dragon boss; retire the last coal plant |
+| 1. New York, 1882 | 1976 Breakout | 0→20% (~42 s, cap 45 s) | Pearl Street opens [4 Sep 1882](https://ethw.org/Milestones:Pearl_Street_Station,_1882) | Plain classic, one ball, straight rules, then the tear |
+| 2. Niagara, 1896 | 1986 Arkanoid / NES | 20→38% (~36 s) | AC reaches Buffalo [16 Nov 1896](https://www.pbs.org/tesla/ll/ll_niagara.html) | Ball swings along a sine wave drawn 1 s ahead |
+| 3. Denmark, 1991 | early-1990s 16-bit | 38→56% (~38 s) | First offshore wind farm, [11 turbines at Vindeby](https://orsted.com/en/media/news/2017/03/the-worlds-first-offshore-wind-farm-is-retiring) | Gusts bend the ball (shown 1 s ahead); blades deflect |
+| 4. Europe, open grid | 1996 PC (DX-Ball) | 56→74% (~38 s) | EU wind + solar beat fossil in 2025: [30% vs 29%](https://ember-energy.org/latest-insights/european-electricity-review-2026/) | Ring portals teleport balls between linked countries |
+| 5. Vietnam, 2020 | about 2007-2011 | 74→90% (~38 s) | Solar jumped 86 MW (2018) to [~16,500 MW (2020)](https://www.iseas.edu.sg/articles-commentaries/iseas-perspective/2021-28-vietnams-solar-power-boom-policy-implications-for-other-asean-member-states-by-thang-nam-do-and-paul-j-burke/) | Solar panels split balls into brick-melting beams |
+| 6. Asia, coal belt | today (2018-2025) | 90→100% (~48 s) | Asia made [82% of world coal power in 2025](https://ember-energy.org/latest-insights/global-electricity-review-2026/) | Live brick-built coal dragon boss; retire the last coal plant |
 
-**Asia boss (dark coal dragon).** Coiled across 3 top coal segments, furnace-grate eyes lit. Exhales a refill row every 6 s and telegraphs one attack every 9 s (1.2 s cue: smog breath, locked-contract chain, coal train, or corner slicks). Retiring a segment halts refills for 8 s. Cracked with one control only — break the final coal plant to shatter the dragon at 100%.
+**Asia boss (coal dragon wall).** The wall itself is the dragon, built from bricks across 3 top coal segments with furnace-eye bricks lit. Exhales a refill row every 6 s and telegraphs one attack every 9 s (1.2 s cue: smog breath, locked-contract chain, coal train, or corner slicks). Retiring a segment halts refills for 8 s. Cracked with one control only: break the final coal plant to shatter the dragon at 100%.
 
 **Merit-order wall.** Oil (bottom, 1 hit, drops bat-sliding slick) · Gas (middle, 1 hit, blasts neighbours) · Coal (top, 3 hits, leaks smog).
 
 | Enemy | Status-quo pushback | Hard counter (first spawn guaranteed) | Soft counter (never a dead end) |
 |---|---|---|---|
-| Smog | Dark dragon smog head hides the ball | Wind clears it | Thins after 6 s |
-| Coal train | Refills a cleared row (-1 to -2% share) | Nuclear smashes it | Curtailment freezes refills |
-| Oil slick | Slides the bat (0.65× friction) | Hydro washes it away | Clears after 5 bat touches |
-| Locked contract | Chains a row shut ([coal PPAs](https://www.wri.org/insights/foreign-investment-could-stall-early-coal-retirement)) | Interconnector breaks the chain | Era tear releases banked row |
+| Smog | Puffs over the bricks hide the ball | Wind clears it | Thins after 6 s |
+| Coal train | Wagons on a rail under the top wall refill a cleared row (-1 to -2% share) | Nuclear smashes it | Curtailment freezes refills |
+| Oil slick | Flat film on the bat line slides the bat (0.65× friction) | Hydro washes it away | Clears after 5 bat touches |
+| Locked contract | Chain and padlock lock a brick row shut ([coal PPAs](https://www.wri.org/insights/foreign-investment-could-stall-early-coal-retirement)) | Interconnector breaks the chain | Era tear releases banked row |
 
 ## The 14 drops (differ by shape and colour; fall slowly)
 
@@ -38,7 +38,7 @@ Status: ready for approval.
 
 ## Rulebook: fixed vs era-shift
 
-**Never changes:** bat (230x36@y1590, sole control; phone thumb, desktop mouse/keys), ball (40px, pure-white core, drawn on top), drop shapes (110px, same silhouette all eras, no faces; style/colours change), score (top-left x32/y64), clean-share meter (top-centre x290-790/y36-60, 0-100%).
+**Never changes:** 14 columns of 72x36 px cells, drawn frame (36 px side walls, top wall, open floor), bat 232x36 at y 1576 (sole control; phone thumb, desktop mouse/keys), ball 28 px pure white drawn on top, drops 104x52 with 3 outlines (pill catch, notched plate dodge, octagon gamble) and one flat 9x9 symbol each, score top left, 20-lamp clean-share meter top centre (0-100%), lives as small bats top right, scenery strip under the bat from y 1648. Custom bitmap digits and `%`, no system fonts.
 
 **Fair chaos limits, every era:** at most 30 balls, 12 drops and 3 flashes a second, plus Calm mode.
 
@@ -46,22 +46,22 @@ Status: ready for approval.
 
 |Era|Art era|Sprite style|Palette|Brick shape|Sound|
 |---|---|---|---|---|---|
-|1 New York 1882|1-bit black-and-white pixel|1-bit silhouettes, Bayer dither, no outline|#050505, #F4F7F3|plain slab, stepped corners|square-wave blips, relay clicks|
-|2 Niagara 1896|8-bit NES pixel|chunky pixels, black outline, no gradients|#0B2838 #8B5CF6 #FFD23F #F8F4E3|chunky block, pixel corners|chiptune arpeggio, zap crackle|
-|3 Denmark 1991|16-bit SNES pixel|16-bit pixels, 1px outline, banded shading|#154380 #F97316 #FFFFFF #7DD3FC|block, chamfered top corners|synth pads, chime pings|
-|4 Europe open grid|1990s cel cartoon|cel cartoon, thick ink, hard shadow, no glow|#2E6CB5 #3FA34D #FFC93C #C44133|rounded-end bar, thick outline|cartoon boings, spring twangs|
-|5 Vietnam 2020|modern anime cel|anime cel, thin tapered ink, two-tone|#7F1D1D #F59E0B #111827 #10B981|tapered lacquer tile, pointed ends|pizzicato plucks, bell tones|
-|6 Asia coal belt|dark ink-wash dragon boss|ink-wash contours, splatter, hot accent|#090B0E #DC2626 #E8A020 #10B981|torn-edge slab, brush corners|drum thuds, brush swishes|
+|1 New York 1882|1976 Breakout|270x480 grid (4x4 px), 1-bit under 4 wall gel strips + bat gel, 3x5 digits|#000000 #FFFFFF #E0442E #E08A2E #3FA34D #E6D23C #3F8FE0|flat bar, 8 plain rows, 1-unit side and 2-unit row seam|square-wave blips, relay clicks|
+|2 Niagara 1896|1986 Arkanoid / NES|270x480 grid (4x4 px), 25-colour cap, repeating water tile, hard shadow|#0B2838 #BCBCBC #8B5CF6 #F87858 #FFD23F|1px bevelled block, coal rivets, boiler-house wall|chiptune arpeggio, zap crackle|
+|3 Denmark 1991|early-1990s 16-bit|270x480 grid (4x4 px), 128-colour cap, colour ramps, embossed steel tile|#1B3B6C #8C93A8 #2F8FE0 #F97316 #FFE27A|shaded block, inset slot, zero seam, twin-stack station|synth pads, chime pings|
+|4 Europe open grid|1996 PC (DX-Ball)|540x960 grid (2x2 px), 256-colour look, black field, chrome walls|#000000 #C0C8D0 #7A2BE0 #10A8E8 #F89010|mitred bevel, zero seam, colour-banded gas flame|metallic clinks, spring twangs|
+|5 Vietnam 2020|about 2007-2011|1080x1920 HD, lit solar-panel grid field, soft glow, gold-trimmed frame|#0A0D1C #24346A #4A4E66 #127C86 #C4261E #D9A441|rounded lacquer tile, hairline seam, coal-ship wall|pizzicato plucks, bell tones|
+|6 Asia coal belt|today (2018-2025)|1080x1920 HD, dark lit coal-slab floor, points shown under a hit|#15171C #777C90 #3E8C98 #D8481E #FFB020 #0E9F6E|3D block with front face, brick-built dragon wall|drum thuds, furnace rumbles|
 
-Brick hit box stays 115x56; only drawn decoration changes.
+Brick hit box is one 72x36 cell; only drawn material and wall picture change.
 
-**Brightness order:** ball, bat/drops, enemies/bricks, background last; ball pure white, never tinted; background simplest/darkest middle, detail top/bottom fifths.
+**Brightness order:** ball pure white on top; bat, drops, and bricks next; field quiet (black, flat, or one small repeating tile); scenery only in the dock strip from y 1648.
 
-**Rim rule.** Dark sprites get a thin light outline on dark backgrounds. Ball/bat/drops get a light rim on dark, dark rim on light (bat/drops ~6px, ball ~4px), never matching the background; ball stays pure white.
+**Rim rule.** Every drop capsule carries a crisp rim (white in 1976, era ink or gold rim in later eras) around a solid family fill (green catch, red dodge, amber gamble); ball stays pure white in every era.
 
-**Keep.** Unchanged bat controls; unannounced mid-rally first tear; game-art-history progression fused with energy history (free Nano Banana 3 via `banana` skill, `/necro` for prompts); iconic non-slop silhouettes; fair chaos caps.
+**Keep.** Unchanged bat controls; unannounced mid-rally first tear; brick-breaker genre history paired with energy history; locked 14-column grid, frame, and 3-family capsule grammar; free Nano Banana 3 for scenery strips and surface textures only; fair chaos caps.
 
-**Avoid.** AI-slop clipart mascots/faces; >3 flashes/s; uniform dark neon across levels; copying names, art, sound or layouts from Arkanoid, DX-Ball, Racket or Tennis; paid assets or engines other than Phaser 4.3.
+**Avoid.** A painted poster behind the bricks; generated sprite sheets; mixed pixel sizes in one frame; system fonts; clipart mascots or faces; >3 flashes/s; uniform dark neon across levels; copying names, art, sound, or layouts from Arkanoid, DX-Ball, Racket, or Tennis; paid assets or engines other than Phaser 4.3.
 
 **Out of scope.** Code (until approved), accounts, online leaderboards, multiplayer, level editor, shop, paid assets.
 

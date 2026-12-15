@@ -3,6 +3,8 @@ _src/
 _era/
 _look/
 _brief/
+_refs/
+__pycache__/
 *.log
 .DS_Store
 Thumbs.db

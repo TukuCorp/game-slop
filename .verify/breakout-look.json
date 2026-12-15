@@ -1,0 +1,23 @@
+{
+  "task": "Gridbreaker look from genre history",
+  "claims": [
+    {
+      "id": "look",
+      "claim": "six levels follow one 14-column layout, each on its own pixel grid and colour cap, and the saved pictures are what the code draws",
+      "run": "python -X utf8 docs/pilot/art/tools/look2/check_look2.py",
+      "expect_output": "ALL PASS"
+    },
+    {
+      "id": "page",
+      "claim": "the workflow page works with the new art on phone, pane and desktop",
+      "run": "python -X utf8 docs/pilot/test_workflow.py reports/shots",
+      "expect_output": "ALL PASS"
+    },
+    {
+      "id": "brief-and-hygiene",
+      "claim": "the brief matches the renderer, the page carries the new art, and nothing private or third-party is committed",
+      "run": "python -X utf8 .verify/checks/check_breakout_look.py",
+      "expect_output": "breakout look ok"
+    }
+  ]
+}
