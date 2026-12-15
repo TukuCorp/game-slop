@@ -1,6 +1,6 @@
 # Gridbreaker — One-Page Game Brief
 
-Status: draft look, waiting for owner approval.
+Status: look approved 15 Dec 2026.
 
 **Pitch.** One bat, one HTML file (Phaser 4.3, phone and desktop). Clean power drops are your weapons; the brick wall is the fossil fleet in [merit order](https://www.cleanenergywire.org/factsheets/setting-power-price-merit-order-effect) (displacement order: highest marginal cost sits lowest and goes first — oil, then gas, coal on top). Nuclear is clean power, not renewable. Every brick broken raises clean share from 0% to 100%.
 
