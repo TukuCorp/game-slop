@@ -130,6 +130,6 @@ Owner: the first mock-ups look like AI slop (drops and enemies, bricks and layou
 - [x] 9 source images from Nano Banana 3 through an Ember lane (`docs/pilot/art/look2/`); Denmark's steel floor is drawn in code
 - [x] `check_look2.py` and `test_workflow.py` print ALL PASS
 - [x] Game brief and workflow page updated on the branch (draft until approval)
-- [ ] Peer review and verify
+- [x] Peer review (approve, 3 nits) and verify (pass, 9/10); commit 7deb2f4 on `coop/breakout-look`, not pushed
 - [ ] Owner review of six levels and the tear in the "game-slop era review" album
 - [ ] After approval: delete the old art and tools, publish the page
