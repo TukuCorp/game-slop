@@ -170,7 +170,7 @@
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this._onPointerMove);
     this.input.on(Phaser.Input.Events.POINTER_UP, this._onPointerUp);
     this.keyLeft = null; this.keyRight = null;
-    try { if (this.input.keyboard) { this.keyLeft = this.input.keyboard.addKey(Phaser.Input.KeyCodes.LEFT); this.keyRight = this.input.keyboard.addKey(Phaser.Input.KeyCodes.RIGHT); } } catch (e) {}
+    try { if (this.input.keyboard) { this.keyLeft = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT); this.keyRight = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT); } } catch (e) {}
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () {
       self.getState();
       try { self.input.off(Phaser.Input.Events.POINTER_DOWN, self._onPointerDown); } catch (e) {}
@@ -268,7 +268,7 @@
   PlayScene.prototype.loseLife = function (reason) {
     if (this.ended) return;
     this.lives = Math.max(0, this.lives - 1);
-    audioPlay('loseLife', this.eraId);
+    audioPlay('lifeLost', this.eraId);
     if (this.lives <= 0) { this.ended = true; this._pendingEnd = true; }
   };
   PlayScene.prototype.doEnd = function (win) {
@@ -276,7 +276,7 @@
     this._endedScene = true;
     if (win) this.share = 100;
     bestSet(this.score);
-    audioPlay(win ? 'win' : 'blackout', this.eraId);
+    audioPlay(win ? 'win' : 'gameover', this.eraId);
     try { if (this.hud && this.hud.destroy) this.hud.destroy(); } catch (e) {}
     this.hud = null;
     lastState = this.buildState('EndScene');
@@ -299,7 +299,7 @@
       if (!b.beam) { b.piercing = false; b.huge = false; try { if (b.sprite && b.sprite.setScale) b.sprite.setScale(1); } catch (e) {} }
     });
     if (!this.balls.some(function (b) { return !b.dead; })) this.addBall(this.batX, GEO.BAT_Y - 170, 130, -CFG.ballSpeed, {});
-    audioPlay('era_' + nextId, nextId);
+    audioPlay('tear', nextId);
     return true;
   };
   PlayScene.prototype.triggerTear = function (nextEraId) {
@@ -354,7 +354,7 @@
             var ang = off * (Math.PI / 3), sp = clamp(this.ballSpeedOf(b), CFG.ballSpeedMin, CFG.ballSpeedMax);
             b.vx = Math.sin(ang) * sp; b.vy = -Math.cos(ang) * sp;
             b.y = top - br - 1; b.batCd = 0.08;
-            audioPlay('bat', this.eraId);
+            audioPlay('hit', this.eraId);
           }
         }
         // bricks via exact grid neighbourhood (substep <= 8px: no tunnelling through 72x36)
@@ -384,7 +384,7 @@
         this.removeBall(b);
         if (!this.balls.some(function (x) { return !x.dead; })) {
           var save = this.world.consumeLostBallSave();
-          if (save) { this.addBall(this.batX, GEO.BAT_Y - 140, 120, -CFG.ballSpeed, {}); audioPlay('save', this.eraId); }
+          if (save) { this.addBall(this.batX, GEO.BAT_Y - 140, 120, -CFG.ballSpeed, {}); audioPlay('dropCatch', this.eraId); }
           else this.loseLife('lostBall');
         }
       }
