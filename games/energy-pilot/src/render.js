@@ -526,12 +526,16 @@
       // lives as mini bats top-right
       var livesLabel = 'LIVES';
       drawBitmapText(ctx, livesLabel, 1044 - textWidth(livesLabel, 'D57', 3), 16, fg, 'D57', 3, null);
-      var lives = Math.max(0, Math.min(8, Math.floor(state.lives || 0)));
-      var batW = 64, batGap = 12, bw = lives ? lives * batW + (lives - 1) * batGap : 0;
-      for (var b = 0; b < lives; b++) {
-        var bx = 1044 - bw + b * (batW + batGap);
-        rect(ctx, bx, 56, batW, 13, fg);
-        rect(ctx, bx, 56, batW, 4, light(fg, 0.35));
+      if (state.unlimitedLives) {
+        drawBitmapText(ctx, 'INF', 1044 - textWidth('INF', 'D57', 5), 50, onCol, 'D57', 5, null);
+      } else {
+        var lives = Math.max(0, Math.min(8, Math.floor(state.lives || 0)));
+        var batW = 64, batGap = 12, bw = lives ? lives * batW + (lives - 1) * batGap : 0;
+        for (var b = 0; b < lives; b++) {
+          var bx = 1044 - bw + b * (batW + batGap);
+          rect(ctx, bx, 56, batW, 13, fg);
+          rect(ctx, bx, 56, batW, 4, light(fg, 0.35));
+        }
       }
       if (state.muted) drawBitmapText(ctx, 'MUTED', 36, 138, '#F87171', 'D57', 3, null);
       if (state.calm) {
