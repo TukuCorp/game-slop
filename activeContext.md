@@ -155,3 +155,22 @@ Quota budget: baseline `agy` Gemini weekly = 52% remaining (`quota-axi --provide
   - `python -X utf8 games/energy-pilot/test_game.py` → **`ALL PASS []`** (70/70 checks across phone 393×852 touch and desktop 1440×900 mouse+keyboard: 0 console errors, 60 FPS, all 14 drops, all 4 enemies + hard counters, all 6 eras, mid-rally screen tear, blackout, Asia dragon boss win at 100%).
   - `python -X utf8 C:/Users/tukum/.gemini/config/skills/verify/scripts/shot.py games/energy-pilot/index.html --artifact` → `phone (393px): OK`, `phone-landscape (852px): OK`, `desktop (1440px): OK`. All 6 era screenshots + title screen visually inspected.
 - **Quota burn:** `agy` Gemini weekly went from **52% → 49% remaining** (**~3% weekly burn**, well inside the 7–10% cap).
+
+## 2026-12-16 Gridbreaker playtest feedback fixes (via /necro Ember Free)
+
+Playtest feedback (mobile `tukucorp.github.io` + screenshot at Denmark 54% with 0 bricks):
+1. Calm Mode OFF by default (do not auto-enable on `prefers-reduced-motion`).
+2. Fix 0-ball softlock after losing a life (`loseLife()` now respawns a serve ball; `hasLiveRealBall()` ignores temporary beams + per-frame safety invariant).
+3. Fix stage-clear stall when bricks reach 0 below `era.shareEnd` (e.g., Denmark 54% after negative prices/refills): `checkStageClear()` advances to the next era (or wins on Asia) whenever `bricksRemaining() === 0`.
+4. Add Unlimited Lives mode toggle on TitleScene + HUD `INF` indicator so players can play through all 6 stages.
+5. Faster Phaser-style arcade pacing (`ballSpeed` 680→860, `batSpeed` 980→1220, `dropSpeed` 235→310, `dropChance` 0.28→0.50, guaranteed early clean power-up on 2nd brick broken, weighted drops 65% catch / 22% gamble / 13% dodge with `trip` gated out of NY's first 12s, +18 px/s rally speed ramp + bat recoil).
+
+### Review / Results
+- **Labor delegation:** 2 disjoint `/necro --code` lanes (`gbfix-core`, `gbfix-tests`) on `opencode-go/muse-ember-1.1-free` in isolated `treehouse` worktrees; merged cleanly with zero conflicts, worktrees released, lane branches deleted.
+- **Higher-intellect review fix:** caught a `damageWall()` loop bug in `src/entities.js` where clearing the last brick of an era triggered a tear into the next era and kept breaking the new era's bricks; added `startEra` loop guard.
+- **Verification:**
+  - `python -X utf8 games/energy-pilot/build.py` → `1747.9 KB (1.71 MB)`.
+  - `python -X utf8 games/energy-pilot/test_game.py` → **`ALL PASS []`** (83/83 checks: 13 new `gbfix` regression checks + 70 phone/desktop E2E checks, 0 console errors, 60 FPS).
+  - `python -X utf8 C:/Users/tukum/.gemini/config/skills/verify/scripts/shot.py games/energy-pilot/index.html --artifact` → `phone (393px): OK`, `phone-landscape (852px): OK`, `desktop (1440px): OK`; inspected `phone.png`.
+  - Published to `docs/gridbreaker/index.html` and pushed to `origin/main` (`https://tukucorp.github.io/game-slop/gridbreaker/`).
+- **Quota burn:** `agy` Gemini weekly went from **49% → 47% remaining** (**~2% weekly burn**, under the 3–5% budget).

@@ -6,7 +6,7 @@
   var GEO = GB.GEO, CFG = GB.CONFIG, ERAS = GB.ERAS, ORDER = GB.ERA_ORDER;
   var gameRef = null, lastState = null, pendingActions = [], textSeq = 0;
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function calmDefault() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+  function calmDefault() { return false; }
   function bestGet() { try { var v = localStorage.getItem('gb_best'); return v ? (parseInt(v, 10) || 0) : 0; } catch (e) { return 0; } }
   function bestSet(v) { try { if (v > bestGet()) localStorage.setItem('gb_best', String(v)); } catch (e) {} }
   function audioPlay(ev, era) { try { if (GB.Audio && GB.Audio.play) GB.Audio.play(ev, era); } catch (e) {} }
@@ -17,13 +17,13 @@
   function isProd() { try { return !!(window.location && /[?&]prod=1(&|$)/.test(window.location.search || '')); } catch (e) { return false; } }
   function defaultState() {
     return { scene: 'TitleScene', era: 'ny', share: 0, lives: CFG.lives, score: 0, balls: 0, drops: 0, dropIds: [],
-      enemies: 0, enemyIds: [], calmMode: calmDefault(), muted: audioMuted(), bricksRemaining: 0, fps: 0, activeEffects: [], batX: 540, boss: null };
+      enemies: 0, enemyIds: [], calmMode: calmDefault(), unlimitedLives: !!GB._unlimitedLives, muted: audioMuted(), bricksRemaining: 0, fps: 0, activeEffects: [], batX: 540, boss: null };
   }
   function activePlay() {
     var p = GB._playScene;
     try { return (p && p.scene && p.scene.isActive()) ? p : null; } catch (e) { return null; }
   }
-  function ensurePlay() { try { if (gameRef) gameRef.scene.start('PlayScene', { calmMode: GB._calmMode, muted: audioMuted() }); } catch (e) {} }
+  function ensurePlay() { try { if (gameRef) gameRef.scene.start('PlayScene', { calmMode: GB._calmMode, unlimitedLives: !!GB._unlimitedLives, muted: audioMuted() }); } catch (e) {} }
   function queueOrRun(fn) { var p = activePlay(); if (p) { fn(p); return; } pendingActions.push(fn); ensurePlay(); }
   function installTestHook() {
     if (isProd() || window.__GB_TEST__) return;
@@ -37,6 +37,8 @@
       damageWall: function (count) { queueOrRun(function (p) { p.testDamageWall(count); }); },
       loseLife: function () { queueOrRun(function (p) { p.testLoseLife(); }); },
       winBoss: function () { queueOrRun(function (p) { p.testWinBoss(); }); },
+      setUnlimitedLives: function (flag) { GB._unlimitedLives = !!flag; var p = activePlay(); if (p) { p.unlimitedLives = !!flag; p.getState(); } },
+      setShare: function (val) { queueOrRun(function (p) { p.share = clamp(+val || 0, 0, 100); p.getState(); }); },
       setBatX: function (x) { queueOrRun(function (p) { p.testSetBatX(x); }); }
     };
   }
@@ -82,6 +84,8 @@
     installTestHook();
     var self = this, calm = (GB._calmMode != null ? !!GB._calmMode : calmDefault());
     GB._calmMode = calm;
+    var unlimited = !!GB._unlimitedLives;
+    GB._unlimitedLives = unlimited;
     backdrop(this, 'ny', 0);
     if (hasTex(this, 'frame_ny')) this.add.image(540, 960, 'frame_ny').setDepth(2).setDisplaySize(GEO.W, GEO.H);
     if (hasTex(this, 'dock_ny')) this.add.image(540, 1784, 'dock_ny').setDepth(2).setDisplaySize(GEO.W, 272);
@@ -89,18 +93,21 @@
     textImage(this, 'subtitle', 'CLEAN POWER VS FOSSIL WALL', '#3FA34D', 2, 540, 540, 'D57');
     textImage(this, 'best', 'BEST ' + bestGet(), '#E6D23C', 2, 540, 650, 'D57');
     textImage(this, 'hint', 'DRAG OR MOVE TO PLAY', '#BCBCBC', 2, 540, 1420, 'D57');
-    makeButton(this, 'start', 'START', 540, 880, 560, 150, function () {
+    makeButton(this, 'start', 'START', 540, 830, 560, 130, function () {
       audioUnlock(); audioPlay('start', 'ny');
-      self.scene.start('PlayScene', { calmMode: calm, muted: audioMuted() });
+      self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() });
     }, 0x14532d);
-    var calmBtn = makeButton(this, 'calm', calm ? 'CALM MODE ON' : 'CALM MODE OFF', 540, 1090, 600, 120, function () {
+    var unlimitedBtn = makeButton(this, 'unlimited', unlimited ? 'UNLIMITED LIVES ON' : 'UNLIMITED LIVES OFF', 540, 1000, 660, 105, function () {
+      unlimited = !unlimited; GB._unlimitedLives = unlimited; unlimitedBtn.setLabel(unlimited ? 'UNLIMITED LIVES ON' : 'UNLIMITED LIVES OFF'); audioPlay('toggle', 'ny');
+    }, 0x1c2733);
+    var calmBtn = makeButton(this, 'calm', calm ? 'CALM MODE ON' : 'CALM MODE OFF', 540, 1135, 660, 105, function () {
       calm = !calm; GB._calmMode = calm; calmBtn.setLabel(calm ? 'CALM MODE ON' : 'CALM MODE OFF'); audioPlay('toggle', 'ny');
     }, 0x1c2733);
-    var muteBtn = makeButton(this, 'mute', audioMuted() ? 'SOUND OFF' : 'SOUND ON', 540, 1260, 600, 120, function () {
+    var muteBtn = makeButton(this, 'mute', audioMuted() ? 'SOUND OFF' : 'SOUND ON', 540, 1270, 660, 105, function () {
       audioUnlock(); audioSetMuted(!audioMuted()); muteBtn.setLabel(audioMuted() ? 'SOUND OFF' : 'SOUND ON');
     }, 0x1c2733);
     try {
-      this.input.keyboard.once('keydown-ENTER', function () { audioUnlock(); self.scene.start('PlayScene', { calmMode: calm, muted: audioMuted() }); });
+      this.input.keyboard.once('keydown-ENTER', function () { audioUnlock(); self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() }); });
     } catch (e) {}
   };
 
@@ -117,11 +124,11 @@
     textImage(this, 'endshare', 'CLEAN SHARE ' + (data.share || 0) + '%', '#E6D23C', 2, 540, 900, 'D57');
     textImage(this, 'endbest', 'BEST ' + (data.best || bestGet()), '#BCBCBC', 2, 540, 1040, 'D57');
     makeButton(this, 'again', 'PLAY AGAIN', 540, 1250, 600, 150, function () {
-      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, muted: audioMuted() });
+      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, muted: audioMuted() });
     }, 0x14532d);
     lastState = Object.assign({}, lastState || defaultState(), { scene: 'EndScene', win: win, score: data.score || 0,
-      share: data.share || 0, lives: data.lives || 0, balls: 0, drops: 0, dropIds: [], enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [] });
-    try { this.input.keyboard.once('keydown-ENTER', function () { self.scene.start('PlayScene', { calmMode: data.calmMode, muted: audioMuted() }); }); } catch (e) {}
+      share: data.share || 0, lives: data.lives || 0, unlimitedLives: !!data.unlimitedLives, balls: 0, drops: 0, dropIds: [], enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [] });
+    try { this.input.keyboard.once('keydown-ENTER', function () { self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, muted: audioMuted() }); }); } catch (e) {}
   };
 
   function PlayScene() { Phaser.Scene.call(this, 'PlayScene'); }
@@ -133,6 +140,9 @@
     var self = this;
     this.calmMode = data.calmMode != null ? !!data.calmMode : calmDefault();
     GB._calmMode = this.calmMode;
+    this.unlimitedLives = data.unlimitedLives != null ? !!data.unlimitedLives : !!GB._unlimitedLives;
+    GB._unlimitedLives = this.unlimitedLives;
+    this.batPunch = 0;
     if (data.muted != null) audioSetMuted(!!data.muted);
     this.eraId = 'ny'; this.score = 0; this.lives = CFG.lives; this.share = ERAS.ny.shareStart;
     this.eraTimer = 0; this.tearing = false; this.ended = false; this._pendingWin = false; this._pendingEnd = false; this._endedScene = false;
@@ -153,6 +163,7 @@
       addScore: function (n) { self.score += n * (self.world && self.world.effects.gasShock > 0 ? 5 : 1); },
       addShare: function (d) { self.addShare(d); },
       onBrickBroken: function (brick, pts) { self.onBrickBroken(brick, pts); },
+      checkStageClear: function () { self.checkStageClear(); },
       onFinalCoalBroken: function () { self.winGame(); },
       loseLife: function (reason) { self.loseLife(reason); },
       playAudio: function (ev) { audioPlay(ev, self.eraId); },
@@ -161,7 +172,7 @@
     this.world = GB.Entities.createWorld(this, hooks);
     this.world.buildWall('ny');
     this.eraBrickTotal = this.world.initialCount || 1;
-    this.addBall(this.batX, GEO.BAT_Y - 170, 150, -CFG.ballSpeed, {});
+    this.addBall(this.batX, GEO.BAT_Y - 170, 180, -CFG.ballSpeed, {});
     this.lastPointerX = null; this.pointerDown = false;
     this._onPointerDown = function (p) { audioUnlock(); self.pointerDown = true; self.lastPointerX = p.x; };
     this._onPointerMove = function (p) { self.handlePointerMove(p); };
@@ -216,7 +227,7 @@
     }
     if (this.bat) this.bat.x = this.batX;
   };
-  PlayScene.prototype.resetRun = function () { this.scene.restart({ calmMode: this.calmMode, muted: audioMuted() }); };
+  PlayScene.prototype.resetRun = function () { this.scene.restart({ calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, muted: audioMuted() }); };
 
   PlayScene.prototype.addBall = function (x, y, vx, vy, opts) {
     opts = opts || {};
@@ -237,12 +248,30 @@
     var i = this.balls.indexOf(b); if (i >= 0) this.balls.splice(i, 1);
   };
   PlayScene.prototype.ballSpeedOf = function (b) { return Math.hypot(b.vx, b.vy) || CFG.ballSpeed; };
+  PlayScene.prototype.spawnServeBall = function () {
+    return this.addBall(this.batX, GEO.BAT_Y - 140, (Math.random() < 0.5 ? -1 : 1) * 160, -CFG.ballSpeed, {});
+  };
+  PlayScene.prototype.hasLiveRealBall = function () {
+    return this.balls.some(function (b) { return !b.dead && !b.beam; });
+  };
 
   PlayScene.prototype.onBrickBroken = function (brick, pts) {
     var gas = this.world && this.world.effects.gasShock > 0;
     this.score += (pts || 10) * (gas ? 5 : 1);
     var era = ERAS[this.eraId];
     this.addShare((era.shareEnd - era.shareStart) / (this.eraBrickTotal || 1));
+    this.checkStageClear();
+  };
+  PlayScene.prototype.checkStageClear = function () {
+    if (this.ended || this.tearing || !this.world) return;
+    if (this.world.bricksRemaining() === 0) {
+      if (this.eraId !== 'asia') {
+        this.share = Math.max(this.share, ERAS[this.eraId].shareEnd);
+        this.triggerTear(this.nextEraId());
+      } else {
+        this.winGame();
+      }
+    }
   };
   PlayScene.prototype.addShare = function (delta) {
     if (this.ended && this._endedScene) return;
@@ -267,9 +296,14 @@
   };
   PlayScene.prototype.loseLife = function (reason) {
     if (this.ended) return;
-    this.lives = Math.max(0, this.lives - 1);
     audioPlay('lifeLost', this.eraId);
+    if (this.unlimitedLives) {
+      if (!this.hasLiveRealBall()) this.spawnServeBall();
+      return;
+    }
+    this.lives = Math.max(0, this.lives - 1);
     if (this.lives <= 0) { this.ended = true; this._pendingEnd = true; }
+    else if (!this.hasLiveRealBall()) this.spawnServeBall();
   };
   PlayScene.prototype.doEnd = function (win) {
     if (this._endedScene) return;
@@ -280,7 +314,7 @@
     try { if (this.hud && this.hud.destroy) this.hud.destroy(); } catch (e) {}
     this.hud = null;
     lastState = this.buildState('EndScene');
-    var data = { win: win, score: this.score, share: Math.round(this.share * 10) / 10, lives: this.lives, best: bestGet(), calmMode: this.calmMode, muted: audioMuted() };
+    var data = { win: win, score: this.score, share: Math.round(this.share * 10) / 10, lives: this.lives, best: bestGet(), calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, muted: audioMuted() };
     this.scene.start('EndScene', data);
   };
 
@@ -319,7 +353,7 @@
     return this.triggerTear(eraId);
   };
 
-  PlayScene.prototype.updateBatVisuals = function () {
+  PlayScene.prototype.updateBatVisuals = function (dt) {
     var brown = this.world && this.world.effects.brownout > 0;
     var want = brown ? Math.round(GEO.BAT_W * 0.6) : GEO.BAT_W;
     if (want !== this.batW) {
@@ -328,7 +362,11 @@
       this.batX = this.clampBatX(this.batX);
     }
     if (this.dimRect) this.dimRect.setAlpha(brown ? (this.calmMode ? 0.16 : 0.3) : 0);
-    if (this.bat) this.bat.x = this.batX;
+    if (this.batPunch > 0) this.batPunch = Math.max(0, this.batPunch - (dt || 0.016) / 0.1);
+    if (this.bat) {
+      this.bat.x = this.batX;
+      this.bat.y = GEO.BAT_Y + (!this.calmMode ? (this.batPunch || 0) * 8 : 0);
+    }
   };
   PlayScene.prototype.updateBalls = function (dt) {
     var r = GEO.BALL / 2;
@@ -351,9 +389,11 @@
           var top = GEO.BAT_Y - GEO.BAT_H / 2, bot = GEO.BAT_Y + GEO.BAT_H / 2;
           if (b.y + br >= top && b.y - br <= bot && b.x + br > this.batX - this.batW / 2 && b.x - br < this.batX + this.batW / 2) {
             var off = clamp((b.x - this.batX) / (this.batW / 2), -1, 1);
-            var ang = off * (Math.PI / 3), sp = clamp(this.ballSpeedOf(b), CFG.ballSpeedMin, CFG.ballSpeedMax);
+            var ang = off * (Math.PI / 3), sp = clamp(this.ballSpeedOf(b) + (CFG.rallySpeedStep || 18), CFG.ballSpeedMin, CFG.ballSpeedMax);
             b.vx = Math.sin(ang) * sp; b.vy = -Math.cos(ang) * sp;
             b.y = top - br - 1; b.batCd = 0.08;
+            this.batPunch = 1;
+            if (this.bat && !this.calmMode) this.bat.y = GEO.BAT_Y + this.batPunch * 8;
             audioPlay('hit', this.eraId);
           }
         }
@@ -382,9 +422,9 @@
       if (b.sprite) { b.sprite.x = b.x; b.sprite.y = b.y; }
       if (!b.beam && b.y - r > GEO.FY1) {
         this.removeBall(b);
-        if (!this.balls.some(function (x) { return !x.dead; })) {
+        if (!this.hasLiveRealBall()) {
           var save = this.world.consumeLostBallSave();
-          if (save) { this.addBall(this.batX, GEO.BAT_Y - 140, 120, -CFG.ballSpeed, {}); audioPlay('dropCatch', this.eraId); }
+          if (save) { this.spawnServeBall(); audioPlay('dropCatch', this.eraId); }
           else this.loseLife('lostBall');
         }
       }
@@ -410,13 +450,15 @@
       var slick = this.world && this.world.enemies.some(function (e) { return e.type === 'slick'; });
       this.batX = this.clampBatX(this.batX + dir * CFG.batSpeed * dt * (slick ? CFG.slickFriction : 1));
     }
-    this.updateBatVisuals();
+    this.updateBatVisuals(dt);
     if (this.world) this.world.update(dt);
     // nuclear expiry clears huge flags
     if (this.world && !(this.world.effects.nuclear > 0)) this.balls.forEach(function (b) {
       if (b.huge) { b.huge = false; b.piercing = false; try { if (b.sprite && b.sprite.setScale) b.sprite.setScale(1); } catch (e) {} }
     });
     this.updateBalls(dt);
+    if (!this.ended && (this.unlimitedLives || this.lives > 0) && !this.hasLiveRealBall()) this.spawnServeBall();
+    this.checkStageClear();
     try {
       this.beamGfx.clear();
       if (this.world && this.world.effects.solar > 0) {
@@ -424,7 +466,7 @@
         this.beamGfx.lineStyle(2, 0xffffff, 0.95); this.beamGfx.lineBetween(this.batX, GEO.BAT_Y - 24, this.batX, GEO.WALL_Y);
       }
     } catch (e) {}
-    try { if (this.hud && this.hud.update) this.hud.update({ score: this.score, share: this.share, lives: this.lives, eraId: this.eraId, calm: this.calmMode, muted: audioMuted() }); } catch (e) {}
+    try { if (this.hud && this.hud.update) this.hud.update({ score: this.score, share: this.share, lives: this.lives, unlimitedLives: !!this.unlimitedLives, eraId: this.eraId, calm: this.calmMode, muted: audioMuted() }); } catch (e) {}
     if (this._pendingWin) { this._pendingWin = false; this.doEnd(true); return; }
     if (this._pendingEnd) { this._pendingEnd = false; this.doEnd(false); return; }
   };
@@ -436,7 +478,7 @@
       share: Math.round(this.share * 10) / 10, lives: this.lives, score: this.score,
       balls: aliveBalls, drops: this.world ? this.world.drops.length : 0, dropIds: this.world ? this.world.dropIds() : [],
       enemies: this.world ? this.world.enemies.length : 0, enemyIds: this.world ? this.world.enemyIds() : [],
-      calmMode: this.calmMode, muted: audioMuted(),
+      calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, muted: audioMuted(),
       bricksRemaining: this.world ? this.world.bricksRemaining() : 0,
       fps: Math.round(this.fps || 0), activeEffects: this.world ? this.world.getActiveEffects() : [],
       batX: Math.round(this.batX), boss: this.world ? this.world.bossState() : null
@@ -462,6 +504,7 @@
   };
 
   GB._calmMode = calmDefault();
+  GB._unlimitedLives = !!GB._unlimitedLives;
   try { if (!document.getElementById('game')) { var gd = document.createElement('div'); gd.id = 'game'; document.body.appendChild(gd); } } catch (e) {}
   var gameConfig = {
     type: Phaser.AUTO, width: GEO.W, height: GEO.H, backgroundColor: '#06080b', parent: 'game',
