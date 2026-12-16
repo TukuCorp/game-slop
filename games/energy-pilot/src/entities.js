@@ -35,7 +35,7 @@
     var W = {
       scene: scene, hooks: hooks || {}, eraId: 'ny', bricks: [], brickMap: new Map(),
       drops: [], enemies: [], effects: {}, armed: {}, boss: null, twist: null,
-      specs: [], initialCount: 0, time: 0, firstCounterDone: {}, gfx: null,
+      specs: [], initialCount: 0, time: 0, eraBricksBroken: 0, firstCounterDone: {}, gfx: null,
       solarCd: 0, smogCd: 0, negTick: 0, twistGfx: null, telegraph: null
     };
     function balls() { return (W.hooks.getBalls && W.hooks.getBalls()) || []; }
@@ -88,7 +88,7 @@
     W.buildWall = function (eraId) {
       W.destroyAll();
       W.eraId = eraId; W.effects = {}; W.armed = {}; W.drops = []; W.enemies = [];
-      W.bricks = []; W.brickMap = new Map(); W.specs = []; W.time = 0; W.solarCd = 0; W.smogCd = 0; W.negTick = 0;
+      W.bricks = []; W.brickMap = new Map(); W.specs = []; W.time = 0; W.eraBricksBroken = 0; W.solarCd = 0; W.smogCd = 0; W.negTick = 0;
       W.firstCounterDone = {}; W.telegraph = null;
       W.boss = eraId === 'asia' ? makeBoss() : null;
       W.twist = makeTwist(eraId);
@@ -145,11 +145,17 @@
       if (brick.type === 'coal') leakSmog(brick.x, brick.y, false);
       bossSegmentCheck(brick);
       if (W.hooks.onBrickBroken) W.hooks.onBrickBroken(brick, pointsFor(brick.type));
-      if (!opts.noDrop && Math.random() < (CFG.dropChance || 0.28)) W.spawnDropAt(brick.x, brick.y);
+      W.eraBricksBroken = (W.eraBricksBroken || 0) + 1;
+      if (!opts.noDrop && W.eraBricksBroken === (CFG.earlyDropBrick || 2)) {
+        var earlyId = ['link', 'solar', 'nuclear', 'wind', 'hydro'][Math.floor(Math.random() * 5)];
+        W.spawnDrop(earlyId, brick.x, brick.y, { guaranteed: true });
+      } else if (!opts.noDrop && Math.random() < (CFG.dropChance || 0.50)) W.spawnDropAt(brick.x, brick.y);
       if (W.eraId === 'asia' && (brick.type === 'coal' || brick.type === 'furnace')) {
         var coalLeft = W.bricks.some(function (b) { return b.alive && (b.type === 'coal'); });
         if (!coalLeft && W.hooks.onFinalCoalBroken) W.hooks.onFinalCoalBroken();
       }
+      if (W.eraId === 'asia' && W.bricksRemaining() === 0 && W.hooks.onFinalCoalBroken) W.hooks.onFinalCoalBroken();
+      if (W.hooks.checkStageClear && W.bricksRemaining() === 0) W.hooks.checkStageClear();
     }
     W.hitBrick = function (brick, dmg, opts) {
       opts = opts || {};
@@ -180,9 +186,15 @@
     // ---------- drops ----------
     W.dropIds = function () { return W.drops.map(function (d) { return d.id; }); };
     W.spawnDropAt = function (x, y) {
-      var ids = GB.DROP_IDS || [];
-      if (!ids.length) return null;
-      return W.spawnDrop(ids[Math.floor(Math.random() * ids.length)], x, y, {});
+      var catchIds = ['solar', 'wind', 'hydro', 'nuclear', 'geo', 'battery', 'link'];
+      var gambleIds = ['fusion', 'gas', 'negative', 'flip'];
+      var dodgeIds = ['brownout', 'curtail', 'trip'];
+      if (W.eraId === 'ny' && W.time < 12) dodgeIds = ['brownout', 'curtail'];
+      var roll = Math.random(), pool;
+      if (roll < 0.65) pool = catchIds;
+      else if (roll < 0.87) pool = gambleIds;
+      else pool = dodgeIds;
+      return W.spawnDrop(pool[Math.floor(Math.random() * pool.length)], x, y, {});
     };
     W.spawnDrop = function (dropId, x, y, opts) {
       opts = opts || {};
