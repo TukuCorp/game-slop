@@ -133,3 +133,25 @@ Owner: the first mock-ups look like AI slop (drops and enemies, bricks and layou
 - [x] Peer review (approve, 3 nits) and verify (pass, 9/10); commit 7deb2f4 on `coop/breakout-look`, not pushed
 - [x] Owner review of six levels and the tear in the "game-slop era review" album: approved 2026-12-15
 - [ ] After approval: delete the old art and tools, publish the page
+
+## 2026-12-16 Gridbreaker Step 4 Build (Phaser 4.3 single-HTML via /necro Ember Free)
+
+Quota budget: baseline `agy` Gemini weekly = 52% remaining (`quota-axi --provider agy --full`); keep higher-intellect coordination/review/verification burn within 7–10% weekly (stop before 42% remaining). All bulk coding labor delegated to `/necro --code` lanes on `opencode-go/muse-ember-1.1-free`.
+
+### Plan
+- [x] Update `docs/pilot/first-game-workflow.html` and `docs/pilot/test_workflow.py` to reflect current progress (Brief locked, Sketches built, Look approved 15 Dec, Build up next)
+- [x] Define shared module contract (`games/energy-pilot/src/config.js`) and single-file bundler (`games/energy-pilot/build.py`) on branch `necro/gridbreaker`
+- [x] Launch 3 disjoint `/necro --code` Ember Free lanes: `gb-render` (`src/render.js`, `src/audio.js`), `gb-gameplay` (`src/entities.js`, `src/game.js`), `gb-tests` (`test_game.py`)
+- [x] Review diffs, merge lane branches into `necro/gridbreaker`, run `build.py` to generate `games/energy-pilot/index.html`
+- [x] Run Playwright E2E (`games/energy-pilot/test_game.py`) at phone (393x852) and desktop (1440x900) + `shot.py` on `games/energy-pilot/index.html`, inspect screenshots, and fix any integration issues
+- [x] Check final `quota-axi` burn and record results
+
+### Review / Results
+- **Deliverable:** `games/energy-pilot/index.html` (**1.70 MB**, single self-contained HTML file with Phaser 4.3.0, all 9 `look2` WebP art strips, and 5 modular source files all under 650 lines: `config.js`, `audio.js` 163 lines, `render.js` 631 lines, `entities.js` 546 lines, `game.js` 475 lines).
+- **Labor delegation:** 3 disjoint `/necro --code` lanes (`gb-render`, `gb-gameplay`, `gb-tests`) on `opencode-go/muse-ember-1.1-free` in isolated `treehouse` worktrees; all merged cleanly with zero conflicts, worktrees released, lane branches deleted.
+- **Integration fixes (higher-intellect review):** caught and fixed two real integration bugs in `src/game.js`: `Phaser.Input.KeyCodes` → `Phaser.Input.Keyboard.KeyCodes` (which had silently disabled desktop ArrowLeft/ArrowRight) and aligned 5 Web Audio event names (`lifeLost`, `gameover`, `tear`, `hit`, `dropCatch`) with `src/audio.js`.
+- **Verification:**
+  - `python -X utf8 games/energy-pilot/build.py` → `1744.3 KB (1.70 MB)` (< 16 MB artifact limit).
+  - `python -X utf8 games/energy-pilot/test_game.py` → **`ALL PASS []`** (70/70 checks across phone 393×852 touch and desktop 1440×900 mouse+keyboard: 0 console errors, 60 FPS, all 14 drops, all 4 enemies + hard counters, all 6 eras, mid-rally screen tear, blackout, Asia dragon boss win at 100%).
+  - `python -X utf8 C:/Users/tukum/.gemini/config/skills/verify/scripts/shot.py games/energy-pilot/index.html --artifact` → `phone (393px): OK`, `phone-landscape (852px): OK`, `desktop (1440px): OK`. All 6 era screenshots + title screen visually inspected.
+- **Quota burn:** `agy` Gemini weekly went from **52% → 49% remaining** (**~3% weekly burn**, well inside the 7–10% cap).

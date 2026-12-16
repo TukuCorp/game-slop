@@ -1,0 +1,205 @@
+"""Playwright E2E tests for Gridbreaker: python -X utf8 games/energy-pilot/test_game.py [out_dir]
+Serves this dir on port 0, drives window.__GB_TEST__ at phone+desktop, screenshots each era.
+Prints PASS/FAIL per check; ends ALL PASS [] (exit 0) or FAILED [...] (exit 1)."""
+import functools, http.server, sys, threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+ROOT = Path(__file__).resolve().parent
+DROPS = ['solar', 'wind', 'hydro', 'nuclear', 'geo', 'battery', 'link',
+         'brownout', 'curtail', 'trip', 'fusion', 'gas', 'negative', 'flip']
+ENEMIES = [('smog', 'wind'), ('train', 'nuclear'), ('slick', 'hydro'), ('chain', 'link')]
+ERAS = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia']
+VIEWPORTS = [('phone', (393, 852), True, True), ('desktop', (1440, 900), False, False)]
+bad = []
+def ok(name, cond, detail=''):
+    print('PASS' if cond else 'FAIL', name, detail)
+    if not cond: bad.append(name)
+def ev(page, expr, default=None):
+    try: return page.evaluate(expr)
+    except Exception: return default
+def call(page, method, *args):
+    try: return page.evaluate("([m, a]) => window.__GB_TEST__[m](...a)", [method, list(args)])
+    except Exception: return None
+def state(page): return ev(page, "window.__GB_TEST__.getState()", {}) or {}
+def num(value):  # balls/drops/enemies may be counts or collections
+    if isinstance(value, bool): return None
+    if isinstance(value, (list, tuple, dict, set)): return len(value)
+    return value if isinstance(value, (int, float)) else None
+BAT_JS = """() => { const T = window.__GB_TEST__; if (!T) return null;
+  try { if (typeof T.getBatX === 'function') return T.getBatX(); } catch (e) {}
+  try { const s = T.getState();
+    for (const k of ['batX', 'paddleX', 'bat_x']) if (typeof s[k] === 'number') return s[k];
+    if (s.bat && typeof s.bat.x === 'number') return s.bat.x;
+    if (s.paddle && typeof s.paddle.x === 'number') return s.paddle.x;
+  } catch (e) {} return null; }"""
+def bat_x(page): return ev(page, BAT_JS)
+def wait_gb(page, expr, timeout=4000):
+    try: page.wait_for_function("() => { try { const s = window.__GB_TEST__.getState();"
+                                f" return {expr}; }} catch (e) {{ return false; }} }}", timeout=timeout)
+    except Exception: pass
+def reload_start(page):  # last resort: reload, then startGame() from TitleScene
+    if getattr(page, '_gb_dead', False): return  # a failed reload won't heal by retrying
+    try: page.reload(wait_until='load', timeout=15000)
+    except Exception: pass
+    try: page.wait_for_function("() => !!window.__GB_TEST__", timeout=8000)
+    except Exception: pass
+    page.wait_for_timeout(500); call(page, 'startGame')
+    wait_gb(page, "s.scene === 'PlayScene'", 4000)
+    if state(page).get('scene') != 'PlayScene': page._gb_dead = True
+def ensure_play(page, era=None):
+    st = state(page)
+    if st.get('scene') != 'PlayScene' and not getattr(page, '_gb_dead', False):
+        call(page, 'startGame'); page.wait_for_timeout(400)
+        wait_gb(page, "s.scene === 'PlayScene'", 3000); st = state(page)
+    if st.get('scene') != 'PlayScene': reload_start(page); st = state(page)
+    if era and st.get('scene') == 'PlayScene' and st.get('era') != era:
+        call(page, 'jumpEra', era); wait_gb(page, f"s.era === '{era}'", 4000)
+    return state(page)
+def run_viewport(browser, name, size, touch, mobile, out_dir, url):
+    print(f'== {name} {size[0]}x{size[1]} ==')
+    ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]},
+                              has_touch=touch, is_mobile=mobile)
+    page = ctx.new_page(); err = []
+    def on_console(msg):
+        loc = (msg.location or {}).get('url', '')
+        if msg.type == 'error' and 'favicon' not in loc and 'favicon' not in msg.text:
+            err.append(msg.text)
+    page.on('pageerror', lambda e: err.append(str(e))); page.on('console', on_console)
+    try:
+        page.goto(url, wait_until='load', timeout=30000)
+        try: page.wait_for_function("() => !!window.__GB_TEST__", timeout=10000)
+        except Exception: pass
+        page.wait_for_timeout(700)
+        # 1-2. No errors (ignore favicon 404), no overflow, canvas rendered.
+        ok(f'{name} no errors (boot)', not err, err)
+        sw = ev(page, "document.documentElement.scrollWidth")
+        ok(f'{name} no horizontal overflow', sw is not None and sw <= size[0], sw)
+        dims = ev(page, "() => { const c = document.querySelector('canvas');"
+                        " return c ? [c.width, c.height] : [0, 0]; }", [0, 0])
+        ok(f'{name} canvas rendered', dims[0] > 0 and dims[1] > 0, dims)
+        # 3. Contract exists; TitleScene -> startGame() -> PlayScene ny, 3 lives, a ball.
+        ok(f'{name} __GB_TEST__ exists', bool(ev(page, "!!window.__GB_TEST__", False)))
+        ok(f'{name} starts on TitleScene', state(page).get('scene') == 'TitleScene', state(page))
+        call(page, 'startGame'); wait_gb(page, "s.scene === 'PlayScene' && s.era === 'ny'", 5000)
+        page.wait_for_timeout(300); st = state(page)
+        ok(f'{name} startGame enters PlayScene ny',
+           st.get('scene') == 'PlayScene' and st.get('era') == 'ny' and st.get('lives') == 3
+           and (num(st.get('balls')) or 0) >= 1, st)
+        # 4. Input moves the bat: touch drag on phone, arrow keys on desktop.
+        if touch:
+            call(page, 'setBatX', 220); page.wait_for_timeout(150); x0 = bat_x(page)
+            try: box = page.locator('canvas').first.bounding_box(timeout=3000)
+            except Exception: box = None
+            moved = False
+            if box:
+                cdp = ctx.new_cdp_session(page); y = box['y'] + box['height'] * 0.88
+                xa, xb = box['x'] + box['width'] * 0.25, box['x'] + box['width'] * 0.75
+                def tev(kind, x):
+                    pts = [] if kind == 'touchEnd' else [{'x': x, 'y': y}]
+                    cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
+                try:
+                    tev('touchStart', xa)
+                    for i in range(1, 9):
+                        tev('touchMove', xa + (xb - xa) * i / 8); page.wait_for_timeout(16)
+                    page.wait_for_timeout(80); tev('touchEnd', xb)
+                except Exception: pass
+            page.wait_for_timeout(250); x1 = bat_x(page)
+            moved = x0 is not None and x1 is not None and x1 > x0 + 20
+            ok(f'{name} touch drag moves bat', moved, (x0, x1))
+        else:
+            call(page, 'setBatX', 420); page.wait_for_timeout(150); x0 = bat_x(page)
+            page.keyboard.down('ArrowRight'); page.wait_for_timeout(350)
+            page.keyboard.up('ArrowRight'); page.wait_for_timeout(120); x1 = bat_x(page)
+            ok(f'{name} ArrowRight moves bat',
+               x0 is not None and x1 is not None and x1 > x0 + 10, (x0, x1))
+            call(page, 'setBatX', 620); page.wait_for_timeout(150); x2 = bat_x(page)
+            page.keyboard.down('ArrowLeft'); page.wait_for_timeout(350)
+            page.keyboard.up('ArrowLeft'); page.wait_for_timeout(120); x3 = bat_x(page)
+            ok(f'{name} ArrowLeft moves bat',
+               x2 is not None and x3 is not None and x3 < x2 - 10, (x2, x3))
+        # 5. Wall damage raises clean share and score, lowers bricks remaining.
+        ensure_play(page); before = state(page)
+        call(page, 'damageWall', 10); page.wait_for_timeout(300); after = state(page)
+        ok(f'{name} damageWall(10) helps share/score',
+           before.get('bricksRemaining') is not None and after.get('bricksRemaining') is not None
+           and after['bricksRemaining'] < before['bricksRemaining']
+           and (after.get('share') or 0) > (before.get('share') or 0)
+           and (after.get('score') or 0) > (before.get('score') or 0),
+           (before.get('bricksRemaining'), after.get('bricksRemaining'), before.get('share'),
+            after.get('share'), before.get('score'), after.get('score')))
+        # 6. All 14 drops applied at once; fair-chaos caps hold; restore after trip.
+        for drop in DROPS:
+            ensure_play(page); lives_before = state(page).get('lives'); err0 = len(err)
+            call(page, 'spawnDrop', drop, True); page.wait_for_timeout(120); st = state(page)
+            balls, drops = num(st.get('balls')), num(st.get('drops'))
+            ok(f'{name} drop {drop}', balls is not None and balls <= 30 and drops is not None
+               and drops <= 12 and not err[err0:], {'balls': balls, 'drops': drops, 'err': err[err0:]})
+            if isinstance(st.get('lives'), (int, float)) and isinstance(lives_before, (int, float)) \
+                    and st['lives'] < lives_before:  # e.g. trip: reset lives/era
+                call(page, 'jumpEra', 'ny'); page.wait_for_timeout(600)
+                if (state(page).get('lives') or 0) < lives_before: reload_start(page)
+        # 7. All 4 enemies, each met with its hard counter.
+        ensure_play(page, 'ny')
+        for enemy, counter in ENEMIES:
+            err0 = len(err); call(page, 'spawnEnemy', enemy); page.wait_for_timeout(120)
+            call(page, 'spawnDrop', counter, True); page.wait_for_timeout(150); st = state(page)
+            ok(f'{name} enemy {enemy} countered by {counter}',
+               not err[err0:] and st.get('scene') == 'PlayScene', (err[err0:], st.get('scene')))
+        # 8. All 6 eras + screenshot each, then mid-rally tear into niagara.
+        ensure_play(page, 'ny')
+        for era in ERAS:
+            call(page, 'jumpEra', era); wait_gb(page, f"s.era === '{era}'", 5000)
+            page.wait_for_timeout(350); shot = out_dir / f'{name}-{era}.png'
+            try: page.screenshot(path=str(shot))
+            except Exception: pass
+            st = state(page)
+            ok(f'{name} era {era} screenshot', st.get('era') == era and shot.exists(),
+               (st.get('era'), str(shot)))
+        ensure_play(page, 'ny'); lives_before = state(page).get('lives')
+        call(page, 'triggerTear', 'niagara'); wait_gb(page, "s.era === 'niagara'", 5000)
+        page.wait_for_timeout(300); st = state(page)
+        ok(f'{name} screen tear keeps lives/balls', st.get('era') == 'niagara'
+           and isinstance(st.get('lives'), (int, float)) and isinstance(lives_before, (int, float))
+           and st['lives'] >= lives_before and (num(st.get('balls')) or 0) >= 1, st)
+        # 9. Lose every life -> Blackout (EndScene at 0 lives).
+        ensure_play(page, 'ny'); saw_zero = False
+        for _ in range(6):
+            st = state(page); saw_zero = saw_zero or st.get('lives') == 0
+            if st.get('scene') == 'EndScene': break
+            call(page, 'loseLife'); page.wait_for_timeout(350)
+        wait_gb(page, "s.scene === 'EndScene'", 4000); page.wait_for_timeout(300); st = state(page)
+        ok(f'{name} blackout EndScene at 0 lives',
+           st.get('scene') == 'EndScene' and (saw_zero or st.get('lives') == 0), st)
+        # 10. Restart into PlayScene, jump to Asia, win boss at 100% share.
+        call(page, 'startGame'); wait_gb(page, "s.scene === 'PlayScene'", 3000)
+        if state(page).get('scene') != 'PlayScene': reload_start(page)
+        call(page, 'jumpEra', 'asia'); wait_gb(page, "s.era === 'asia'", 5000)
+        page.wait_for_timeout(350); call(page, 'winBoss')
+        wait_gb(page, "s.scene === 'EndScene'", 6000); page.wait_for_timeout(300); st = state(page)
+        ok(f'{name} Asia boss win at 100% share',
+           st.get('scene') == 'EndScene' and st.get('share') == 100, st)
+        ok(f'{name} no errors', not err, err)  # 1, final: whole run stayed clean
+    except Exception as exc:  # keep going so the other viewport still runs
+        ok(f'{name} completed without exception', False, repr(exc))
+    finally:
+        ctx.close()
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args): pass
+def main():
+    out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'shots'
+    out_dir.mkdir(parents=True, exist_ok=True)
+    handler = functools.partial(QuietHandler, directory=str(ROOT))
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{server.server_port}/index.html'
+    try:
+        with sync_playwright() as pw:
+            try: browser = pw.chromium.launch()
+            except Exception: browser = pw.chromium.launch(channel='chrome')
+            for name, size, touch, mobile in VIEWPORTS:
+                run_viewport(browser, name, size, touch, mobile, out_dir, url)
+            browser.close()
+    finally: server.shutdown()
+    print('FAILED' if bad else 'ALL PASS', bad)
+    return 1 if bad else 0
+if __name__ == '__main__': sys.exit(main())
