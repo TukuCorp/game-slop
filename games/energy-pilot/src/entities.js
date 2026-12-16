@@ -171,8 +171,8 @@
       return false;
     };
     W.damageWall = function (count) {
-      var broke = 0, guard = 0;
-      while (broke < count && guard++ < 4000) {
+      var broke = 0, guard = 0, startEra = W.eraId;
+      while (broke < count && guard++ < 4000 && W.eraId === startEra) {
         var target = null;
         for (var i = 0; i < W.bricks.length; i++) if (W.bricks[i].alive) { target = W.bricks[i]; break; }
         if (!target) break;
