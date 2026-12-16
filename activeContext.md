@@ -133,3 +133,15 @@ Owner: the first mock-ups look like AI slop (drops and enemies, bricks and layou
 - [x] Peer review (approve, 3 nits) and verify (pass, 9/10); commit 7deb2f4 on `coop/breakout-look`, not pushed
 - [x] Owner review of six levels and the tear in the "game-slop era review" album: approved 2026-12-15
 - [ ] After approval: delete the old art and tools, publish the page
+
+## 2026-12-16 Gridbreaker Step 4 Build (Phaser 4.3 single-HTML via /necro Ember Free)
+
+Quota budget: baseline `agy` Gemini weekly = 52% remaining (`quota-axi --provider agy --full`); keep higher-intellect coordination/review/verification burn within 7–10% weekly (stop before 42% remaining). All bulk coding labor delegated to `/necro --code` lanes on `opencode-go/muse-ember-1.1-free`.
+
+### Plan
+- [x] Update `docs/pilot/first-game-workflow.html` and `docs/pilot/test_workflow.py` to reflect current progress (Brief locked, Sketches built, Look approved 15 Dec, Build up next)
+- [x] Define shared module contract (`games/energy-pilot/src/config.js`) and single-file bundler (`games/energy-pilot/build.py`) on branch `necro/gridbreaker`
+- [ ] Launch 3 disjoint `/necro --code` Ember Free lanes: `gb-render` (`src/render.js`, `src/audio.js`), `gb-gameplay` (`src/entities.js`, `src/game.js`), `gb-tests` (`test_game.py`)
+- [ ] Review diffs, merge lane branches into `necro/gridbreaker`, run `build.py` to generate `games/energy-pilot/index.html`
+- [ ] Run Playwright E2E (`games/energy-pilot/test_game.py`) at phone (393x852) and desktop (1440x900) + `shot.py` on `games/energy-pilot/index.html`, inspect screenshots, and fix any integration issues
+- [ ] Check final `quota-axi` burn and record results
