@@ -1,0 +1,402 @@
+[
+ {
+  "id": "one-more-brick",
+  "label": "PARTIAL",
+  "url": "https://fiuby.com/steam-games/5396090",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-overkill",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.magic.brickoverkill&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-breaker-quest",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.mobirix.swipebrick2&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "idle-brick-breaker",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.TechTreeGames.IdleBrickBreaker&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "ball-x-pit",
+  "label": "VERIFIED",
+  "url": "https://www.xbox.com/en-us/games/store/ball-x-pit/9mwxf3srd7qn",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-breaker-rpg",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.WhimBearStudios.BricksBreakerRPG&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-breaker-house",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.mobirix.bbcu&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "ballz",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.ketchapp.ballz&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-survivors",
+  "label": "PARTIAL",
+  "url": "https://steamscore.io/game/bricks-survivors-3167520",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "orbsmith",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.augustsoftwares.orbsmith&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-breaker-dash",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.mobirix.bbp2&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bbtan",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.crater.bbtan&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "against-great-darkness",
+  "label": "VERIFIED",
+  "url": "https://rogueliker.com/against-great-darkness-review/",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-breaker-dungeon",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.The717pixels.BrickDungeon&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-breaker-hit",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.tunupgames.aos.brickshit&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bbtan2",
+  "label": "PARTIAL",
+  "url": "https://www.tuttoandroid.net/android/liberate-bb-boy-dalle-gabbie-nel-casual-game-bbtan-2-535775/",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "breakout-beyond",
+  "label": "VERIFIED",
+  "url": "https://seafoamgaming.com/2025/04/16/breakout-beyond-steam-review/",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "cubetide",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.pocketgravity.cubetide&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-glow-balls",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=balls.glow.bricks.breaker.brounce.ballz.puzzle.free&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-n-balls",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.peoplefun.bricksnballs&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "breakout-recharged",
+  "label": "VERIFIED",
+  "url": "https://egmnow.com/breakout-recharged-review/",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "piffle",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.hipsterwhale.piffle&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-legend-balls",
+  "label": "PARTIAL",
+  "url": "https://play.google.com/pc-store/games/details?id=com.puzzle1studio.go.brickbreakerlegendballs&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "idle-brick-breaker-heroes",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.pixelzwaard.IdleBrickBreakerHeroes&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "arkanoid-eternal-battle",
+  "label": "VERIFIED",
+  "url": "https://www.microids.com/arkanoid-eternal-battle-unveils-highly-anticipated-battle-royale-mode-in-a-new-trailer/",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "swipe-brick-breaker",
+  "label": "PARTIAL",
+  "url": "https://play.google.com/store/apps/details?id=com.swipe.brick.breaker&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-blast",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.easybrain.brick.balls.blast&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "ballz-out",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=app.netlify.ballzout.twa&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "antonball-deluxe",
+  "label": "PARTIAL",
+  "url": "https://en.wikipedia.org/wiki/Antonball_Deluxe",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "break-bricks",
+  "label": "PARTIAL",
+  "url": "https://play.google.com/store/apps/details?id=com.q1.breakbricks&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "idle-brix",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.gengolia.idlebrix&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "shatter-remastered",
+  "label": "VERIFIED",
+  "url": "https://pikpok.com/news/shatter-remastered-deluxe-is-the-ultimate-just-one-more-round-addictive-game-smashing-onto-console-and-steam-on-2-november/",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "zap-bricks",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.pluriform.zapbricks&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bounce-breaker",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.YsoCorp.BounceBreakerBrickIdle&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "holedown",
+  "label": "PARTIAL",
+  "url": "https://grapefrukt.com/holedown/",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-breaker-lab",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.epiximus.bricklab&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brik-idle",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.o.idle&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "pong-quest",
+  "label": "PARTIAL",
+  "url": "https://steamstat.io/app/1177030",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-breaker-pro",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.tryoniarts.brickbreakerplus.noads&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-breaker-ultimate",
+  "label": "PARTIAL",
+  "url": "https://steamstat.io/app/711150",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-vs-balls",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.bricks.vs.balls.breaker&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-breaker-upgrade",
+  "label": "CLAIMED",
+  "url": "https://store.steampowered.com/app/4346980/Brick_Breaker_Upgrade/",
+  "status": null,
+  "quote_found": null,
+  "err": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refu"
+ },
+ {
+  "id": "bricks-breaker-ball-puzzle",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.sourspark.bricksbreaker&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-over-blocks",
+  "label": "CLAIMED",
+  "url": "https://store.steampowered.com/app/3300510/Bricks_Over_Blocks/",
+  "status": null,
+  "quote_found": null,
+  "err": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refu"
+ },
+ {
+  "id": "vune-bricks",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=com.eravune.vunebricks&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-breaker-premium",
+  "label": "VERIFIED",
+  "url": "https://loadupgames.com/brick-breaker-premium/",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "bricks-breaker-deluxe",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=net.playtouch.bricksbreaker&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "brick-breaker-steam",
+  "label": "CLAIMED",
+  "url": "https://store.steampowered.com/app/539290/Brick_Breaker/",
+  "status": null,
+  "quote_found": null,
+  "err": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refu"
+ },
+ {
+  "id": "brick-breaker-neon",
+  "label": "VERIFIED",
+  "url": "https://play.google.com/store/apps/details?id=app.rork.r37e25i509oooeiipqkvy&hl=en_US",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ },
+ {
+  "id": "wizorb",
+  "label": "VERIFIED",
+  "url": "https://tributegames.com/presskit/sheet.php?p=Wizorb",
+  "status": 200,
+  "quote_found": true,
+  "err": ""
+ }
+]

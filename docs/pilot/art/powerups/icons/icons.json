@@ -1,0 +1,189 @@
+{
+ "sheet": "powerup-field-guide.png",
+ "order": [
+  "solar",
+  "wind",
+  "hydro",
+  "nuclear",
+  "geo",
+  "battery",
+  "link",
+  "brownout",
+  "curtail",
+  "trip",
+  "fusion",
+  "gas",
+  "negative",
+  "flip"
+ ],
+ "icons": {
+  "solar": {
+   "family": "catch",
+   "file": "icons/solar.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    249,
+    40,
+    551,
+    185
+   ]
+  },
+  "wind": {
+   "family": "catch",
+   "file": "icons/wind.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    649,
+    40,
+    951,
+    185
+   ]
+  },
+  "hydro": {
+   "family": "catch",
+   "file": "icons/hydro.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    1049,
+    40,
+    1351,
+    185
+   ]
+  },
+  "nuclear": {
+   "family": "catch",
+   "file": "icons/nuclear.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    249,
+    209,
+    551,
+    354
+   ]
+  },
+  "geo": {
+   "family": "catch",
+   "file": "icons/geo.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    649,
+    209,
+    951,
+    354
+   ]
+  },
+  "battery": {
+   "family": "catch",
+   "file": "icons/battery.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    1049,
+    209,
+    1351,
+    354
+   ]
+  },
+  "link": {
+   "family": "catch",
+   "file": "icons/link.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    249,
+    377,
+    551,
+    523
+   ]
+  },
+  "brownout": {
+   "family": "dodge",
+   "file": "icons/brownout.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    649,
+    377,
+    951,
+    523
+   ]
+  },
+  "curtail": {
+   "family": "dodge",
+   "file": "icons/curtail.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    1049,
+    377,
+    1351,
+    523
+   ]
+  },
+  "trip": {
+   "family": "dodge",
+   "file": "icons/trip.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    249,
+    546,
+    551,
+    691
+   ]
+  },
+  "fusion": {
+   "family": "gamble",
+   "file": "icons/fusion.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    649,
+    546,
+    951,
+    691
+   ]
+  },
+  "gas": {
+   "family": "gamble",
+   "file": "icons/gas.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    1049,
+    546,
+    1351,
+    691
+   ]
+  },
+  "negative": {
+   "family": "gamble",
+   "file": "icons/negative.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    249,
+    715,
+    551,
+    860
+   ]
+  },
+  "flip": {
+   "family": "gamble",
+   "file": "icons/flip.png",
+   "w": 256,
+   "h": 128,
+   "source_box": [
+    649,
+    715,
+    951,
+    860
+   ]
+  }
+ }
+}
