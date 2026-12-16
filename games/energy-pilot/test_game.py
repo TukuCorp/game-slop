@@ -183,6 +183,82 @@ def run_viewport(browser, name, size, touch, mobile, out_dir, url):
         ok(f'{name} completed without exception', False, repr(exc))
     finally:
         ctx.close()
+def run_gbfix_regressions(browser, url):  # 5 playtest fixes; runs once, on fresh contexts
+    print('== gbfix regressions ==')
+    # 1+4a. Calm OFF by default even under prefers-reduced-motion; unlimited default OFF.
+    ctx = browser.new_context(viewport={'width': 393, 'height': 852}, reduced_motion='reduce')
+    page = ctx.new_page()
+    try:
+        page.goto(url, wait_until='load', timeout=30000)
+        try: page.wait_for_function("() => !!window.__GB_TEST__", timeout=10000)
+        except Exception: pass
+        page.wait_for_timeout(700); st = state(page)
+        ok('gbfix reduced-motion calmMode off on load', st.get('calmMode') is False, st)
+        ok('gbfix unlimitedLives defaults False on TitleScene', st.get('unlimitedLives') is False, st)
+        call(page, 'startGame'); wait_gb(page, "s.scene === 'PlayScene'", 5000)
+        page.wait_for_timeout(250); st = state(page)
+        ok('gbfix reduced-motion calmMode off in PlayScene', st.get('calmMode') is False, st)
+    except Exception as exc:
+        ok('gbfix reduced-motion completed without exception', False, repr(exc))
+    finally:
+        ctx.close()
+    # 5a. Faster pacing config; 5b. guaranteed early drop; 2. no 0-ball softlock;
+    # 3. Denmark clear below shareEnd advances; 4. unlimited lives on/off.
+    ctx = browser.new_context(viewport={'width': 1440, 'height': 900})
+    page = ctx.new_page(); err = []
+    page.on('pageerror', lambda e: err.append(str(e)))
+    try:
+        page.goto(url, wait_until='load', timeout=30000)
+        try: page.wait_for_function("() => !!window.__GB_TEST__", timeout=10000)
+        except Exception: pass
+        page.wait_for_timeout(700)
+        call(page, 'startGame'); wait_gb(page, "s.scene === 'PlayScene' && s.era === 'ny'", 5000)
+        page.wait_for_timeout(250)
+        cfg = ev(page, "() => { const c = window.GB && window.GB.CONFIG;"
+                       " return c ? {ballSpeed: c.ballSpeed, dropChance: c.dropChance} : null; }") or {}
+        ok('gbfix CONFIG.ballSpeed >= 840', (num(cfg.get('ballSpeed')) or 0) >= 840, cfg)
+        ok('gbfix CONFIG.dropChance >= 0.45', (num(cfg.get('dropChance')) or 0) >= 0.45, cfg)
+        ensure_play(page, 'ny'); call(page, 'jumpEra', 'ny')
+        wait_gb(page, "s.era === 'ny'", 4000); page.wait_for_timeout(80)
+        call(page, 'damageWall', 3); page.wait_for_timeout(120); st = state(page)
+        ok('gbfix damageWall(3) on fresh ny spawns a drop',
+           (num(st.get('drops')) or 0) >= 1, st)
+        call(page, 'startGame'); wait_gb(page, "s.scene === 'PlayScene'", 5000)
+        page.wait_for_timeout(250); before = state(page)
+        call(page, 'loseLife'); page.wait_for_timeout(250); st = state(page)
+        ok('gbfix loseLife lives 3->2 keeps a ball',
+           before.get('lives') == 3 and st.get('lives') == 2 and st.get('scene') == 'PlayScene'
+           and (num(st.get('balls')) or 0) >= 1, (before.get('lives'), st))
+        ensure_play(page); call(page, 'jumpEra', 'denmark')
+        wait_gb(page, "s.era === 'denmark'", 5000); page.wait_for_timeout(200)
+        call(page, 'setShare', 54); page.wait_for_timeout(120)
+        call(page, 'damageWall', 500); wait_gb(page, "s.era === 'europe'", 6000)
+        page.wait_for_timeout(300); st = state(page)
+        ok('gbfix Denmark clear at share 54 advances to europe',
+           st.get('era') == 'europe' and st.get('scene') == 'PlayScene'
+           and (st.get('bricksRemaining') or 0) > 0 and (num(st.get('balls')) or 0) >= 1, st)
+        call(page, 'startGame'); wait_gb(page, "s.scene === 'PlayScene'", 5000)
+        page.wait_for_timeout(250); call(page, 'setUnlimitedLives', False); page.wait_for_timeout(100)
+        call(page, 'setUnlimitedLives', True); page.wait_for_timeout(150); st = state(page)
+        ok('gbfix setUnlimitedLives(True) sets flag', st.get('unlimitedLives') is True, st)
+        for _ in range(5):
+            call(page, 'loseLife'); page.wait_for_timeout(120)
+        page.wait_for_timeout(250); st = state(page)
+        ok('gbfix unlimited lives survives 5x loseLife',
+           st.get('unlimitedLives') is True and st.get('scene') == 'PlayScene'
+           and (num(st.get('balls')) or 0) >= 1, st)
+        call(page, 'setUnlimitedLives', False); page.wait_for_timeout(120); st = state(page)
+        ok('gbfix setUnlimitedLives(False) clears flag', st.get('unlimitedLives') is False, st)
+        lives_pre = st.get('lives'); call(page, 'loseLife'); page.wait_for_timeout(150); st = state(page)
+        restored = (isinstance(lives_pre, (int, float)) and lives_pre > 1
+                    and st.get('lives') == lives_pre - 1 and st.get('scene') == 'PlayScene') \
+            or (lives_pre == 1 and (st.get('lives') == 0 or st.get('scene') == 'EndScene'))
+        ok('gbfix unlimited off restores life loss', restored, (lives_pre, st))
+        ok('gbfix no page errors', not err, err)
+    except Exception as exc:
+        ok('gbfix completed without exception', False, repr(exc))
+    finally:
+        ctx.close()
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
 def main():
@@ -196,6 +272,7 @@ def main():
         with sync_playwright() as pw:
             try: browser = pw.chromium.launch()
             except Exception: browser = pw.chromium.launch(channel='chrome')
+            run_gbfix_regressions(browser, url)
             for name, size, touch, mobile in VIEWPORTS:
                 run_viewport(browser, name, size, touch, mobile, out_dir, url)
             browser.close()
