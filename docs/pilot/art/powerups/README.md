@@ -36,7 +36,8 @@ transparent.
   flame). If that bothers you, edit only the row 1 col 3 symbol before wiring.
 - The Flat capsule grammar matches the in-rally drops in `render.js`
   (`traceShape`, `drawDrop`); the rulebook's 9×9 symbols still apply in rally.
-- `banana.py review` was not run, so nothing was uploaded to Google Photos.
+- Uploaded 2026-12-17 to the private Google Photos album `game-slop era review` as review numbers **30–41**, with the auto-generated index sheet first. The mapping is logged in `~/.banana/reviews.jsonl`, so a rerun skips these files:
+  `30` `0-powerups-preview.png`, `31` `powerup-field-guide.png`, `32` `family-clean.png`, `33` `family-trouble.png`, `34` `family-gamble.png`.
 
 ## Regenerate
 

@@ -16,6 +16,7 @@ as its only style reference.
 | 6 Asia, coal belt | `postcard-asia.png` | `dock-asia.png` | Dark hand-painted night scene: coal-brick eastern dragon over a coal yard, cooling towers, conveyor, ember eyes, green-lit solar field far left |
 
 - `0-postcards-contact-sheet.png` — review sheet: six cards with captions plus a 250 px-wide readability strip.
+- Uploaded 2026-12-17 to the private Google Photos album `game-slop era review`: contact sheet `35`; postcards `36` NY, `37` Niagara, `38` Denmark, `39` Europe, `40` Vietnam, `41` Asia (logged in `~/.banana/reviews.jsonl`).
 - `prompts/postcard-<era>.txt` — exact prompts for reruns.
 - Each full-bleed postcard carries Flow's small sparkle mark near the bottom right (about 91% across, 84% down); it was not removed. Runtimes that overlay captions should keep that corner clear.
 - Not wired into `games/energy-pilot/index.html` yet. Planned use: era intro/milestone card (tap-through, skippable), Title/End gallery, or workflow/reference page art.
