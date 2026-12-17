@@ -303,7 +303,10 @@
     }
     if (this.bat) this.bat.x = this.batX;
   };
-  PlayScene.prototype.resetRun = function () { this.scene.restart({ calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, blackoutMode: !!this.blackoutMode, muted: audioMuted() }); };
+  PlayScene.prototype.resetRun = function () {
+    if (GB._playScene === this) GB._playScene = null;
+    this.scene.restart({ calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, blackoutMode: !!this.blackoutMode, muted: audioMuted() });
+  };
   PlayScene.prototype.openGuide = function () {
     if (this.guideOpen) return;
     var self = this;
@@ -447,7 +450,11 @@
     try { if (this.dockImg && hasTex(this, 'dock_' + nextId)) this.dockImg.setTexture('dock_' + nextId); } catch (e) {}
     this.bat = this.makeBatSprite(nextId);
     this.balls.forEach(function (b) {
-      if (!b.beam) { b.piercing = false; b.huge = false; try { if (b.sprite && b.sprite.setScale) b.sprite.setScale(1); } catch (e) {} }
+      if (!b.beam) {
+        b.piercing = false; b.huge = false;
+        if (b.y > GEO.BAT_Y - 120) { b.y = GEO.BAT_Y - 170; b.vy = -Math.abs(b.vy || CFG.ballSpeed); }
+        try { if (b.sprite && b.sprite.setScale) b.sprite.setScale(1); } catch (e) {}
+      }
     });
     if (!this.balls.some(function (b) { return !b.dead; })) this.addBall(this.batX, GEO.BAT_Y - 170, 130, -CFG.ballSpeed, {});
     audioPlay('tear', nextId);

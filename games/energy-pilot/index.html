@@ -371,6 +371,18 @@ canvas{display:block;touch-action:none}
         seq(era, [12, 7, 3, 0], 0.2, 0.34, 0.18);
       } else if (event === 'start') {
         seq(era, [0, 7, 12], 0.08, 0.18, 0.18);
+      } else if (event === 'surge') {
+        // Bright ascending 4-note chord arpeggio + brief filtered whoosh.
+        seq(era, [0, 4, 7, 12], 0.06, 0.28, 0.2);
+        tone(semi(base, 0), t0, 0.3, 'sine', 0.12, null);
+        tone(semi(base, 4), t0 + 0.06, 0.3, 'sine', 0.12, null);
+        tone(semi(base, 7), t0 + 0.12, 0.3, 'sine', 0.12, null);
+        tone(semi(base, 12), t0 + 0.18, 0.34, 'sine', 0.14, null);
+        noise(t0, 0.32, 0.12, 1800, 0.7, 'bandpass');
+      } else if (event === 'reserve') {
+        // Short two-tone chime.
+        tone(semi(base, 7), t0, 0.16, 'sine', 0.18, null);
+        tone(semi(base, 12), t0 + 0.09, 0.22, 'sine', 0.18, null);
       }
     } catch (e) {}
   }
@@ -606,12 +618,34 @@ canvas{display:block;touch-action:none}
     for (var i = 0; i < pts.length; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]); }
     ctx.closePath();
   }
+  function setHighContrast(flag) {
+    GB._highContrast = !!flag;
+    return GB._highContrast;
+  }
   function drawDrop(ctx, era, id) {
     var drop = GB.DROPS[id], fam = drop.family;
     var fill = (FAM_COLORS[era] || FAM_COLORS.ny)[fam] || '#888888';
     var rim = RIM_COLORS[era] || '#FFFFFF';
-    traceShape(ctx, fam, 0, 0, 104, 52); ctx.fillStyle = rim; ctx.fill();
-    traceShape(ctx, fam, 4, 4, 96, 44); ctx.fillStyle = fill; ctx.fill();
+    // #3: catch-family emerald glow ring around the pill silhouette so
+    // catch drops pop from dodge/gamble at a glance (unless trails off).
+    if (fam === 'catch' && !GB._trailsOff) {
+      var aura = GB._highContrast ? '#2BFFB0' : '#22E69A';
+      traceShape(ctx, fam, 0, 0, 104, 52); ctx.fillStyle = aura; ctx.fill();
+      traceShape(ctx, fam, 2, 2, 100, 48); ctx.fillStyle = light(aura, 0.45); ctx.fill();
+      traceShape(ctx, fam, 3, 3, 98, 46); ctx.fillStyle = rim; ctx.fill();
+      traceShape(ctx, fam, 6, 6, 92, 40); ctx.fillStyle = fill; ctx.fill();
+      if (GB._highContrast) {
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
+        traceShape(ctx, fam, 6, 6, 92, 40); ctx.stroke();
+      }
+    } else {
+      traceShape(ctx, fam, 0, 0, 104, 52); ctx.fillStyle = rim; ctx.fill();
+      traceShape(ctx, fam, 4, 4, 96, 44); ctx.fillStyle = fill; ctx.fill();
+      if (GB._highContrast && fam === 'catch') {
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
+        traceShape(ctx, fam, 4, 4, 96, 44); ctx.stroke();
+      }
+    }
     var rows = String(drop.glyph).split('|'), cs = 4;
     var gx = (104 - 9 * cs) / 2, gy = (52 - rows.length * cs) / 2;
     for (var pass = 0; pass < 2; pass++) {
@@ -813,6 +847,34 @@ canvas{display:block;touch-action:none}
         }
       } catch (e) {}
     });
+    // Banana art pack embedded in GB.ART: fam-*, icon-* and postcard-* keys
+    // load as Phaser textures under their exact key names.
+    try {
+      var art = GB.ART || {};
+      Object.keys(art).forEach(function (key) {
+        if (key.indexOf('fam-') !== 0 && key.indexOf('icon-') !== 0 && key.indexOf('postcard-') !== 0) return;
+        try {
+          if (scene.textures.exists && scene.textures.exists(key)) return;
+          if (!scene.textures.addImage || typeof Image === 'undefined' || !art[key]) return;
+          var img = new Image();
+          var added = false;
+          var addImg = function () {
+            if (added) return;
+            try {
+              if (scene.textures.exists && scene.textures.exists(key)) { added = true; return; }
+              scene.textures.addImage(key, img);
+              added = true;
+            } catch (e) {}
+          };
+          img.onload = addImg;
+          img.onerror = function () {};
+          img.src = art[key];
+          // Real images report complete=false while loading (onload adds them);
+          // already-complete / stub images are added right away.
+          try { if (img.complete !== false) addImg(); } catch (e) { addImg(); }
+        } catch (e) {}
+      });
+    } catch (e) {}
     makeTex(scene, 'enemy_smog', 224, 96, drawSmog);
     makeTex(scene, 'enemy_train', 144, 120, drawTrain);
     makeTex(scene, 'enemy_slick', 224, 36, drawSlick);
@@ -918,10 +980,45 @@ canvas{display:block;touch-action:none}
           rect(ctx, bx, 56, batW, 4, light(fg, 0.35));
         }
       }
-      if (state.muted) drawBitmapText(ctx, 'MUTED', 36, 138, '#F87171', 'D57', 3, null);
+      // #5 Surge pips + #6 Reserve slot (optional state fields, compact strip
+      // in the free left/bottom area below SCORE so nothing overlaps).
+      var hc = state.highContrast != null ? !!state.highContrast : !!GB._highContrast;
+      var surgeMax = Math.max(1, Math.floor(state.surgeMax != null ? state.surgeMax : 3));
+      var surge = Math.max(0, Math.min(surgeMax, Math.floor(state.surge || 0)));
+      var surgeFull = surge >= surgeMax;
+      drawBitmapText(ctx, 'SURGE', 36, 98, surgeFull ? '#FFD23F' : fg, 'D57', 2, null);
+      var pipW = 30, pipH = 15, pipGap = 8;
+      for (var p = 0; p < surgeMax; p++) {
+        var px = 36 + p * (pipW + pipGap), litPip = p < surge;
+        rect(ctx, px, 118, pipW, pipH, litPip ? (surgeFull ? '#FFD23F' : '#F59E0B') : mixH(bg, '#FFFFFF', 0.16));
+        if (litPip) rect(ctx, px, 118, pipW, 4, '#FFF3B0');
+        if (hc || surgeFull) {  // bright rim so pips read in high contrast / at full
+          rect(ctx, px, 118, pipW, 2, '#FFFFFF'); rect(ctx, px, 131, pipW, 2, '#FFFFFF');
+          rect(ctx, px, 118, 2, pipH, '#FFFFFF'); rect(ctx, px + pipW - 2, 118, 2, pipH, '#FFFFFF');
+        }
+      }
+      if (hc && !surgeFull) drawBitmapText(ctx, 'HC', 36 + surgeMax * (pipW + pipGap) + 6, 98, '#FFFFFF', 'D57', 2, null);
+      var reserveTxt = state.reserveId ? 'RES: ' + String(state.reserveId).toUpperCase() : null;
+      var reserveW = 0;
+      if (reserveTxt) {
+        reserveW = textWidth(reserveTxt, 'D57', 3);
+        // badge outline box around the reserve label
+        rect(ctx, 30, 142, reserveW + 16, 32, '#FFD23F');
+        rect(ctx, 34, 146, reserveW + 8, 24, bg);
+        drawBitmapText(ctx, reserveTxt, 38, 147, '#FFD23F', 'D57', 3, null);
+      }
+      if (state.blackoutMode) {
+        var blkTxt = 'BLK';
+        drawBitmapText(ctx, blkTxt, (W - textWidth(blkTxt, 'D57', 3)) / 2, 148, '#FFD23F', 'D57', 3, null);
+      }
+      if (state.muted) {
+        var mutedX = reserveTxt ? 38 + reserveW + 24 : 36;
+        if (mutedX > 520) mutedX = 36;  // very long reserve id: fall back, never run off-strip
+        drawBitmapText(ctx, 'MUTED', mutedX, 150, '#F87171', 'D57', 3, null);
+      }
       if (state.calm) {
         var calmTxt = 'CALM';
-        drawBitmapText(ctx, calmTxt, 1044 - textWidth(calmTxt, 'D57', 3), 138, onCol, 'D57', 3, null);
+        drawBitmapText(ctx, calmTxt, 1044 - textWidth(calmTxt, 'D57', 3), 150, onCol, 'D57', 3, null);
       }
       try { if (tex && tex.refresh) tex.refresh(); } catch (e) {}
     }
@@ -1006,28 +1103,428 @@ canvas{display:block;touch-action:none}
     } catch (e) {}
     drawFrame(1); finish();
   }
+  // ---------- first-bounce aim preview ----------
+  function drawAimPreview(gfx, x, y, vx, vy, highContrast) {
+    if (!gfx) return;
+    var GEO = GB.GEO || {};
+    var FX0 = GEO.FX0 != null ? GEO.FX0 : 36, FX1 = GEO.FX1 != null ? GEO.FX1 : 1044;
+    var FY0 = GEO.FY0 != null ? GEO.FY0 : 192, FY1 = GEO.FY1 != null ? GEO.FY1 : 1648;
+    var WALL_Y = GEO.WALL_Y != null ? GEO.WALL_Y : 288;
+    var hc = highContrast != null ? !!highContrast : !!GB._highContrast;
+    var len = Math.sqrt((vx || 0) * (vx || 0) + (vy || 0) * (vy || 0));
+    if (!len) return;
+    var dx = vx / len, dy = vy / len;
+    var px = +x || 0, py = +y || 0;
+    var r = hc ? 8 : 5;
+    var step = hc ? 30 : 38;
+    var bounces = 0, travelled = 0, maxDist = 1800;
+    try {
+      while (travelled < maxDist) {
+        // dot at current point
+        try {
+          if (gfx.fillStyle) gfx.fillStyle((Math.floor(travelled / step) % 2 === 0) ? 0xffffff : 0xffd23f, hc ? 1 : 0.9);
+          if (typeof gfx.fillCircle === 'function') gfx.fillCircle(px, py, r);
+          else if (typeof gfx.fillRect === 'function') gfx.fillRect(px - r, py - r, r * 2, r * 2);
+          else if (typeof gfx.fillPoint === 'function') gfx.fillPoint(px, py, r);
+          else if (typeof gfx.beginPath === 'function') {
+            gfx.beginPath(); gfx.arc(px, py, r, 0, Math.PI * 2); if (gfx.fill) gfx.fill();
+          }
+        } catch (e) {}
+        // advance one step, reflecting at most once off a side wall / WALL_Y
+        var nx = px + dx * step, ny = py + dy * step;
+        travelled += step;
+        if (nx < FX0 || nx > FX1) {
+          nx = Math.max(FX0, Math.min(FX1, nx));
+          dx = -dx; bounces++;
+          if (bounces > 1) break;
+        }
+        if (dy < 0 && py > WALL_Y && ny <= WALL_Y) {
+          ny = WALL_Y; dy = -dy; bounces++;
+          if (bounces > 1) break;
+        } else if (ny < FY0) {
+          ny = FY0; dy = -dy; bounces++;
+          if (bounces > 1) break;
+        }
+        if (ny >= FY1) { px = nx; py = FY1; break; }
+        px = nx; py = ny;
+        if (px < FX0 || px > FX1 || py < FY0 || py > FY1) break;
+      }
+    } catch (e) {}
+  }
   GB.Render = {
     initTextures: initTextures,
     drawBitmapText: drawBitmapText,
     makeTextTexture: makeTextTexture,
     createHUD: createHUD,
-    playTearEffect: playTearEffect
+    playTearEffect: playTearEffect,
+    drawAimPreview: drawAimPreview,
+    setHighContrast: setHighContrast
   };
 })();
 
 // === overlays.js ===
-// Gridbreaker overlays contract stub (implemented by gbup-ui lane).
-// Exports GB.Overlays: openGuide, closeGuide, showPostcard, dismissPostcard, showToast, drawBadges.
+// Gridbreaker overlays: GB.Overlays — field guide, era postcards, toasts, era badges.
+// All labels via GB.Render.makeTextTexture (bitmap font, no system fonts).
+// Canvas + WebGL safe: plain rectangles/images only, defensive against sparse scenes.
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
+  var seq = 0;
+  var FAM_HEX = { catch: '#10B981', dodge: '#DC2626', gamble: '#F59E0B' };
+  var FAM_INT = { catch: 0x10b981, dodge: 0xdc2626, gamble: 0xf59e0b };
+  var ERA_CODES = { ny: 'NY', niagara: 'NI', denmark: 'DK', europe: 'EU', vietnam: 'VN', asia: 'AS' };
+  var ERA_ORDER_FALLBACK = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'];
+  var activeGuide = null, activePostcard = null, activeToast = null;
+
+  function safe(fn) { try { return fn(); } catch (e) { return null; } }
+  function destroyObj(o) { if (o && o.destroy) safe(function () { o.destroy(); }); }
+  function destroyList(list) {
+    if (!list) return;
+    for (var i = 0; i < list.length; i++) destroyObj(list[i]);
+    list.length = 0;
+  }
+  function setDepth(o, d) { if (o && o.setDepth) safe(function () { o.setDepth(d); }); return o; }
+  function setStroke(o, w, c) { if (o && o.setStrokeStyle) safe(function () { o.setStrokeStyle(w, c, 1); }); return o; }
+  function hasTex(scene, key) {
+    return safe(function () { return !!(scene && scene.textures && scene.textures.exists && scene.textures.exists(key)); }) || false;
+  }
+  function hexInt(h, fallback) {
+    if (typeof h === 'number') return h;
+    var m = String(h || '').replace('#', '');
+    var n = parseInt(m, 16);
+    return isNaN(n) ? fallback : n;
+  }
+  function makeRect(scene, list, x, y, w, h, color, alpha, depth, strokeColor, strokeW) {
+    var o = safe(function () { return scene.add.rectangle(x, y, w, h, color, alpha == null ? 1 : alpha); });
+    if (!o) return null;
+    setDepth(o, depth);
+    if (strokeColor != null) setStroke(o, strokeW || 3, strokeColor);
+    if (list) list.push(o);
+    return o;
+  }
+  function makeImage(scene, list, key, x, y, w, h, depth, fallbackColor) {
+    if (key && hasTex(scene, key)) {
+      var img = safe(function () { return scene.add.image(x, y, key); });
+      if (img) {
+        if (w && h && img.setDisplaySize) safe(function () { img.setDisplaySize(w, h); });
+        setDepth(img, depth);
+        if (list) list.push(img);
+        return img;
+      }
+    }
+    return makeRect(scene, list, x, y, w || 112, h || 56, fallbackColor != null ? fallbackColor : 0x1c2733, 1, depth);
+  }
+  function makeText(scene, list, hint, text, color, scale, x, y, depth) {
+    var t = String(text == null ? '' : text).toUpperCase();
+    var img = null;
+    if (GB.Render && GB.Render.makeTextTexture && scene.add && scene.add.image) {
+      var key = 'ov_' + (++seq) + '_' + String(hint || 't').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+      safe(function () { GB.Render.makeTextTexture(scene, key, t, color || '#FFFFFF', scale || 3, 'D57'); });
+      img = safe(function () { return scene.add.image(x, y, key); });
+      if (img) {
+        // Texture-was-created signal: keep the image even if exists() is sparse.
+        setDepth(img, depth);
+        if (list) list.push(img);
+        return img;
+      }
+    }
+    // No system-font fallback: labels are always bitmap textures.
+    return null;
+  }
+  function makeInteractive(o, cb) {
+    if (!o) return;
+    if (o.setInteractive) safe(function () { o.setInteractive({ useHandCursor: true }); });
+    if (o.on) safe(function () { o.on('pointerdown', cb); });
+  }
+  function addKey(scene, eventName, handler, store) {
+    var kb = scene && scene.input && scene.input.keyboard;
+    if (!kb || typeof kb.on !== 'function') return null;
+    safe(function () { kb.on(eventName, handler); });
+    var rec = { kb: kb, eventName: eventName, handler: handler };
+    if (store) store.push(rec);
+    return rec;
+  }
+  function removeKeys(store) {
+    if (!store) return;
+    for (var i = 0; i < store.length; i++) {
+      var r = store[i];
+      if (r.kb && r.kb.off) safe(function () { r.kb.off(r.eventName, r.handler); });
+      else if (r.kb && r.kb.removeListener) safe(function () { r.kb.removeListener(r.eventName, r.handler); });
+    }
+    store.length = 0;
+  }
+  function cancelTimer(timer) {
+    if (!timer) return;
+    if (timer.remove) safe(function () { timer.remove(false); });
+    else if (timer.destroy) safe(function () { timer.destroy(); });
+  }
+  function onShutdown(scene, fn) {
+    var ev = scene && scene.events;
+    if (!ev) return null;
+    if (ev.once) safe(function () { ev.once('shutdown', fn); });
+    else if (ev.on) safe(function () { ev.on('shutdown', fn); });
+    return { ev: ev, fn: fn };
+  }
+  function offShutdown(rec) {
+    if (!rec) return;
+    if (rec.ev && rec.ev.off) safe(function () { rec.ev.off('shutdown', rec.fn); });
+  }
+  function addPointer(scene, fn) {
+    var inp = scene && scene.input;
+    if (!inp || typeof inp.on !== 'function') return null;
+    safe(function () { inp.on('pointerdown', fn); });
+    return { inp: inp, fn: fn };
+  }
+  function removePointer(rec) {
+    if (!rec) return;
+    var inp = rec.inp;
+    if (inp && inp.off) safe(function () { inp.off('pointerdown', rec.fn); });
+    else if (inp && inp.removeListener) safe(function () { inp.removeListener('pointerdown', rec.fn); });
+  }
+
+  // ---------- 1. Field guide ----------
+  function openGuide(scene, onClose) {
+    if (activeGuide) closeGuide();
+    var objects = [], keys = [], shutRec = null;
+    var closed = false;
+    var handle = {
+      objects: objects,
+      close: function () { close(); },
+      destroy: function () { close(); }
+    };
+    function cleanup() {
+      offShutdown(shutRec); shutRec = null;
+      destroyList(objects); removeKeys(keys);
+    }
+    function close() {
+      if (closed) return;
+      closed = true;
+      if (activeGuide === handle) activeGuide = null;
+      cleanup();
+      if (onClose) safe(function () { onClose(); });
+    }
+    handle._close = close;
+    handle._cleanupOnly = function () {
+      if (closed) return;
+      closed = true;
+      if (activeGuide === handle) activeGuide = null;
+      cleanup();
+    };
+    activeGuide = handle;
+    if (!scene || !scene.add) return handle;
+    var DEPTH = 90;
+    makeRect(scene, objects, 540, 960, 1080, 1920, 0x0b0d10, 0.94, DEPTH);
+    makeText(scene, objects, 'guide_title', 'POWER-UP FIELD GUIDE', '#FFFFFF', 4, 540, 105, DEPTH + 1);
+    // Family hero cards
+    var fams = [
+      { key: 'fam-clean', label: 'CATCH', family: 'catch' },
+      { key: 'fam-trouble', label: 'DODGE', family: 'dodge' },
+      { key: 'fam-gamble', label: 'GAMBLE', family: 'gamble' }
+    ];
+    for (var f = 0; f < fams.length; f++) {
+      var cx = 216 + f * 324;
+      makeRect(scene, objects, cx, 295, 300, 168, FAM_INT[fams[f].family], 1, DEPTH + 1, FAM_INT[fams[f].family], 4);
+      makeImage(scene, objects, fams[f].key, cx, 295, 300, 168, DEPTH + 2, FAM_INT[fams[f].family]);
+      makeText(scene, objects, 'fam_' + fams[f].family, fams[f].label, FAM_HEX[fams[f].family], 3, cx, 405, DEPTH + 3);
+    }
+    // 14 drops, 2 columns x 7 rows
+    var ids = (GB.DROP_IDS && GB.DROP_IDS.length) ? GB.DROP_IDS : Object.keys(GB.DROPS || {});
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i], drop = (GB.DROPS && GB.DROPS[id]) || {};
+      var col = i % 2, row = Math.floor(i / 2);
+      var cellX = col === 0 ? 280 : 800;
+      var cellY = 545 + row * 150;
+      var famInt = FAM_INT[drop.family] != null ? FAM_INT[drop.family] : 0xffd23f;
+      makeRect(scene, objects, cellX, cellY, 460, 130, 0x15181d, 0.95, DEPTH + 1, famInt, 2);
+      makeImage(scene, objects, 'icon-' + id, cellX - 165, cellY, 112, 56, DEPTH + 2, famInt);
+      makeText(scene, objects, 'drop_' + id, drop.name || id, '#FFFFFF', 3, cellX + 60, cellY - 22, DEPTH + 3);
+      makeText(scene, objects, 'fx_' + id, drop.effect || '', FAM_HEX[drop.family] || '#FFD23F', 2, cellX + 60, cellY + 24, DEPTH + 3);
+    }
+    // Close button
+    var btn = makeRect(scene, objects, 540, 1705, 360, 84, 0x10b981, 1, DEPTH + 2, 0xffffff, 3);
+    makeText(scene, objects, 'guide_close', 'CLOSE', '#000000', 4, 540, 1705, DEPTH + 3);
+    makeInteractive(btn, close);
+    makeText(scene, objects, 'guide_hint', 'ESC TO CLOSE', '#BCBCBC', 2, 540, 1795, DEPTH + 1);
+    addKey(scene, 'keydown-ESC', close, keys);
+    shutRec = onShutdown(scene, handle._cleanupOnly);
+    return handle;
+  }
+  function closeGuide() {
+    if (!activeGuide) return;
+    var h = activeGuide;
+    if (h._close) h._close();
+    else if (h.close) h.close();
+  }
+
+  // ---------- 2. Era postcard ----------
+  function showPostcard(scene, eraId, onDone) {
+    if (activePostcard) dismissPostcard();
+    var objects = [], keys = [];
+    var done = false, dismissed = false, timer = null, shutRec = null, pointerRec = null;
+    var handle = {
+      objects: objects,
+      dismiss: function () { dismiss(); },
+      close: function () { dismiss(); },
+      destroy: function () { dismiss(); }
+    };
+    function cleanup() {
+      cancelTimer(timer); timer = null;
+      removePointer(pointerRec); pointerRec = null;
+      offShutdown(shutRec); shutRec = null;
+      removeKeys(keys);
+      destroyList(objects);
+    }
+    function fireDone() {
+      if (done) return;
+      done = true;
+      if (onDone) safe(function () { onDone(); });
+    }
+    function dismiss() {
+      if (dismissed) return;
+      dismissed = true;
+      if (activePostcard === handle) activePostcard = null;
+      cleanup();
+      fireDone();
+    }
+    function cleanupOnly() {
+      if (dismissed) return;
+      dismissed = true;
+      if (activePostcard === handle) activePostcard = null;
+      cleanup();
+    }
+    handle._dismiss = dismiss;
+    handle._cleanupOnly = cleanupOnly;
+    activePostcard = handle;
+    if (!scene || !scene.add) { fireDone(); return handle; }
+    var DEPTH = 88;
+    var era = (GB.ERAS && GB.ERAS[eraId]) || {};
+    // Full-frame invisible shield keeps the card above gameplay; dismissal is
+    // handled by a scene-level pointerdown listener (alpha-0 shapes are not
+    // hit-tested by Phaser) plus an interactive frame as a fallback.
+    var blocker = makeRect(scene, objects, 540, 960, 1080, 1920, 0x000000, 0, DEPTH);
+    makeInteractive(blocker, dismiss);
+    var frame = makeRect(scene, objects, 540, 935, 920, 780, 0x0b0d10, 0.97, DEPTH + 1, 0xffd23f, 4);
+    makeInteractive(frame, dismiss);
+    makeImage(scene, objects, 'postcard-' + eraId, 540, 840, 860, 484, DEPTH + 2, hexInt(era.bg, 0x1c2733));
+    makeText(scene, objects, 'postcard_name', era.name || String(eraId || '').toUpperCase(), '#FFFFFF', 4, 540, 1130, DEPTH + 3);
+    var cue = String(era.ruleCue || '').toUpperCase();
+    var cueW = Math.max(320, Math.min(840, cue.length * 20 + 90));
+    makeRect(scene, objects, 540, 1200, cueW, 64, 0xffd23f, 1, DEPTH + 2);
+    if (cue) makeText(scene, objects, 'postcard_cue', cue, '#000000', 3, 540, 1200, DEPTH + 3);
+    makeText(scene, objects, 'postcard_skip', 'TAP OR SPACE TO SKIP', '#BCBCBC', 2, 540, 1278, DEPTH + 3);
+    addKey(scene, 'keydown-SPACE', dismiss, keys);
+    addKey(scene, 'keydown-ENTER', dismiss, keys);
+    pointerRec = addPointer(scene, dismiss);
+    shutRec = onShutdown(scene, cleanupOnly);
+    var ms = (GB.CONFIG && GB.CONFIG.postcardMs) || 2200;
+    if (scene.time && scene.time.delayedCall) {
+      timer = safe(function () { return scene.time.delayedCall(ms, dismiss); });
+    }
+    return handle;
+  }
+  function dismissPostcard() {
+    if (!activePostcard) return;
+    var h = activePostcard;
+    if (h._dismiss) h._dismiss();
+    else if (h.dismiss) h.dismiss();
+  }
+
+  // ---------- 3. Toast ----------
+  function showToast(scene, text, family) {
+    if (activeToast) { var old = activeToast; activeToast = null; old._cleanupOnly(); }
+    var objects = [], timer = null, gone = false, shutRec = null;
+    var handle = {
+      objects: objects,
+      destroy: function () { cleanupOnly(); },
+      close: function () { cleanupOnly(); }
+    };
+    function cleanupOnly() {
+      if (gone) return;
+      gone = true;
+      if (activeToast === handle) activeToast = null;
+      cancelTimer(timer); timer = null;
+      offShutdown(shutRec); shutRec = null;
+      destroyList(objects);
+    }
+    handle._cleanupOnly = cleanupOnly;
+    activeToast = handle;
+    if (!scene || !scene.add) return handle;
+    var DEPTH = 82;
+    var border = FAM_INT[family] != null ? FAM_INT[family] : 0xffd23f;
+    var t = String(text == null ? '' : text).toUpperCase();
+    var w = Math.max(240, Math.min(1000, t.length * 20 + 80));
+    makeRect(scene, objects, 540, 248, w, 68, 0x0b0d10, 0.95, DEPTH, border, 4);
+    makeText(scene, objects, 'toast', t, '#FFFFFF', 3, 540, 248, DEPTH + 1);
+    shutRec = onShutdown(scene, cleanupOnly);
+    var ms = (GB.CONFIG && GB.CONFIG.toastMs) || 1100;
+    if (scene.time && scene.time.delayedCall) {
+      timer = safe(function () { return scene.time.delayedCall(ms, cleanupOnly); });
+    }
+    return handle;
+  }
+
+  // ---------- 4. Era-clear badges ----------
+  function drawBadges(scene, clearedEras, x, y) {
+    var objects = [];
+    var gone = false, shutRec = null;
+    var handle = {
+      objects: objects,
+      destroy: function () { cleanupOnly(); },
+      close: function () { cleanupOnly(); }
+    };
+    function cleanupOnly() {
+      if (gone) return;
+      gone = true;
+      offShutdown(shutRec); shutRec = null;
+      destroyList(objects);
+    }
+    handle._cleanupOnly = cleanupOnly;
+    handle._destroy = cleanupOnly;
+    if (!scene || !scene.add) return handle;
+    var DEPTH = 52;
+    var order = (GB.ERA_ORDER && GB.ERA_ORDER.length) ? GB.ERA_ORDER : ERA_ORDER_FALLBACK;
+    var cleared = {};
+    var list = [];
+    if (clearedEras && typeof clearedEras.forEach === 'function') clearedEras.forEach(function (v) { list.push(v); });
+    else if (clearedEras && typeof clearedEras[Symbol.iterator] === 'function') {
+      try { Array.prototype.forEach.call(clearedEras, function (v) { list.push(v); }); } catch (e) {}
+    } else if (clearedEras && typeof clearedEras === 'object') {
+      list = Object.keys(clearedEras).filter(function (k) { return clearedEras[k]; });
+    }
+    list.forEach(function (v) {
+      var id = typeof v === 'string' ? v : ((v && (v.id || v.eraId || v.era)) || '');
+      if (id) cleared[String(id)] = true;
+    });
+    var cx = x == null ? 540 : x, cy = y == null ? 960 : y;
+    var size = 64, gap = 12, n = Math.min(6, order.length);
+    var totalW = n * size + (n - 1) * gap;
+    var startX = cx - totalW / 2 + size / 2;
+    for (var i = 0; i < n; i++) {
+      var eraId = order[i];
+      var era = (GB.ERAS && GB.ERAS[eraId]) || {};
+      var isCleared = !!cleared[eraId];
+      var palette = era.palette || [];
+      var accent = hexInt(palette[2] || palette[1] || era.frame, 0xffd23f);
+      var bx = startX + i * (size + gap);
+      if (isCleared) {
+        makeRect(scene, objects, bx, cy, size, size, 0xffd23f, 1, DEPTH, accent, 4);
+        makeText(scene, objects, 'badge_' + eraId, ERA_CODES[eraId] || String(eraId).slice(0, 2).toUpperCase(), '#111111', 3, bx, cy, DEPTH + 1);
+      } else {
+        makeRect(scene, objects, bx, cy, size, size, 0x1a1d22, 0.9, DEPTH, 0x555555, 3);
+        makeText(scene, objects, 'badge_' + eraId, ERA_CODES[eraId] || String(eraId).slice(0, 2).toUpperCase(), '#888888', 3, bx, cy, DEPTH + 1);
+      }
+    }
+    shutRec = onShutdown(scene, cleanupOnly);
+    return handle;
+  }
+
   GB.Overlays = {
-    openGuide: function (scene, onClose) { return { close: function () { if (onClose) onClose(); } }; },
-    closeGuide: function () {},
-    showPostcard: function (scene, eraId, onDone) { if (onDone) onDone(); return { dismiss: function () {} }; },
-    dismissPostcard: function () {},
-    showToast: function (scene, text, family) { return null; },
-    drawBadges: function (scene, clearedEras, x, y) { return null; }
+    openGuide: openGuide,
+    closeGuide: closeGuide,
+    showPostcard: showPostcard,
+    dismissPostcard: dismissPostcard,
+    showToast: showToast,
+    drawBadges: drawBadges
   };
 })();
 
@@ -1070,10 +1567,15 @@ canvas{display:block;touch-action:none}
       scene: scene, hooks: hooks || {}, eraId: 'ny', bricks: [], brickMap: new Map(),
       drops: [], enemies: [], effects: {}, armed: {}, boss: null, twist: null,
       specs: [], initialCount: 0, time: 0, eraBricksBroken: 0, firstCounterDone: {}, gfx: null,
-      solarCd: 0, smogCd: 0, negTick: 0, twistGfx: null, telegraph: null
+      solarCd: 0, smogCd: 0, negTick: 0, twistGfx: null, telegraph: null,
+      surge: 0, reserveId: null, sinceBrickHit: 0
     };
+    W.resetRunState = function () { W.surge = 0; W.reserveId = null; W.sinceBrickHit = 0; };
     function balls() { return (W.hooks.getBalls && W.hooks.getBalls()) || []; }
     function audio(ev) { try { if (W.hooks.playAudio) W.hooks.playAudio(ev); } catch (e) {} }
+    function toast(dropId, text, family) {
+      try { if (W.hooks.onDropToast) W.hooks.onDropToast(dropId, text, family); } catch (e) {}
+    }
     function speedOf(b) { return Math.hypot(b.vx, b.vy) || CFG.ballSpeed; }
     function renormalize(b, target) {
       var s = speedOf(b), t = clamp(target || s, CFG.ballSpeedMin, CFG.ballSpeedMax);
@@ -1123,7 +1625,7 @@ canvas{display:block;touch-action:none}
       W.destroyAll();
       W.eraId = eraId; W.effects = {}; W.armed = {}; W.drops = []; W.enemies = [];
       W.bricks = []; W.brickMap = new Map(); W.specs = []; W.time = 0; W.eraBricksBroken = 0; W.solarCd = 0; W.smogCd = 0; W.negTick = 0;
-      W.firstCounterDone = {}; W.telegraph = null;
+      W.firstCounterDone = {}; W.telegraph = null; W.sinceBrickHit = 0;
       W.boss = eraId === 'asia' ? makeBoss() : null;
       W.twist = makeTwist(eraId);
       if (!W.twistGfx) { W.twistGfx = scene.add.graphics(); if (W.twistGfx.setDepth) W.twistGfx.setDepth(6); }
@@ -1165,6 +1667,7 @@ canvas{display:block;touch-action:none}
     }
     function breakBrick(brick, opts) {
       opts = opts || {};
+      W.sinceBrickHit = 0;
       brick.alive = false;
       destroyObj(brick);
       audio('brickBreak');
@@ -1199,6 +1702,7 @@ canvas{display:block;touch-action:none}
       var oneHit = (W.effects.negativePrices > 0) || (W.effects.flip > 0 && brick.type === 'coal');
       if (oneHit || dmg >= brick.hp) { breakBrick(brick, opts); return true; }
       brick.hp -= dmg;
+      W.sinceBrickHit = 0;
       if (brick.type === 'coal') leakSmog(brick.x, brick.y, false);
       audio('brickHit');
       if (brick.sprite && brick.sprite.setTint) { try { brick.sprite.setTint(0xbbbbbb); brick.sprite.clearTint(); } catch (e) {} }
@@ -1300,12 +1804,54 @@ canvas{display:block;touch-action:none}
       }
       audio('drop_' + id);
     }
-    W.applyDrop = function (dropId) {
-      if (!GB.DROPS[dropId]) return;
-      if (dropId === 'battery') { W.armed.battery = true; audio('drop_battery'); return; }
-      var times = 1;
-      if (W.armed.battery) { W.armed.battery = false; times = 2; }
-      for (var i = 0; i < times; i++) applyOnce(dropId);
+    W.stashDrop = function (dropId) {
+      var def = GB.DROPS[dropId];
+      if (!def || W.reserveId) return false;
+      if (def.family !== 'catch' && def.family !== 'gamble') return false;
+      W.reserveId = dropId;
+      audio('reserve');
+      toast(dropId, 'STASHED ' + String(def.name || dropId).toUpperCase(), def.family);
+      return true;
+    };
+    W.releaseReserve = function () {
+      if (!W.reserveId) return false;
+      var id = W.reserveId; W.reserveId = null;
+      audio('reserve');
+      W.applyDrop(id, { forceImmediate: true });
+      return id;
+    };
+    W.triggerSurge = function () {
+      if ((W.surge || 0) < (CFG.surgeNeed || 3)) return false;
+      W.surge = 0;
+      W.clearEnemies('smog');
+      W.clearEnemies('chain');
+      W.bricks.forEach(function (b) { b.locked = false; });
+      var startEra = W.eraId;
+      var targets = W.bricks.filter(function (b) { return b.alive; }).sort(function (a, b) { return b.y - a.y; }).slice(0, 6);
+      targets.forEach(function (b) {
+        if (W.eraId !== startEra) return;
+        if (b.alive) W.hitBrick(b, 1, { force: true, ignoreLock: true, ignoreCurtail: true, piercing: true });
+      });
+      audio('surge');
+      toast('surge', 'SURGE - GRID CLEARED', 'catch');
+      return true;
+    };
+    W.applyDrop = function (dropId, opts) {
+      opts = opts || {};
+      var dropDef = GB.DROPS[dropId];
+      if (!dropDef) return;
+      // One-slot reserve: natural catch while a clean buff is already active stashes instead of wasting it.
+      var cleanActive = (W.effects.solar > 0) || (W.effects.nuclear > 0) || (W.effects.battery > 0);
+      if (!opts.forceImmediate && dropDef.family === 'catch' && cleanActive && W.stashDrop(dropId)) return;
+      if (dropId === 'battery') {
+        W.armed.battery = true; audio('drop_battery');
+      } else {
+        var times = 1;
+        if (W.armed.battery) { W.armed.battery = false; times = 2; }
+        for (var i = 0; i < times; i++) applyOnce(dropId);
+      }
+      if (dropDef.family === 'catch') W.surge = Math.min(CFG.surgeNeed || 3, (W.surge || 0) + 1);
+      toast(dropId, dropDef.toast, dropDef.family);
     };
     W.consumeLostBallSave = function () {
       if (W.armed.geo) { W.armed.geo = false; return 'geo'; }
@@ -1512,6 +2058,15 @@ canvas{display:block;touch-action:none}
           });
         });
       }
+      if (!GB._trailsOff && !(W.hooks.isCalm && W.hooks.isCalm())) {
+        W.drops.forEach(function (d) {
+          var meta = GB.DROPS[d.id];
+          if (meta && meta.family === 'catch') {
+            gfx.lineStyle(3, 0x2fae5f, 0.45);
+            gfx.lineBetween(d.x, d.y - 26, d.x, d.y - 86);
+          }
+        });
+      }
       if (W.boss && W.boss.telegraphType) {
         var on = (Math.floor(W.time * 5) % 2 === 0);
         gfx.fillStyle(0xd8481e, on ? 0.85 : 0.35);
@@ -1568,10 +2123,32 @@ canvas{display:block;touch-action:none}
         }
       }
     }
+    function updateStuckPulse(dt) {
+      W.sinceBrickHit = (W.sinceBrickHit || 0) + dt;
+      if (W.sinceBrickHit < (CFG.stuckPulseSec || 12)) return;
+      var live = balls().filter(function (b) { return !b.beam; });
+      if (!live.length || !W.bricks.some(function (b) { return b.alive; })) return;
+      W.sinceBrickHit = 0;
+      live.forEach(function (b) {
+        var sp = speedOf(b);
+        if (Math.abs(b.vy) < 180) {
+          var sign = b.vy < 0 ? -1 : 1;
+          var vxSign = b.vx < 0 ? -1 : 1;
+          var rest = Math.sqrt(Math.max(sp * sp - 180 * 180, 1));
+          b.vy = sign * 180; b.vx = vxSign * rest;
+        }
+        // Slight angle jitter, speed preserved.
+        var ang = (Math.random() < 0.5 ? -1 : 1) * 0.07;
+        var vx = b.vx, vy = b.vy, c = Math.cos(ang), s = Math.sin(ang);
+        b.vx = vx * c - vy * s; b.vy = vx * s + vy * c;
+        renormalize(b, sp);
+        if (Math.abs(b.vy) < 180) { var s2 = b.vy < 0 ? -1 : 1; b.vy = s2 * 180; b.vx = (b.vx < 0 ? -1 : 1) * Math.sqrt(Math.max(sp * sp - 180 * 180, 1)); }
+      });
+    }
     W.update = function (dt) {
       if (!dt || dt <= 0) return;
       W.time += dt;
-      updateEffects(dt); updateDrops(dt); updateEnemies(dt); updateBoss(dt); updateTwist(dt);
+      updateEffects(dt); updateDrops(dt); updateEnemies(dt); updateBoss(dt); updateTwist(dt); updateStuckPulse(dt);
     };
     W.isFrozenRefills = function () { return (W.effects.curtail > 0) || (W.effects.bossRefillPaused > 0); };
     W.getActiveEffects = function () {
@@ -1603,6 +2180,23 @@ canvas{display:block;touch-action:none}
   function calmDefault() { return false; }
   function bestGet() { try { var v = localStorage.getItem('gb_best'); return v ? (parseInt(v, 10) || 0) : 0; } catch (e) { return 0; } }
   function bestSet(v) { try { if (v > bestGet()) localStorage.setItem('gb_best', String(v)); } catch (e) {} }
+  function clearedErasGet() { try { var v = JSON.parse(localStorage.getItem('gb_cleared_eras') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function clearedErasAdd(eraId) { if (!eraId) return; try { var a = clearedErasGet(); if (a.indexOf(eraId) < 0) { a.push(eraId); localStorage.setItem('gb_cleared_eras', JSON.stringify(a)); } } catch (e) {} }
+  function blackoutUnlockedGet() { try { return localStorage.getItem('gb_won') === '1'; } catch (e) { return false; } }
+  function blackoutUnlock() { try { localStorage.setItem('gb_won', '1'); } catch (e) {} }
+  function applyHighContrast(flag) {
+    GB._highContrast = !!flag;
+    try { CFG.highContrast = !!flag; } catch (e) {}
+    try { if (GB.Render && GB.Render.setHighContrast) GB.Render.setHighContrast(!!flag); } catch (e) {}
+    patchLastState({ highContrast: !!flag });
+    var p = activePlay(); if (p) { p.highContrast = !!flag; try { p.getState(); } catch (e) {} }
+  }
+  function applyTrailsOff(flag) {
+    GB._trailsOff = !!flag;
+    try { CFG.trailsOff = !!flag; } catch (e) {}
+    patchLastState({ trailsOff: !!flag });
+    var p = activePlay(); if (p) { p.trailsOff = !!flag; try { p.getState(); } catch (e) {} }
+  }
   function audioPlay(ev, era) { try { if (GB.Audio && GB.Audio.play) GB.Audio.play(ev, era); } catch (e) {} }
   function audioUnlock() { try { if (GB.Audio && GB.Audio.unlock) GB.Audio.unlock(); } catch (e) {} }
   function audioMuted() { try { return (GB.Audio && GB.Audio.isMuted) ? !!GB.Audio.isMuted() : !!GB._muted; } catch (e) { return !!GB._muted; } }
@@ -1611,11 +2205,16 @@ canvas{display:block;touch-action:none}
   function isProd() { try { return !!(window.location && /[?&]prod=1(&|$)/.test(window.location.search || '')); } catch (e) { return false; } }
   function defaultState() {
     return { scene: 'TitleScene', era: 'ny', share: 0, lives: CFG.lives, score: 0, balls: 0, drops: 0, dropIds: [],
-      enemies: 0, enemyIds: [], calmMode: calmDefault(), unlimitedLives: !!GB._unlimitedLives, muted: audioMuted(), bricksRemaining: 0, fps: 0, activeEffects: [], batX: 540, boss: null };
+      enemies: 0, enemyIds: [], calmMode: calmDefault(), unlimitedLives: !!GB._unlimitedLives, muted: audioMuted(), bricksRemaining: 0, fps: 0, activeEffects: [], batX: 540, boss: null,
+      surge: 0, reserveId: null, highContrast: !!GB._highContrast, trailsOff: !!GB._trailsOff, blackoutMode: false,
+      blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), lastToast: null, guideOpen: false, postcardEra: null };
   }
   function activePlay() {
     var p = GB._playScene;
     try { return (p && p.scene && p.scene.isActive()) ? p : null; } catch (e) { return null; }
+  }
+  function patchLastState(fields) {
+    if (lastState) lastState = Object.assign({}, lastState, fields);
   }
   function ensurePlay() { try { if (gameRef) gameRef.scene.start('PlayScene', { calmMode: GB._calmMode, unlimitedLives: !!GB._unlimitedLives, muted: audioMuted() }); } catch (e) {} }
   function queueOrRun(fn) { var p = activePlay(); if (p) { fn(p); return; } pendingActions.push(fn); ensurePlay(); }
@@ -1633,7 +2232,17 @@ canvas{display:block;touch-action:none}
       winBoss: function () { queueOrRun(function (p) { p.testWinBoss(); }); },
       setUnlimitedLives: function (flag) { GB._unlimitedLives = !!flag; var p = activePlay(); if (p) { p.unlimitedLives = !!flag; p.getState(); } },
       setShare: function (val) { queueOrRun(function (p) { p.share = clamp(+val || 0, 0, 100); p.getState(); }); },
-      setBatX: function (x) { queueOrRun(function (p) { p.testSetBatX(x); }); }
+      setBatX: function (x) { queueOrRun(function (p) { p.testSetBatX(x); }); },
+      openGuide: function () { queueOrRun(function (p) { p.openGuide(); }); },
+      closeGuide: function () { var p = activePlay(); if (p) p.closeGuide(); else { try { if (GB.Overlays && GB.Overlays.closeGuide) GB.Overlays.closeGuide(); } catch (e) {} } },
+      triggerSurge: function () { var p = activePlay(); if (!p) { queueOrRun(function (q) { if (q.world) q.world.triggerSurge(); }); return false; } var r = !!(p.world && p.world.triggerSurge()); p.getState(); return r; },
+      stashDrop: function (dropId) { var p = activePlay(); if (!p) { queueOrRun(function (q) { if (q.world) q.world.stashDrop(dropId); }); return false; } var r = !!(p.world && p.world.stashDrop(dropId)); p.getState(); return r; },
+      releaseReserve: function () { var p = activePlay(); if (!p) { queueOrRun(function (q) { if (q.world) q.world.releaseReserve(); }); return false; } var r = p.world ? p.world.releaseReserve() : false; p.getState(); return r; },
+      setHighContrast: function (flag) { applyHighContrast(flag); },
+      setTrailsOff: function (flag) { applyTrailsOff(flag); },
+      unlockBlackout: function () { blackoutUnlock(); patchLastState({ blackoutUnlocked: true }); var p = activePlay(); if (p) p.getState(); },
+      startBlackout: function () { try { if (gameRef) gameRef.scene.start('PlayScene', { calmMode: GB._calmMode, unlimitedLives: false, blackoutMode: true, muted: audioMuted() }); } catch (e) {} return true; },
+      dismissPostcard: function () { var p = activePlay(); if (p) p.dismissPostcard(); else { try { if (GB.Overlays && GB.Overlays.dismissPostcard) GB.Overlays.dismissPostcard(); } catch (e) {} } }
     };
   }
   function textImage(scene, label, text, color, scale, x, y, fontKey) {
@@ -1686,20 +2295,37 @@ canvas{display:block;touch-action:none}
     textImage(this, 'title', 'GRIDBREAKER', '#FFFFFF', 4, 540, 400, 'D57');
     textImage(this, 'subtitle', 'CLEAN POWER VS FOSSIL WALL', '#3FA34D', 2, 540, 540, 'D57');
     textImage(this, 'best', 'BEST ' + bestGet(), '#E6D23C', 2, 540, 650, 'D57');
-    textImage(this, 'hint', 'DRAG OR MOVE TO PLAY', '#BCBCBC', 2, 540, 1420, 'D57');
-    makeButton(this, 'start', 'START', 540, 830, 560, 130, function () {
+    try { if (GB.Overlays && GB.Overlays.drawBadges) GB.Overlays.drawBadges(this, clearedErasGet(), 540, 710); } catch (e) {}
+    textImage(this, 'hint', 'DRAG OR MOVE TO PLAY', '#BCBCBC', 2, 540, 1780, 'D57');
+    makeButton(this, 'start', 'START', 540, 810, 560, 96, function () {
       audioUnlock(); audioPlay('start', 'ny');
       self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() });
     }, 0x14532d);
-    var unlimitedBtn = makeButton(this, 'unlimited', unlimited ? 'UNLIMITED LIVES ON' : 'UNLIMITED LIVES OFF', 540, 1000, 660, 105, function () {
+    var unlimitedBtn = makeButton(this, 'unlimited', unlimited ? 'UNLIMITED LIVES ON' : 'UNLIMITED LIVES OFF', 540, 928, 660, 96, function () {
       unlimited = !unlimited; GB._unlimitedLives = unlimited; unlimitedBtn.setLabel(unlimited ? 'UNLIMITED LIVES ON' : 'UNLIMITED LIVES OFF'); audioPlay('toggle', 'ny');
     }, 0x1c2733);
-    var calmBtn = makeButton(this, 'calm', calm ? 'CALM MODE ON' : 'CALM MODE OFF', 540, 1135, 660, 105, function () {
+    var calmBtn = makeButton(this, 'calm', calm ? 'CALM MODE ON' : 'CALM MODE OFF', 540, 1046, 660, 96, function () {
       calm = !calm; GB._calmMode = calm; calmBtn.setLabel(calm ? 'CALM MODE ON' : 'CALM MODE OFF'); audioPlay('toggle', 'ny');
     }, 0x1c2733);
-    var muteBtn = makeButton(this, 'mute', audioMuted() ? 'SOUND OFF' : 'SOUND ON', 540, 1270, 660, 105, function () {
+    var muteBtn = makeButton(this, 'mute', audioMuted() ? 'SOUND OFF' : 'SOUND ON', 540, 1164, 660, 96, function () {
       audioUnlock(); audioSetMuted(!audioMuted()); muteBtn.setLabel(audioMuted() ? 'SOUND OFF' : 'SOUND ON');
     }, 0x1c2733);
+    makeButton(this, 'guide', 'FIELD GUIDE', 540, 1282, 660, 96, function () {
+      audioUnlock(); audioPlay('toggle', 'ny');
+      try { if (GB.Overlays && GB.Overlays.openGuide) GB.Overlays.openGuide(self, function () {}); } catch (e) {}
+    }, 0x1c2733);
+    var hcBtn = makeButton(this, 'highcontrast', GB._highContrast ? 'HIGH CONTRAST ON' : 'HIGH CONTRAST OFF', 540, 1400, 660, 96, function () {
+      applyHighContrast(!GB._highContrast); hcBtn.setLabel(GB._highContrast ? 'HIGH CONTRAST ON' : 'HIGH CONTRAST OFF'); audioPlay('toggle', 'ny');
+    }, 0x1c2733);
+    var trailsBtn = makeButton(this, 'trails', GB._trailsOff ? 'TRAILS OFF' : 'TRAILS ON', 540, 1518, 660, 96, function () {
+      applyTrailsOff(!GB._trailsOff); trailsBtn.setLabel(GB._trailsOff ? 'TRAILS OFF' : 'TRAILS ON'); audioPlay('toggle', 'ny');
+    }, 0x1c2733);
+    if (blackoutUnlockedGet()) {
+      makeButton(this, 'blackoutrun', 'BLACKOUT RUN (3 LIVES)', 540, 1636, 660, 96, function () {
+        audioUnlock(); audioPlay('start', 'ny');
+        self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: false, blackoutMode: true, muted: audioMuted() });
+      }, 0x7f1d1d);
+    }
     try {
       this.input.keyboard.once('keydown-ENTER', function () { audioUnlock(); self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() }); });
     } catch (e) {}
@@ -1717,11 +2343,22 @@ canvas{display:block;touch-action:none}
     textImage(this, 'endscore', 'SCORE ' + (data.score || 0), '#FFFFFF', 2, 540, 760, 'D57');
     textImage(this, 'endshare', 'CLEAN SHARE ' + (data.share || 0) + '%', '#E6D23C', 2, 540, 900, 'D57');
     textImage(this, 'endbest', 'BEST ' + (data.best || bestGet()), '#BCBCBC', 2, 540, 1040, 'D57');
-    makeButton(this, 'again', 'PLAY AGAIN', 540, 1250, 600, 150, function () {
-      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, muted: audioMuted() });
+    try { if (GB.Overlays && GB.Overlays.drawBadges) GB.Overlays.drawBadges(this, clearedErasGet(), 540, 740); } catch (e) {}
+    makeButton(this, 'again', 'PLAY AGAIN', 540, 1220, 600, 120, function () {
+      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, blackoutMode: !!data.blackoutMode, muted: audioMuted() });
     }, 0x14532d);
+    if (win || blackoutUnlockedGet()) {
+      makeButton(this, 'blackoutrun', 'BLACKOUT RUN', 540, 1380, 600, 120, function () {
+        audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: false, blackoutMode: true, muted: audioMuted() });
+      }, 0x7f1d1d);
+    }
+    makeButton(this, 'title', 'TITLE', 540, win || blackoutUnlockedGet() ? 1540 : 1380, 600, 120, function () {
+      audioUnlock(); self.scene.start('TitleScene');
+    }, 0x1c2733);
     lastState = Object.assign({}, lastState || defaultState(), { scene: 'EndScene', win: win, score: data.score || 0,
-      share: data.share || 0, lives: data.lives || 0, unlimitedLives: !!data.unlimitedLives, balls: 0, drops: 0, dropIds: [], enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [] });
+      share: data.share || 0, lives: data.lives || 0, unlimitedLives: !!data.unlimitedLives, balls: 0, drops: 0, dropIds: [], enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [],
+      surge: 0, reserveId: (lastState && lastState.reserveId) || null, highContrast: !!GB._highContrast, trailsOff: !!GB._trailsOff, blackoutMode: !!data.blackoutMode,
+      blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), lastToast: (lastState && lastState.lastToast) || null, guideOpen: false, postcardEra: null });
     try { this.input.keyboard.once('keydown-ENTER', function () { self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, muted: audioMuted() }); }); } catch (e) {}
   };
 
@@ -1734,11 +2371,18 @@ canvas{display:block;touch-action:none}
     var self = this;
     this.calmMode = data.calmMode != null ? !!data.calmMode : calmDefault();
     GB._calmMode = this.calmMode;
+    this.blackoutMode = !!data.blackoutMode;
     this.unlimitedLives = data.unlimitedLives != null ? !!data.unlimitedLives : !!GB._unlimitedLives;
+    if (this.blackoutMode) this.unlimitedLives = false;
     GB._unlimitedLives = this.unlimitedLives;
+    this.highContrast = GB._highContrast != null ? !!GB._highContrast : !!CFG.highContrast;
+    this.trailsOff = GB._trailsOff != null ? !!GB._trailsOff : !!CFG.trailsOff;
+    this.skipPostcard = !!data.skipPostcard;
+    this.paused = false; this.guideOpen = false; this.postcardEra = null; this.lastToast = null;
+    this.aimTimer = 0; this.aimBall = null;
     this.batPunch = 0;
     if (data.muted != null) audioSetMuted(!!data.muted);
-    this.eraId = 'ny'; this.score = 0; this.lives = CFG.lives; this.share = ERAS.ny.shareStart;
+    this.eraId = 'ny'; this.score = 0; this.lives = this.blackoutMode ? 3 : CFG.lives; this.share = ERAS.ny.shareStart;
     this.eraTimer = 0; this.tearing = false; this.ended = false; this._pendingWin = false; this._pendingEnd = false; this._endedScene = false;
     this.fps = 0; this.batX = 540; this.batW = GEO.BAT_W; this.balls = []; this.hud = null; this.world = null;
     this._flashTimes = [];
@@ -1747,6 +2391,7 @@ canvas{display:block;touch-action:none}
     this.dockImg = hasTex(this, 'dock_ny') ? this.add.image(540, 1784, 'dock_ny').setDepth(1).setDisplaySize(GEO.W, 272) : null;
     try { if (GB.Render && GB.Render.createHUD) this.hud = GB.Render.createHUD(this); } catch (e) { this.hud = null; }
     this.beamGfx = this.add.graphics().setDepth(45);
+    this.aimGfx = this.add.graphics(); if (this.aimGfx.setDepth) this.aimGfx.setDepth(18);
     this.dimRect = this.add.rectangle(540, 960, GEO.W, GEO.H, 0x000000, 0).setDepth(60);
     this.bat = this.makeBatSprite('ny');
     var hooks = {
@@ -1761,12 +2406,18 @@ canvas{display:block;touch-action:none}
       onFinalCoalBroken: function () { self.winGame(); },
       loseLife: function (reason) { self.loseLife(reason); },
       playAudio: function (ev) { audioPlay(ev, self.eraId); },
-      isCalm: function () { return self.calmMode; }
+      isCalm: function () { return self.calmMode; },
+      onDropToast: function (id, text, fam) { self.lastToast = text; try { if (GB.Overlays && GB.Overlays.showToast) GB.Overlays.showToast(self, text, fam); } catch (e) {} try { self.getState(); } catch (e) {} }
     };
     this.world = GB.Entities.createWorld(this, hooks);
+    if (this.world.resetRunState) this.world.resetRunState();
     this.world.buildWall('ny');
+    this.showEraPostcard('ny');
+    makeButton(this, 'guidebtn', 'GUIDE', 965, 228, 180, 64, function () { self.openGuide(); }, 0x1c2733);
+    makeButton(this, 'surgebtn', 'SURGE', 150, 228, 200, 64, function () { self.pressSurgeOrReserve(); }, 0x14532d);
     this.eraBrickTotal = this.world.initialCount || 1;
-    this.addBall(this.batX, GEO.BAT_Y - 170, 180, -CFG.ballSpeed, {});
+    this.aimBall = this.addBall(this.batX, GEO.BAT_Y - 170, 180, -CFG.ballSpeed, {});
+    this.aimTimer = this.aimBall ? 2.0 : 0;
     this.lastPointerX = null; this.pointerDown = false;
     this._onPointerDown = function (p) { audioUnlock(); self.pointerDown = true; self.lastPointerX = p.x; };
     this._onPointerMove = function (p) { self.handlePointerMove(p); };
@@ -1774,13 +2425,15 @@ canvas{display:block;touch-action:none}
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this._onPointerDown);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this._onPointerMove);
     this.input.on(Phaser.Input.Events.POINTER_UP, this._onPointerUp);
-    this.keyLeft = null; this.keyRight = null;
-    try { if (this.input.keyboard) { this.keyLeft = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT); this.keyRight = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT); } } catch (e) {}
+    this.keyLeft = null; this.keyRight = null; this.keyP = null; this.keySpace = null; this.keyR = null;
+    try { if (this.input.keyboard) { this.keyLeft = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT); this.keyRight = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT); this.keyP = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.P); this.keySpace = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE); this.keyR = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R); } } catch (e) {}
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () {
       self.getState();
       try { self.input.off(Phaser.Input.Events.POINTER_DOWN, self._onPointerDown); } catch (e) {}
       try { self.input.off(Phaser.Input.Events.POINTER_MOVE, self._onPointerMove); } catch (e) {}
       try { self.input.off(Phaser.Input.Events.POINTER_UP, self._onPointerUp); } catch (e) {}
+      self.postcardEra = null; self.guideOpen = false; self.paused = false;
+      try { if (GB.Overlays && GB.Overlays.dismissPostcard) GB.Overlays.dismissPostcard(); } catch (e) {}
       if (GB._playScene === self) GB._playScene = null;
     });
     GB._playScene = this;
@@ -1821,7 +2474,48 @@ canvas{display:block;touch-action:none}
     }
     if (this.bat) this.bat.x = this.batX;
   };
-  PlayScene.prototype.resetRun = function () { this.scene.restart({ calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, muted: audioMuted() }); };
+  PlayScene.prototype.resetRun = function () {
+    if (GB._playScene === this) GB._playScene = null;
+    this.scene.restart({ calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, blackoutMode: !!this.blackoutMode, muted: audioMuted() });
+  };
+  PlayScene.prototype.openGuide = function () {
+    if (this.guideOpen) return;
+    var self = this;
+    this.guideOpen = true; this.paused = true;
+    try { if (GB.Overlays && GB.Overlays.openGuide) GB.Overlays.openGuide(this, function () { self.paused = false; self.guideOpen = false; try { self.getState(); } catch (e) {} }); } catch (e) {}
+    this.getState();
+  };
+  PlayScene.prototype.closeGuide = function () {
+    try { if (GB.Overlays && GB.Overlays.closeGuide) GB.Overlays.closeGuide(); } catch (e) {}
+    this.paused = false; this.guideOpen = false; this.getState();
+  };
+  PlayScene.prototype.dismissPostcard = function () {
+    try { if (GB.Overlays && GB.Overlays.dismissPostcard) GB.Overlays.dismissPostcard(); } catch (e) {}
+    this.postcardEra = null; this._postcardDoneAt = Date.now(); try { this.getState(); } catch (e) {}
+  };
+  PlayScene.prototype.showEraPostcard = function (eraId) {
+    if (this.skipPostcard || !eraId) return;
+    var self = this;
+    this.postcardEra = eraId;
+    try {
+      if (GB.Overlays && GB.Overlays.showPostcard) {
+        var sync = true;
+        GB.Overlays.showPostcard(this, eraId, function () {
+          if (sync) return;
+          self._postcardDoneAt = Date.now();
+          if (self.postcardEra === eraId) self.postcardEra = null;
+        });
+        sync = false;
+      }
+    } catch (e) {}
+  };
+  PlayScene.prototype.pressSurgeOrReserve = function () {
+    var r = false;
+    if (this.world && (this.world.surge || 0) >= (CFG.surgeNeed || 3)) r = this.world.triggerSurge();
+    else if (this.world && this.world.reserveId) r = this.world.releaseReserve();
+    this.getState();
+    return r;
+  };
 
   PlayScene.prototype.addBall = function (x, y, vx, vy, opts) {
     opts = opts || {};
@@ -1843,7 +2537,9 @@ canvas{display:block;touch-action:none}
   };
   PlayScene.prototype.ballSpeedOf = function (b) { return Math.hypot(b.vx, b.vy) || CFG.ballSpeed; };
   PlayScene.prototype.spawnServeBall = function () {
-    return this.addBall(this.batX, GEO.BAT_Y - 140, (Math.random() < 0.5 ? -1 : 1) * 160, -CFG.ballSpeed, {});
+    var b = this.addBall(this.batX, GEO.BAT_Y - 140, (Math.random() < 0.5 ? -1 : 1) * 160, -CFG.ballSpeed, {});
+    this.aimBall = b; this.aimTimer = b ? 2.0 : 0;
+    return b;
   };
   PlayScene.prototype.hasLiveRealBall = function () {
     return this.balls.some(function (b) { return !b.dead && !b.beam; });
@@ -1886,6 +2582,7 @@ canvas{display:block;touch-action:none}
   PlayScene.prototype.winGame = function () {
     if (this.ended) return;
     this.ended = true; this.share = 100; this._pendingWin = true;
+    if (this.eraId === 'asia') { clearedErasAdd('asia'); blackoutUnlock(); }
     audioPlay('win', this.eraId);
   };
   PlayScene.prototype.loseLife = function (reason) {
@@ -1902,13 +2599,13 @@ canvas{display:block;touch-action:none}
   PlayScene.prototype.doEnd = function (win) {
     if (this._endedScene) return;
     this._endedScene = true;
-    if (win) this.share = 100;
+    if (win) { this.share = 100; clearedErasAdd(this.eraId); blackoutUnlock(); }
     bestSet(this.score);
     audioPlay(win ? 'win' : 'gameover', this.eraId);
     try { if (this.hud && this.hud.destroy) this.hud.destroy(); } catch (e) {}
     this.hud = null;
     lastState = this.buildState('EndScene');
-    var data = { win: win, score: this.score, share: Math.round(this.share * 10) / 10, lives: this.lives, best: bestGet(), calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, muted: audioMuted() };
+    var data = { win: win, score: this.score, share: Math.round(this.share * 10) / 10, lives: this.lives, best: bestGet(), calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, blackoutMode: !!this.blackoutMode, muted: audioMuted() };
     this.scene.start('EndScene', data);
   };
 
@@ -1924,10 +2621,15 @@ canvas{display:block;touch-action:none}
     try { if (this.dockImg && hasTex(this, 'dock_' + nextId)) this.dockImg.setTexture('dock_' + nextId); } catch (e) {}
     this.bat = this.makeBatSprite(nextId);
     this.balls.forEach(function (b) {
-      if (!b.beam) { b.piercing = false; b.huge = false; try { if (b.sprite && b.sprite.setScale) b.sprite.setScale(1); } catch (e) {} }
+      if (!b.beam) {
+        b.piercing = false; b.huge = false;
+        if (b.y > GEO.BAT_Y - 120) { b.y = GEO.BAT_Y - 170; b.vy = -Math.abs(b.vy || CFG.ballSpeed); }
+        try { if (b.sprite && b.sprite.setScale) b.sprite.setScale(1); } catch (e) {}
+      }
     });
     if (!this.balls.some(function (b) { return !b.dead; })) this.addBall(this.batX, GEO.BAT_Y - 170, 130, -CFG.ballSpeed, {});
     audioPlay('tear', nextId);
+    this.showEraPostcard(nextId);
     return true;
   };
   PlayScene.prototype.triggerTear = function (nextEraId) {
@@ -1935,6 +2637,7 @@ canvas{display:block;touch-action:none}
     var next = nextEraId && ERAS[nextEraId] ? nextEraId : this.nextEraId();
     if (!next || next === this.eraId) return false;
     var from = this.eraId;
+    clearedErasAdd(from);
     this.tearing = true;
     this.switchEra(next);
     this.tearing = false;
@@ -2010,6 +2713,7 @@ canvas{display:block;touch-action:none}
             else { b.y += (b.y < cy ? -py : py); b.vy = -b.vy; }
           }
           if (canBreak) this.world.hitBrick(brick, b.huge && !b.beam ? 99 : 1, { piercing: piercing });
+          if (b === this.aimBall) this.aimTimer = 0;
           hitDone = true;
         }
       }
@@ -2029,6 +2733,16 @@ canvas{display:block;touch-action:none}
     if (this._endedScene) return;
     var dt = Math.min((delta || 16) / 1000, 0.033);
     if (dt > 0) this.fps = this.fps ? (this.fps * 0.9 + (1 / dt) * 0.1) : 60;
+    try {
+      if (this.keyP && Phaser.Input.Keyboard.JustDown(this.keyP)) { if (this.guideOpen) this.closeGuide(); else this.openGuide(); }
+    } catch (e) {}
+    if (this.paused || this.guideOpen) return;
+    try {
+      // While an era postcard is up, Space skips the postcard (overlay) instead of firing surge/reserve.
+      var postcardJustClosed = this._postcardDoneAt && (Date.now() - this._postcardDoneAt) < 250;
+      if (this.keySpace && Phaser.Input.Keyboard.JustDown(this.keySpace) && !this.postcardEra && !postcardJustClosed) this.pressSurgeOrReserve();
+      if (this.keyR && Phaser.Input.Keyboard.JustDown(this.keyR) && this.world && this.world.reserveId) { this.world.releaseReserve(); this.getState(); }
+    } catch (e) {}
     if (this._pendingWin) { this._pendingWin = false; this.doEnd(true); return; }
     if (this._pendingEnd) { this._pendingEnd = false; this.doEnd(false); return; }
     this.eraTimer += dt;
@@ -2060,7 +2774,17 @@ canvas{display:block;touch-action:none}
         this.beamGfx.lineStyle(2, 0xffffff, 0.95); this.beamGfx.lineBetween(this.batX, GEO.BAT_Y - 24, this.batX, GEO.WALL_Y);
       }
     } catch (e) {}
-    try { if (this.hud && this.hud.update) this.hud.update({ score: this.score, share: this.share, lives: this.lives, unlimitedLives: !!this.unlimitedLives, eraId: this.eraId, calm: this.calmMode, muted: audioMuted() }); } catch (e) {}
+    try {
+      if (this.aimGfx) this.aimGfx.clear();
+      if (this.aimTimer > 0) {
+        this.aimTimer -= dt;
+        var ab = this.aimBall;
+        if (this.aimTimer > 0 && ab && !ab.dead && CFG.aimPreview && !this.trailsOff && GB.Render && GB.Render.drawAimPreview) {
+          GB.Render.drawAimPreview(this.aimGfx, ab.x, ab.y, ab.vx, ab.vy, this.highContrast);
+        }
+      }
+    } catch (e) {}
+    try { if (this.hud && this.hud.update) this.hud.update({ score: this.score, share: this.share, lives: this.lives, unlimitedLives: !!this.unlimitedLives, eraId: this.eraId, calm: this.calmMode, muted: audioMuted(), surge: this.world ? (this.world.surge || 0) : 0, surgeMax: CFG.surgeNeed || 3, reserveId: this.world ? (this.world.reserveId || null) : null, blackoutMode: !!this.blackoutMode, highContrast: !!this.highContrast }); } catch (e) {}
     if (this._pendingWin) { this._pendingWin = false; this.doEnd(true); return; }
     if (this._pendingEnd) { this._pendingEnd = false; this.doEnd(false); return; }
   };
@@ -2075,13 +2799,19 @@ canvas{display:block;touch-action:none}
       calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, muted: audioMuted(),
       bricksRemaining: this.world ? this.world.bricksRemaining() : 0,
       fps: Math.round(this.fps || 0), activeEffects: this.world ? this.world.getActiveEffects() : [],
-      batX: Math.round(this.batX), boss: this.world ? this.world.bossState() : null
+      batX: Math.round(this.batX), boss: this.world ? this.world.bossState() : null,
+      surge: this.world ? (this.world.surge || 0) : 0,
+      reserveId: this.world ? (this.world.reserveId || null) : null,
+      highContrast: !!this.highContrast, trailsOff: !!this.trailsOff,
+      blackoutMode: !!this.blackoutMode, blackoutUnlocked: blackoutUnlockedGet(),
+      clearedEras: clearedErasGet(), lastToast: this.lastToast || null,
+      guideOpen: !!this.guideOpen, postcardEra: this.postcardEra || null
     };
   };
   PlayScene.prototype.getState = function () { var s = this.buildState(); lastState = s; return s; };
   PlayScene.prototype.testSpawnDrop = function (dropId, catchNow) {
     if (!GB.DROPS[dropId]) dropId = 'solar';
-    if (catchNow) this.world.applyDrop(dropId);
+    if (catchNow) this.world.applyDrop(dropId, { forceImmediate: true });
     else if (!this.world.spawnDrop(dropId, 540, 640, {})) this.world.spawnDrop(dropId, 540, 640, { guaranteed: true });
     this.getState();
     return dropId;
