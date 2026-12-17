@@ -545,8 +545,13 @@
 
     // ---------- per-frame update ----------
     function updateEffects(dt) {
+      var startEra = W.eraId;
       Object.keys(W.effects).forEach(function (k) { W.effects[k] -= dt; if (W.effects[k] <= 0) delete W.effects[k]; });
-      if (W.effects.negativePrices > 0) { W.negTick += dt; if (W.negTick >= 1) { W.negTick = 0; if (W.hooks.addShare) W.hooks.addShare(-0.25); } }
+      if (W.effects.negativePrices > 0) {
+        W.negTick += dt;
+        if (W.negTick >= 1) { W.negTick = 0; if (W.hooks.addShare) W.hooks.addShare(-0.25); }
+        if (W.eraId !== startEra) return;
+      }
       if (W.effects.solar > 0) {
         W.solarCd -= dt;
         if (W.solarCd <= 0) {
@@ -559,19 +564,28 @@
     }
     function updateDrops(dt) {
       var rect = (W.hooks.getBatRect && W.hooks.getBatRect()) || null;
+      var startEra = W.eraId;
       for (var i = W.drops.length - 1; i >= 0; i--) {
+        if (W.eraId !== startEra) break;
+        if (i >= W.drops.length) continue;
         var d = W.drops[i];
+        if (!d) continue;
         d.y += d.vy * dt;
         if (d.sprite) d.sprite.y = d.y;
         var caught = rect && Math.abs(d.x - rect.x) < (GEO.CAP_W / 2 + rect.w / 2) && Math.abs(d.y - rect.y) < (GEO.CAP_H / 2 + rect.h / 2);
-        if (caught) { removeDrop(d); W.applyDrop(d.id); }
+        if (caught) { removeDrop(d); W.applyDrop(d.id); if (W.eraId !== startEra) break; }
         else if (d.y > GEO.FY1 + 60) removeDrop(d);
       }
     }
     function updateEnemies(dt) {
       var rect = (W.hooks.getBatRect && W.hooks.getBatRect()) || null;
+      var startEra = W.eraId;
       for (var i = W.enemies.length - 1; i >= 0; i--) {
-        var e = W.enemies[i]; e.age += dt;
+        if (W.eraId !== startEra) break;
+        if (i >= W.enemies.length) continue;
+        var e = W.enemies[i];
+        if (!e) continue;
+        e.age += dt;
         if (e.type === 'smog') {
           e.x += Math.sin(W.time * 0.8 + i) * 18 * dt;
           if (e.sprite) { e.sprite.x = e.x; if (e.sprite.setAlpha) e.sprite.setAlpha(e.age > 5 ? Math.max(0.12, 0.5 - (e.age - 5) * 0.2) : 0.5); }

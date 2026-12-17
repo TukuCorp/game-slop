@@ -544,10 +544,17 @@
         if (img && img.setDepth) img.setDepth(50);
       }
     } catch (e) {}
+    var lastHudKey = null;
     function draw(state) {
       if (!ctx) return;
       state = state || {};
       var eraId = state.eraId || 'ny';
+      var hc = state.highContrast != null ? !!state.highContrast : !!GB._highContrast;
+      var surgeMax = Math.max(1, Math.floor(state.surgeMax != null ? state.surgeMax : 3));
+      var surge = Math.max(0, Math.min(surgeMax, Math.floor(state.surge || 0)));
+      var hudKey = eraId + '|' + Math.floor(state.score || 0) + '|' + Math.round(state.share || 0) + '|' + Math.floor(state.lives || 0) + '|' + (state.unlimitedLives ? 1 : 0) + '|' + surge + '|' + surgeMax + '|' + (state.reserveId || '') + '|' + (state.blackoutMode ? 1 : 0) + '|' + (hc ? 1 : 0);
+      if (hudKey === lastHudKey) return;
+      lastHudKey = hudKey;
       var era = GB.ERAS[eraId] || GB.ERAS.ny || {};
       var font = era.font || 'D57';
       var bg = era.bg || '#000000', fg = era.frame || '#FFFFFF';

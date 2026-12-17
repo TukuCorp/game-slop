@@ -53,11 +53,12 @@
     var t = String(text == null ? '' : text).toUpperCase();
     var img = null;
     if (GB.Render && GB.Render.makeTextTexture && scene.add && scene.add.image) {
-      var key = 'ov_' + (++seq) + '_' + String(hint || 't').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+      // Reuse deterministic texture keys so mobile Safari never leaks Canvas/WebGL textures on repeated toasts/overlays.
+      var cleanHint = String(hint || 't').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 't';
+      var key = 'ov_tex_' + cleanHint;
       safe(function () { GB.Render.makeTextTexture(scene, key, t, color || '#FFFFFF', scale || 3, 'D57'); });
       img = safe(function () { return scene.add.image(x, y, key); });
       if (img) {
-        // Texture-was-created signal: keep the image even if exists() is sparse.
         setDepth(img, depth);
         if (list) list.push(img);
         return img;
