@@ -6,6 +6,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 GAME_DIR = os.path.join(ROOT, 'games', 'energy-pilot')
 SRC_DIR = os.path.join(GAME_DIR, 'src')
 ART_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'look2')
+PU_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'powerups')
+PC_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'postcards')
 PHASER_JS = os.path.join(ROOT, 'node_modules', 'phaser', 'dist', 'phaser.min.js')
 OUT_HTML = os.path.join(GAME_DIR, 'index.html')
 
@@ -21,19 +23,37 @@ ART_SPECS = {
     'tile-asia':    (256, 256, 72),
 }
 
-SRC_FILES = ['config.js', 'audio.js', 'render.js', 'entities.js', 'game.js']
+FAM_IDS = ['clean', 'trouble', 'gamble']
+ICON_IDS = [
+    'solar', 'wind', 'hydro', 'nuclear', 'geo', 'battery', 'link',
+    'brownout', 'curtail', 'trip', 'fusion', 'gas', 'negative', 'flip',
+]
+ERA_IDS = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia']
+
+SRC_FILES = ['config.js', 'audio.js', 'render.js', 'overlays.js', 'entities.js', 'game.js']
+
+
+def encode_img(path, w, h, q, rgba=False):
+    if not os.path.exists(path):
+        raise FileNotFoundError(f'Missing approved art asset: {path}')
+    im = Image.open(path).convert('RGBA' if rgba else 'RGB')
+    if w and h and (im.width != w or im.height != h):
+        im = im.resize((w, h), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, 'WEBP', quality=q, method=6)
+    return 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
 
 
 def encode_art():
     out = {}
     for key, (w, h, q) in ART_SPECS.items():
-        path = os.path.join(ART_DIR, key + '.png')
-        if not os.path.exists(path):
-            raise FileNotFoundError(f'Missing approved art asset: {path}')
-        im = Image.open(path).convert('RGB').resize((w, h), Image.LANCZOS)
-        buf = io.BytesIO()
-        im.save(buf, 'WEBP', quality=q, method=6)
-        out[key] = 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+        out[key] = encode_img(os.path.join(ART_DIR, key + '.png'), w, h, q, rgba=False)
+    for fam in FAM_IDS:
+        out['fam-' + fam] = encode_img(os.path.join(PU_DIR, f'family-{fam}.png'), 480, 270, 78, rgba=False)
+    for iid in ICON_IDS:
+        out['icon-' + iid] = encode_img(os.path.join(PU_DIR, 'icons', f'{iid}.png'), 192, 96, 84, rgba=True)
+    for era in ERA_IDS:
+        out['postcard-' + era] = encode_img(os.path.join(PC_DIR, f'postcard-{era}.png'), 640, 360, 78, rgba=False)
     return out
 
 
