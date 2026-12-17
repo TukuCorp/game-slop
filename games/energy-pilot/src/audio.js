@@ -155,6 +155,18 @@
         seq(era, [12, 7, 3, 0], 0.2, 0.34, 0.18);
       } else if (event === 'start') {
         seq(era, [0, 7, 12], 0.08, 0.18, 0.18);
+      } else if (event === 'surge') {
+        // Bright ascending 4-note chord arpeggio + brief filtered whoosh.
+        seq(era, [0, 4, 7, 12], 0.06, 0.28, 0.2);
+        tone(semi(base, 0), t0, 0.3, 'sine', 0.12, null);
+        tone(semi(base, 4), t0 + 0.06, 0.3, 'sine', 0.12, null);
+        tone(semi(base, 7), t0 + 0.12, 0.3, 'sine', 0.12, null);
+        tone(semi(base, 12), t0 + 0.18, 0.34, 'sine', 0.14, null);
+        noise(t0, 0.32, 0.12, 1800, 0.7, 'bandpass');
+      } else if (event === 'reserve') {
+        // Short two-tone chime.
+        tone(semi(base, 7), t0, 0.16, 'sine', 0.18, null);
+        tone(semi(base, 12), t0 + 0.09, 0.22, 'sine', 0.18, null);
       }
     } catch (e) {}
   }
