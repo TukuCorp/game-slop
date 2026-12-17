@@ -36,10 +36,15 @@
       scene: scene, hooks: hooks || {}, eraId: 'ny', bricks: [], brickMap: new Map(),
       drops: [], enemies: [], effects: {}, armed: {}, boss: null, twist: null,
       specs: [], initialCount: 0, time: 0, eraBricksBroken: 0, firstCounterDone: {}, gfx: null,
-      solarCd: 0, smogCd: 0, negTick: 0, twistGfx: null, telegraph: null
+      solarCd: 0, smogCd: 0, negTick: 0, twistGfx: null, telegraph: null,
+      surge: 0, reserveId: null, sinceBrickHit: 0
     };
+    W.resetRunState = function () { W.surge = 0; W.reserveId = null; W.sinceBrickHit = 0; };
     function balls() { return (W.hooks.getBalls && W.hooks.getBalls()) || []; }
     function audio(ev) { try { if (W.hooks.playAudio) W.hooks.playAudio(ev); } catch (e) {} }
+    function toast(dropId, text, family) {
+      try { if (W.hooks.onDropToast) W.hooks.onDropToast(dropId, text, family); } catch (e) {}
+    }
     function speedOf(b) { return Math.hypot(b.vx, b.vy) || CFG.ballSpeed; }
     function renormalize(b, target) {
       var s = speedOf(b), t = clamp(target || s, CFG.ballSpeedMin, CFG.ballSpeedMax);
@@ -89,7 +94,7 @@
       W.destroyAll();
       W.eraId = eraId; W.effects = {}; W.armed = {}; W.drops = []; W.enemies = [];
       W.bricks = []; W.brickMap = new Map(); W.specs = []; W.time = 0; W.eraBricksBroken = 0; W.solarCd = 0; W.smogCd = 0; W.negTick = 0;
-      W.firstCounterDone = {}; W.telegraph = null;
+      W.firstCounterDone = {}; W.telegraph = null; W.sinceBrickHit = 0;
       W.boss = eraId === 'asia' ? makeBoss() : null;
       W.twist = makeTwist(eraId);
       if (!W.twistGfx) { W.twistGfx = scene.add.graphics(); if (W.twistGfx.setDepth) W.twistGfx.setDepth(6); }
@@ -131,6 +136,7 @@
     }
     function breakBrick(brick, opts) {
       opts = opts || {};
+      W.sinceBrickHit = 0;
       brick.alive = false;
       destroyObj(brick);
       audio('brickBreak');
@@ -165,6 +171,7 @@
       var oneHit = (W.effects.negativePrices > 0) || (W.effects.flip > 0 && brick.type === 'coal');
       if (oneHit || dmg >= brick.hp) { breakBrick(brick, opts); return true; }
       brick.hp -= dmg;
+      W.sinceBrickHit = 0;
       if (brick.type === 'coal') leakSmog(brick.x, brick.y, false);
       audio('brickHit');
       if (brick.sprite && brick.sprite.setTint) { try { brick.sprite.setTint(0xbbbbbb); brick.sprite.clearTint(); } catch (e) {} }
@@ -266,12 +273,54 @@
       }
       audio('drop_' + id);
     }
-    W.applyDrop = function (dropId) {
-      if (!GB.DROPS[dropId]) return;
-      if (dropId === 'battery') { W.armed.battery = true; audio('drop_battery'); return; }
-      var times = 1;
-      if (W.armed.battery) { W.armed.battery = false; times = 2; }
-      for (var i = 0; i < times; i++) applyOnce(dropId);
+    W.stashDrop = function (dropId) {
+      var def = GB.DROPS[dropId];
+      if (!def || W.reserveId) return false;
+      if (def.family !== 'catch' && def.family !== 'gamble') return false;
+      W.reserveId = dropId;
+      audio('reserve');
+      toast(dropId, 'STASHED ' + String(def.name || dropId).toUpperCase(), def.family);
+      return true;
+    };
+    W.releaseReserve = function () {
+      if (!W.reserveId) return false;
+      var id = W.reserveId; W.reserveId = null;
+      audio('reserve');
+      W.applyDrop(id, { forceImmediate: true });
+      return id;
+    };
+    W.triggerSurge = function () {
+      if ((W.surge || 0) < (CFG.surgeNeed || 3)) return false;
+      W.surge = 0;
+      W.clearEnemies('smog');
+      W.clearEnemies('chain');
+      W.bricks.forEach(function (b) { b.locked = false; });
+      var startEra = W.eraId;
+      var targets = W.bricks.filter(function (b) { return b.alive; }).sort(function (a, b) { return b.y - a.y; }).slice(0, 6);
+      targets.forEach(function (b) {
+        if (W.eraId !== startEra) return;
+        if (b.alive) W.hitBrick(b, 1, { force: true, ignoreLock: true, ignoreCurtail: true, piercing: true });
+      });
+      audio('surge');
+      toast('surge', 'SURGE - GRID CLEARED', 'catch');
+      return true;
+    };
+    W.applyDrop = function (dropId, opts) {
+      opts = opts || {};
+      var dropDef = GB.DROPS[dropId];
+      if (!dropDef) return;
+      // One-slot reserve: natural catch while a clean buff is already active stashes instead of wasting it.
+      var cleanActive = (W.effects.solar > 0) || (W.effects.nuclear > 0) || (W.effects.battery > 0);
+      if (!opts.forceImmediate && dropDef.family === 'catch' && cleanActive && W.stashDrop(dropId)) return;
+      if (dropId === 'battery') {
+        W.armed.battery = true; audio('drop_battery');
+      } else {
+        var times = 1;
+        if (W.armed.battery) { W.armed.battery = false; times = 2; }
+        for (var i = 0; i < times; i++) applyOnce(dropId);
+      }
+      if (dropDef.family === 'catch') W.surge = Math.min(CFG.surgeNeed || 3, (W.surge || 0) + 1);
+      toast(dropId, dropDef.toast, dropDef.family);
     };
     W.consumeLostBallSave = function () {
       if (W.armed.geo) { W.armed.geo = false; return 'geo'; }
@@ -478,6 +527,15 @@
           });
         });
       }
+      if (!GB._trailsOff && !(W.hooks.isCalm && W.hooks.isCalm())) {
+        W.drops.forEach(function (d) {
+          var meta = GB.DROPS[d.id];
+          if (meta && meta.family === 'catch') {
+            gfx.lineStyle(3, 0x2fae5f, 0.45);
+            gfx.lineBetween(d.x, d.y - 26, d.x, d.y - 86);
+          }
+        });
+      }
       if (W.boss && W.boss.telegraphType) {
         var on = (Math.floor(W.time * 5) % 2 === 0);
         gfx.fillStyle(0xd8481e, on ? 0.85 : 0.35);
@@ -534,10 +592,32 @@
         }
       }
     }
+    function updateStuckPulse(dt) {
+      W.sinceBrickHit = (W.sinceBrickHit || 0) + dt;
+      if (W.sinceBrickHit < (CFG.stuckPulseSec || 12)) return;
+      var live = balls().filter(function (b) { return !b.beam; });
+      if (!live.length || !W.bricks.some(function (b) { return b.alive; })) return;
+      W.sinceBrickHit = 0;
+      live.forEach(function (b) {
+        var sp = speedOf(b);
+        if (Math.abs(b.vy) < 180) {
+          var sign = b.vy < 0 ? -1 : 1;
+          var vxSign = b.vx < 0 ? -1 : 1;
+          var rest = Math.sqrt(Math.max(sp * sp - 180 * 180, 1));
+          b.vy = sign * 180; b.vx = vxSign * rest;
+        }
+        // Slight angle jitter, speed preserved.
+        var ang = (Math.random() < 0.5 ? -1 : 1) * 0.07;
+        var vx = b.vx, vy = b.vy, c = Math.cos(ang), s = Math.sin(ang);
+        b.vx = vx * c - vy * s; b.vy = vx * s + vy * c;
+        renormalize(b, sp);
+        if (Math.abs(b.vy) < 180) { var s2 = b.vy < 0 ? -1 : 1; b.vy = s2 * 180; b.vx = (b.vx < 0 ? -1 : 1) * Math.sqrt(Math.max(sp * sp - 180 * 180, 1)); }
+      });
+    }
     W.update = function (dt) {
       if (!dt || dt <= 0) return;
       W.time += dt;
-      updateEffects(dt); updateDrops(dt); updateEnemies(dt); updateBoss(dt); updateTwist(dt);
+      updateEffects(dt); updateDrops(dt); updateEnemies(dt); updateBoss(dt); updateTwist(dt); updateStuckPulse(dt);
     };
     W.isFrozenRefills = function () { return (W.effects.curtail > 0) || (W.effects.bossRefillPaused > 0); };
     W.getActiveEffects = function () {
