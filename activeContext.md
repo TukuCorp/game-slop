@@ -223,3 +223,13 @@ Index sheet first, then `30` `0-powerups-preview.png`, `31` `powerup-field-guide
 - **Verification:**
   - `python -X utf8 docs/pilot/test_workflow.py <shots_dir>` → **`ALL PASS []`** across `phone` (393px), `small` (360px dark), `pane` (720px), and `desktop` (1440px): 10 suggestion cards, 3 family cards, 14 icons + family filters (`clean` 7 / `trouble` 3 / `gamble` 4 / `all` 14), 6 postcards, all images loaded, 0 overflow, 0 console errors.
   - `python -X utf8 C:/Users/tukum/.gemini/config/skills/verify/scripts/shot.py docs/pilot/first-game-workflow.html --artifact` → `phone (393px): OK`, `phone-landscape (852px): OK`, `desktop (1440px): OK`. Inspected phone, small dark, and desktop PNGs.
+
+## 2026-12-17 Gridbreaker top-10 research upgrades + art pack wiring (via /necro Ember Free)
+
+Quota budget: baseline `agy` Gemini weekly = **44% remaining** (`quota-axi --provider agy --full`); target burn 7–10% weekly (stop before 34% remaining). All bulk coding & test writing delegated to 3 disjoint `/necro --code` lanes on `opencode/muse-ember-1.1-free` (`--allow-opencode`); coordinator owns shared contract, diff review, merge, build, E2E/visual verification, and integration fixes.
+
+### Plan
+- [x] Lock shared contract in `games/energy-pilot/src/config.js`, `build.py` (all 23 ready `/banana` WebP assets embedded → 1.98 MB), and stub `src/overlays.js` on branch `necro/gbup`
+- [ ] Launch 3 disjoint `/necro --code` Ember Free lanes: `gbup-ui` (`overlays.js`, `render.js`, `audio.js`), `gbup-core` (`entities.js`, `game.js`), `gbup-tests` (`test_game.py`)
+- [ ] Review diffs, merge lane branches into `necro/gbup`, run `build.py`, fix any integration issues
+- [ ] Run Playwright E2E (`games/energy-pilot/test_game.py`) + `shot.py` on `games/energy-pilot/index.html`, inspect screenshots, and check final `quota-axi` burn
