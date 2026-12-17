@@ -210,3 +210,16 @@ Owner: "not seeing banana assets on my google photos".
 
 ### Review numbers (album "game-slop era review"; new items at the end, 17 Dec)
 Index sheet first, then `30` `0-powerups-preview.png`, `31` `powerup-field-guide.png`, `32` `family-clean.png`, `33` `family-trouble.png`, `34` `family-gamble.png`, `35` `0-postcards-contact-sheet.png`, `36` `postcard-ny.png`, `37` `postcard-niagara.png`, `38` `postcard-denmark.png`, `39` `postcard-europe.png`, `40` `postcard-vietnam.png`, `41` `postcard-asia.png`. Waiting on owner verdict for which numbers to keep/fix.
+
+## 2026-12-17 Review of research outputs + workflow HTML Suggestions & Asset Previews
+
+### Plan
+- [x] Review latest commit (`6cd68de`) and OpenCode `/necro` brick-breaker research outputs (`bbhunt-s01`–`s05`, `research/2026-12-16_modern-brick-breakers.md`, `docs/pilot/art/{powerups,postcards}/`)
+- [x] Update `docs/pilot/first-game-workflow.html` with a Suggestions & Asset Previews section (10 ranked shortlist cards, Keep/Avoid guardrails, 3 family hero cards, 14 filterable RGBA power-up icons, 6 era postcards as WebP data URIs, 8 new research source footnotes, and updated 1.71 MB / 83/83 E2E status)
+- [x] Extend `docs/pilot/test_workflow.py` and verify with Playwright + `shot.py --artifact` across phone, small dark, pane, and desktop viewports
+
+### Review / Results
+- **Deliverable:** `docs/pilot/first-game-workflow.html` (**711.0 KB**, 412 lines, self-contained single HTML with all 23 new WebP previews embedded).
+- **Verification:**
+  - `python -X utf8 docs/pilot/test_workflow.py <shots_dir>` → **`ALL PASS []`** across `phone` (393px), `small` (360px dark), `pane` (720px), and `desktop` (1440px): 10 suggestion cards, 3 family cards, 14 icons + family filters (`clean` 7 / `trouble` 3 / `gamble` 4 / `all` 14), 6 postcards, all images loaded, 0 overflow, 0 console errors.
+  - `python -X utf8 C:/Users/tukum/.gemini/config/skills/verify/scripts/shot.py docs/pilot/first-game-workflow.html --artifact` → `phone (393px): OK`, `phone-landscape (852px): OK`, `desktop (1440px): OK`. Inspected phone, small dark, and desktop PNGs.
