@@ -6,12 +6,12 @@
 <title>Gridbreaker</title>
 <style>
 html,body{margin:0;padding:0;width:100%;height:100%;background:#06080b;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
-#game{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-canvas{display:block;touch-action:none}
+#game{width:100%;height:100%;position:relative;overflow:hidden}
+canvas{display:block;touch-action:none;outline:none}
 </style>
 </head>
 <body>
-<div id="game"></div>
+<div id="game" tabindex="0"></div>
 <script>/**
  * @author       Richard Davey <rich@phaser.io>
  * @copyright    2013-2026 Phaser Studio Inc.
@@ -2307,6 +2307,7 @@ canvas{display:block;touch-action:none}
   TitleScene.prototype.constructor = TitleScene;
   TitleScene.prototype.create = function () {
     installTestHook();
+    this.guideOpen = false;
     var self = this, calm = (GB._calmMode != null ? !!GB._calmMode : calmDefault());
     GB._calmMode = calm;
     var unlimited = !!GB._unlimitedLives;
@@ -2318,7 +2319,9 @@ canvas{display:block;touch-action:none}
     textImage(this, 'subtitle', 'CLEAN POWER VS FOSSIL WALL', '#3FA34D', 2, 540, 540, 'D57');
     textImage(this, 'best', 'BEST ' + bestGet(), '#E6D23C', 2, 540, 650, 'D57');
     try { if (GB.Overlays && GB.Overlays.drawBadges) GB.Overlays.drawBadges(this, clearedErasGet(), 540, 710); } catch (e) {}
-    textImage(this, 'hint', 'DRAG OR MOVE TO PLAY', '#BCBCBC', 2, 540, 1780, 'D57');
+    var hintY = blackoutUnlockedGet() ? 1710 : 1610;
+    this.add.rectangle(540, hintY, 660, 50, 0x06080b, 0.9).setDepth(54);
+    textImage(this, 'hint', 'DRAG, MOUSE OR A/D ARROWS', '#E8E8E8', 2, 540, hintY, 'D57');
     makeButton(this, 'start', 'START', 540, 810, 560, 96, function () {
       audioUnlock(); audioPlay('start', 'ny');
       self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() });
@@ -2334,7 +2337,12 @@ canvas{display:block;touch-action:none}
     }, 0x1c2733);
     makeButton(this, 'guide', 'FIELD GUIDE', 540, 1282, 660, 96, function () {
       audioUnlock(); audioPlay('toggle', 'ny');
-      try { if (GB.Overlays && GB.Overlays.openGuide) GB.Overlays.openGuide(self, function () {}); } catch (e) {}
+      try {
+        if (GB.Overlays && GB.Overlays.openGuide) {
+          self.guideOpen = true;
+          GB.Overlays.openGuide(self, function () { self.guideOpen = false; });
+        }
+      } catch (e) {}
     }, 0x1c2733);
     var hcBtn = makeButton(this, 'highcontrast', GB._highContrast ? 'HIGH CONTRAST ON' : 'HIGH CONTRAST OFF', 540, 1400, 660, 96, function () {
       applyHighContrast(!GB._highContrast); hcBtn.setLabel(GB._highContrast ? 'HIGH CONTRAST ON' : 'HIGH CONTRAST OFF'); audioPlay('toggle', 'ny');
@@ -2348,8 +2356,23 @@ canvas{display:block;touch-action:none}
         self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: false, blackoutMode: true, muted: audioMuted() });
       }, 0x7f1d1d);
     }
+    var titleStarted = false;
+    function detachTitleKeys() {
+      try { self.input.keyboard.off('keydown-ENTER', onTitleKey); } catch (e) {}
+      try { self.input.keyboard.off('keydown-SPACE', onTitleKey); } catch (e) {}
+      try { self.events.off(Phaser.Scenes.Events.SHUTDOWN, detachTitleKeys); } catch (e) {}
+    }
+    function onTitleKey() {
+      if (titleStarted || self.guideOpen) return;
+      titleStarted = true;
+      detachTitleKeys();
+      audioUnlock();
+      self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() });
+    }
     try {
-      this.input.keyboard.once('keydown-ENTER', function () { audioUnlock(); self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() }); });
+      this.input.keyboard.on('keydown-ENTER', onTitleKey);
+      this.input.keyboard.on('keydown-SPACE', onTitleKey);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, detachTitleKeys);
     } catch (e) {}
   };
 
@@ -2381,7 +2404,24 @@ canvas{display:block;touch-action:none}
       share: data.share || 0, lives: data.lives || 0, unlimitedLives: !!data.unlimitedLives, balls: 0, drops: 0, dropIds: [], enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [],
       surge: 0, reserveId: (lastState && lastState.reserveId) || null, highContrast: !!GB._highContrast, trailsOff: !!GB._trailsOff, blackoutMode: !!data.blackoutMode,
       blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), lastToast: (lastState && lastState.lastToast) || null, guideOpen: false, postcardEra: null });
-    try { this.input.keyboard.once('keydown-ENTER', function () { self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, muted: audioMuted() }); }); } catch (e) {}
+    var endStarted = false;
+    function detachEndKeys() {
+      try { self.input.keyboard.off('keydown-ENTER', onEndKey); } catch (e) {}
+      try { self.input.keyboard.off('keydown-SPACE', onEndKey); } catch (e) {}
+      try { self.events.off(Phaser.Scenes.Events.SHUTDOWN, detachEndKeys); } catch (e) {}
+    }
+    function onEndKey() {
+      if (endStarted) return;
+      endStarted = true;
+      detachEndKeys();
+      audioUnlock();
+      self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, muted: audioMuted() });
+    }
+    try {
+      this.input.keyboard.on('keydown-ENTER', onEndKey);
+      this.input.keyboard.on('keydown-SPACE', onEndKey);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, detachEndKeys);
+    } catch (e) {}
   };
 
   function PlayScene() { Phaser.Scene.call(this, 'PlayScene'); }
@@ -2447,13 +2487,48 @@ canvas{display:block;touch-action:none}
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this._onPointerDown);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this._onPointerMove);
     this.input.on(Phaser.Input.Events.POINTER_UP, this._onPointerUp);
-    this.keyLeft = null; this.keyRight = null; this.keyP = null; this.keySpace = null; this.keyR = null;
-    try { if (this.input.keyboard) { this.keyLeft = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT); this.keyRight = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT); this.keyP = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.P); this.keySpace = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE); this.keyR = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R); } } catch (e) {}
+    // Window-wide desktop mouse steering: works even when the cursor leaves the canvas.
+    this._onWinPointerMove = function (e) {
+      if (e.pointerType === 'touch') return;
+      if (self.ended || self.paused || self.guideOpen) return;
+      var canvas = gameRef && gameRef.canvas;
+      if (!canvas) return;
+      var rect = canvas.getBoundingClientRect();
+      if (!rect || rect.width <= 0) return;
+      var gx = ((e.clientX - rect.left) / rect.width) * GEO.W;
+      var flip = self.world && self.world.effects.flip > 0;
+      if (flip) gx = GEO.W - gx;
+      var slick = self.world && self.world.enemies.some(function (en) { return en.type === 'slick'; });
+      var factor = slick ? CFG.slickFriction : 1;
+      gx = 540 + (gx - 540) * factor;
+      self.batX = self.clampBatX(gx);
+      if (self.bat) self.bat.x = self.batX;
+    };
+    // Clicking anywhere (canvas or sidebars) pulls browser focus so keyboard works in iframes/Pages.
+    this._onWinPointerDown = function () { try { window.focus(); } catch (e) {} var gd = document.getElementById('game'); if (gd && gd.focus) { try { gd.focus(); } catch (e2) {} } };
+    window.addEventListener('pointermove', this._onWinPointerMove);
+    window.addEventListener('pointerdown', this._onWinPointerDown);
+    this.keyLeft = null; this.keyRight = null; this.keyA = null; this.keyD = null; this.keyP = null; this.keySpace = null; this.keyR = null;
+    try {
+      if (this.input.keyboard) {
+        var KC = Phaser.Input.Keyboard.KeyCodes;
+        this.keyLeft = this.input.keyboard.addKey(KC.LEFT);
+        this.keyRight = this.input.keyboard.addKey(KC.RIGHT);
+        this.keyA = this.input.keyboard.addKey(KC.A);
+        this.keyD = this.input.keyboard.addKey(KC.D);
+        this.keyP = this.input.keyboard.addKey(KC.P);
+        this.keySpace = this.input.keyboard.addKey(KC.SPACE);
+        this.keyR = this.input.keyboard.addKey(KC.R);
+        try { this.input.keyboard.addCapture([KC.LEFT, KC.RIGHT, KC.SPACE, KC.UP, KC.DOWN]); } catch (e) {}
+      }
+    } catch (e) {}
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () {
       self.getState();
       try { self.input.off(Phaser.Input.Events.POINTER_DOWN, self._onPointerDown); } catch (e) {}
       try { self.input.off(Phaser.Input.Events.POINTER_MOVE, self._onPointerMove); } catch (e) {}
       try { self.input.off(Phaser.Input.Events.POINTER_UP, self._onPointerUp); } catch (e) {}
+      try { window.removeEventListener('pointermove', self._onWinPointerMove); } catch (e) {}
+      try { window.removeEventListener('pointerdown', self._onWinPointerDown); } catch (e) {}
       self.postcardEra = null; self.guideOpen = false; self.paused = false;
       try { if (GB.Overlays && GB.Overlays.dismissPostcard) GB.Overlays.dismissPostcard(); } catch (e) {}
       if (GB._playScene === self) GB._playScene = null;
@@ -2773,7 +2848,9 @@ canvas{display:block;touch-action:none}
     var dir = 0;
     try {
       if (this.keyLeft && this.keyLeft.isDown) dir -= 1;
+      if (this.keyA && this.keyA.isDown) dir -= 1;
       if (this.keyRight && this.keyRight.isDown) dir += 1;
+      if (this.keyD && this.keyD.isDown) dir += 1;
     } catch (e) {}
     if (dir !== 0) {
       if (this.world && this.world.effects.flip > 0) dir = -dir;
