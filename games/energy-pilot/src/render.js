@@ -225,12 +225,34 @@
     for (var i = 0; i < pts.length; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]); }
     ctx.closePath();
   }
+  function setHighContrast(flag) {
+    GB._highContrast = !!flag;
+    return GB._highContrast;
+  }
   function drawDrop(ctx, era, id) {
     var drop = GB.DROPS[id], fam = drop.family;
     var fill = (FAM_COLORS[era] || FAM_COLORS.ny)[fam] || '#888888';
     var rim = RIM_COLORS[era] || '#FFFFFF';
-    traceShape(ctx, fam, 0, 0, 104, 52); ctx.fillStyle = rim; ctx.fill();
-    traceShape(ctx, fam, 4, 4, 96, 44); ctx.fillStyle = fill; ctx.fill();
+    // #3: catch-family emerald glow ring around the pill silhouette so
+    // catch drops pop from dodge/gamble at a glance (unless trails off).
+    if (fam === 'catch' && !GB._trailsOff) {
+      var aura = GB._highContrast ? '#2BFFB0' : '#22E69A';
+      traceShape(ctx, fam, 0, 0, 104, 52); ctx.fillStyle = aura; ctx.fill();
+      traceShape(ctx, fam, 2, 2, 100, 48); ctx.fillStyle = light(aura, 0.45); ctx.fill();
+      traceShape(ctx, fam, 3, 3, 98, 46); ctx.fillStyle = rim; ctx.fill();
+      traceShape(ctx, fam, 6, 6, 92, 40); ctx.fillStyle = fill; ctx.fill();
+      if (GB._highContrast) {
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
+        traceShape(ctx, fam, 6, 6, 92, 40); ctx.stroke();
+      }
+    } else {
+      traceShape(ctx, fam, 0, 0, 104, 52); ctx.fillStyle = rim; ctx.fill();
+      traceShape(ctx, fam, 4, 4, 96, 44); ctx.fillStyle = fill; ctx.fill();
+      if (GB._highContrast && fam === 'catch') {
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
+        traceShape(ctx, fam, 4, 4, 96, 44); ctx.stroke();
+      }
+    }
     var rows = String(drop.glyph).split('|'), cs = 4;
     var gx = (104 - 9 * cs) / 2, gy = (52 - rows.length * cs) / 2;
     for (var pass = 0; pass < 2; pass++) {
@@ -432,6 +454,34 @@
         }
       } catch (e) {}
     });
+    // Banana art pack embedded in GB.ART: fam-*, icon-* and postcard-* keys
+    // load as Phaser textures under their exact key names.
+    try {
+      var art = GB.ART || {};
+      Object.keys(art).forEach(function (key) {
+        if (key.indexOf('fam-') !== 0 && key.indexOf('icon-') !== 0 && key.indexOf('postcard-') !== 0) return;
+        try {
+          if (scene.textures.exists && scene.textures.exists(key)) return;
+          if (!scene.textures.addImage || typeof Image === 'undefined' || !art[key]) return;
+          var img = new Image();
+          var added = false;
+          var addImg = function () {
+            if (added) return;
+            try {
+              if (scene.textures.exists && scene.textures.exists(key)) { added = true; return; }
+              scene.textures.addImage(key, img);
+              added = true;
+            } catch (e) {}
+          };
+          img.onload = addImg;
+          img.onerror = function () {};
+          img.src = art[key];
+          // Real images report complete=false while loading (onload adds them);
+          // already-complete / stub images are added right away.
+          try { if (img.complete !== false) addImg(); } catch (e) { addImg(); }
+        } catch (e) {}
+      });
+    } catch (e) {}
     makeTex(scene, 'enemy_smog', 224, 96, drawSmog);
     makeTex(scene, 'enemy_train', 144, 120, drawTrain);
     makeTex(scene, 'enemy_slick', 224, 36, drawSlick);
@@ -537,10 +587,45 @@
           rect(ctx, bx, 56, batW, 4, light(fg, 0.35));
         }
       }
-      if (state.muted) drawBitmapText(ctx, 'MUTED', 36, 138, '#F87171', 'D57', 3, null);
+      // #5 Surge pips + #6 Reserve slot (optional state fields, compact strip
+      // in the free left/bottom area below SCORE so nothing overlaps).
+      var hc = state.highContrast != null ? !!state.highContrast : !!GB._highContrast;
+      var surgeMax = Math.max(1, Math.floor(state.surgeMax != null ? state.surgeMax : 3));
+      var surge = Math.max(0, Math.min(surgeMax, Math.floor(state.surge || 0)));
+      var surgeFull = surge >= surgeMax;
+      drawBitmapText(ctx, 'SURGE', 36, 98, surgeFull ? '#FFD23F' : fg, 'D57', 2, null);
+      var pipW = 30, pipH = 15, pipGap = 8;
+      for (var p = 0; p < surgeMax; p++) {
+        var px = 36 + p * (pipW + pipGap), litPip = p < surge;
+        rect(ctx, px, 118, pipW, pipH, litPip ? (surgeFull ? '#FFD23F' : '#F59E0B') : mixH(bg, '#FFFFFF', 0.16));
+        if (litPip) rect(ctx, px, 118, pipW, 4, '#FFF3B0');
+        if (hc || surgeFull) {  // bright rim so pips read in high contrast / at full
+          rect(ctx, px, 118, pipW, 2, '#FFFFFF'); rect(ctx, px, 131, pipW, 2, '#FFFFFF');
+          rect(ctx, px, 118, 2, pipH, '#FFFFFF'); rect(ctx, px + pipW - 2, 118, 2, pipH, '#FFFFFF');
+        }
+      }
+      if (hc && !surgeFull) drawBitmapText(ctx, 'HC', 36 + surgeMax * (pipW + pipGap) + 6, 98, '#FFFFFF', 'D57', 2, null);
+      var reserveTxt = state.reserveId ? 'RES: ' + String(state.reserveId).toUpperCase() : null;
+      var reserveW = 0;
+      if (reserveTxt) {
+        reserveW = textWidth(reserveTxt, 'D57', 3);
+        // badge outline box around the reserve label
+        rect(ctx, 30, 142, reserveW + 16, 32, '#FFD23F');
+        rect(ctx, 34, 146, reserveW + 8, 24, bg);
+        drawBitmapText(ctx, reserveTxt, 38, 147, '#FFD23F', 'D57', 3, null);
+      }
+      if (state.blackoutMode) {
+        var blkTxt = 'BLK';
+        drawBitmapText(ctx, blkTxt, (W - textWidth(blkTxt, 'D57', 3)) / 2, 148, '#FFD23F', 'D57', 3, null);
+      }
+      if (state.muted) {
+        var mutedX = reserveTxt ? 38 + reserveW + 24 : 36;
+        if (mutedX > 520) mutedX = 36;  // very long reserve id: fall back, never run off-strip
+        drawBitmapText(ctx, 'MUTED', mutedX, 150, '#F87171', 'D57', 3, null);
+      }
       if (state.calm) {
         var calmTxt = 'CALM';
-        drawBitmapText(ctx, calmTxt, 1044 - textWidth(calmTxt, 'D57', 3), 138, onCol, 'D57', 3, null);
+        drawBitmapText(ctx, calmTxt, 1044 - textWidth(calmTxt, 'D57', 3), 150, onCol, 'D57', 3, null);
       }
       try { if (tex && tex.refresh) tex.refresh(); } catch (e) {}
     }
@@ -625,11 +710,61 @@
     } catch (e) {}
     drawFrame(1); finish();
   }
+  // ---------- first-bounce aim preview ----------
+  function drawAimPreview(gfx, x, y, vx, vy, highContrast) {
+    if (!gfx) return;
+    var GEO = GB.GEO || {};
+    var FX0 = GEO.FX0 != null ? GEO.FX0 : 36, FX1 = GEO.FX1 != null ? GEO.FX1 : 1044;
+    var FY0 = GEO.FY0 != null ? GEO.FY0 : 192, FY1 = GEO.FY1 != null ? GEO.FY1 : 1648;
+    var WALL_Y = GEO.WALL_Y != null ? GEO.WALL_Y : 288;
+    var hc = highContrast != null ? !!highContrast : !!GB._highContrast;
+    var len = Math.sqrt((vx || 0) * (vx || 0) + (vy || 0) * (vy || 0));
+    if (!len) return;
+    var dx = vx / len, dy = vy / len;
+    var px = +x || 0, py = +y || 0;
+    var r = hc ? 8 : 5;
+    var step = hc ? 30 : 38;
+    var bounces = 0, travelled = 0, maxDist = 1800;
+    try {
+      while (travelled < maxDist) {
+        // dot at current point
+        try {
+          if (gfx.fillStyle) gfx.fillStyle((Math.floor(travelled / step) % 2 === 0) ? 0xffffff : 0xffd23f, hc ? 1 : 0.9);
+          if (typeof gfx.fillCircle === 'function') gfx.fillCircle(px, py, r);
+          else if (typeof gfx.fillRect === 'function') gfx.fillRect(px - r, py - r, r * 2, r * 2);
+          else if (typeof gfx.fillPoint === 'function') gfx.fillPoint(px, py, r);
+          else if (typeof gfx.beginPath === 'function') {
+            gfx.beginPath(); gfx.arc(px, py, r, 0, Math.PI * 2); if (gfx.fill) gfx.fill();
+          }
+        } catch (e) {}
+        // advance one step, reflecting at most once off a side wall / WALL_Y
+        var nx = px + dx * step, ny = py + dy * step;
+        travelled += step;
+        if (nx < FX0 || nx > FX1) {
+          nx = Math.max(FX0, Math.min(FX1, nx));
+          dx = -dx; bounces++;
+          if (bounces > 1) break;
+        }
+        if (dy < 0 && py > WALL_Y && ny <= WALL_Y) {
+          ny = WALL_Y; dy = -dy; bounces++;
+          if (bounces > 1) break;
+        } else if (ny < FY0) {
+          ny = FY0; dy = -dy; bounces++;
+          if (bounces > 1) break;
+        }
+        if (ny >= FY1) { px = nx; py = FY1; break; }
+        px = nx; py = ny;
+        if (px < FX0 || px > FX1 || py < FY0 || py > FY1) break;
+      }
+    } catch (e) {}
+  }
   GB.Render = {
     initTextures: initTextures,
     drawBitmapText: drawBitmapText,
     makeTextTexture: makeTextTexture,
     createHUD: createHUD,
-    playTearEffect: playTearEffect
+    playTearEffect: playTearEffect,
+    drawAimPreview: drawAimPreview,
+    setHighContrast: setHighContrast
   };
 })();

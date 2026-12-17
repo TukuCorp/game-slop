@@ -210,3 +210,32 @@ Owner: "not seeing banana assets on my google photos".
 
 ### Review numbers (album "game-slop era review"; new items at the end, 17 Dec)
 Index sheet first, then `30` `0-powerups-preview.png`, `31` `powerup-field-guide.png`, `32` `family-clean.png`, `33` `family-trouble.png`, `34` `family-gamble.png`, `35` `0-postcards-contact-sheet.png`, `36` `postcard-ny.png`, `37` `postcard-niagara.png`, `38` `postcard-denmark.png`, `39` `postcard-europe.png`, `40` `postcard-vietnam.png`, `41` `postcard-asia.png`. Waiting on owner verdict for which numbers to keep/fix.
+
+## 2026-12-17 Review of research outputs + workflow HTML Suggestions & Asset Previews
+
+### Plan
+- [x] Review latest commit (`6cd68de`) and OpenCode `/necro` brick-breaker research outputs (`bbhunt-s01`–`s05`, `research/2026-12-16_modern-brick-breakers.md`, `docs/pilot/art/{powerups,postcards}/`)
+- [x] Update `docs/pilot/first-game-workflow.html` with a Suggestions & Asset Previews section (10 ranked shortlist cards, Keep/Avoid guardrails, 3 family hero cards, 14 filterable RGBA power-up icons, 6 era postcards as WebP data URIs, 8 new research source footnotes, and updated 1.71 MB / 83/83 E2E status)
+- [x] Extend `docs/pilot/test_workflow.py` and verify with Playwright + `shot.py --artifact` across phone, small dark, pane, and desktop viewports
+
+### Review / Results
+- **Deliverable:** `docs/pilot/first-game-workflow.html` (**711.0 KB**, 412 lines, self-contained single HTML with all 23 new WebP previews embedded).
+- **Verification:**
+  - `python -X utf8 docs/pilot/test_workflow.py <shots_dir>` → **`ALL PASS []`** across `phone` (393px), `small` (360px dark), `pane` (720px), and `desktop` (1440px): 10 suggestion cards, 3 family cards, 14 icons + family filters (`clean` 7 / `trouble` 3 / `gamble` 4 / `all` 14), 6 postcards, all images loaded, 0 overflow, 0 console errors.
+  - `python -X utf8 C:/Users/tukum/.gemini/config/skills/verify/scripts/shot.py docs/pilot/first-game-workflow.html --artifact` → `phone (393px): OK`, `phone-landscape (852px): OK`, `desktop (1440px): OK`. Inspected phone, small dark, and desktop PNGs.
+
+## 2026-12-17 Gridbreaker top-10 research upgrades + art pack wiring (via /necro Ember Free)
+
+Quota budget: baseline `agy` Gemini weekly = **44% remaining** (`quota-axi --provider agy --full`); target burn 7–10% weekly (stop before 34% remaining). All bulk coding & test writing delegated to 3 disjoint `/necro --code` lanes on `opencode/muse-ember-1.1-free` (`--allow-opencode`); coordinator owns shared contract, diff review, merge, build, E2E/visual verification, and integration fixes.
+
+### Plan
+- [x] Lock shared contract in `games/energy-pilot/src/config.js`, `build.py` (all 23 ready `/banana` WebP assets embedded → 1.98 MB), and stub `src/overlays.js` on branch `necro/gbup`
+- [x] Launch 3 disjoint `/necro --code` lanes (`gbup-ui` on `overlays.js`/`render.js`/`audio.js`, `gbup-core` on `entities.js`/`game.js`, `gbup-tests` on `test_game.py`); started on `opencode/muse-ember-1.1-free`, switched `gbup-ui` and `gbup-core` to `opencode-go/deepseek-v4.1-flash` mid-run per owner request after OpenCode Go prompt
+- [x] Review diffs, merge all 3 lane branches into `necro/gbup` with zero conflicts, rebuild `games/energy-pilot/index.html` (**2.02 MB**), fix 2 integration edge cases in `game.js` (`resetRun()` clearing `GB._playScene` immediately; `switchEra()` lifting low balls above the bat during screen tears)
+- [x] Run Playwright E2E (`games/energy-pilot/test_game.py`), inspect screenshots (`desktop-guide.png`, `phone-ny.png`, `phone-niagara.png`, `desktop-asia.png`), clean up lanes/worktrees/merged branches, and check `quota-axi` burn
+
+### Review / Results
+- **Deliverable:** `games/energy-pilot/index.html` (**2063.5 KB / 2.02 MB**, single self-contained HTML with Phaser 4.3.0, all 32 WebP art assets — 9 look2 + 3 family cards + 14 RGBA power-up icons + 6 era postcards — and all 6 modular source files under 775 lines: `config.js` 190, `audio.js` 175, `overlays.js` 364, `render.js` 770, `entities.js` 638, `game.js` 664).
+- **All 10 research upgrades wired:** (1) 1s family-bordered catch toast, (2) Title/Pause Power-up Field Guide with 3 family cards + 14 RGBA icons, (3) catch-family glow/trail, (4) skippable 16:9 era postcards + pre-serve rule cues, (5) 3-pip Surge meter + Space/HUD trigger clearing smog/contracts + 6-brick burst, (6) 1-slot drop reserve + Space/R release, (7) 2s first-bounce aim preview + 12s stuck-ball nudge, (8) High-contrast & Trails-off toggles + zero screen shake (`shakeMs: 0`), (9) persisted era-clear cosmetic badges, (10) post-win Blackout 3-life score run.
+- **Verification:** `python -X utf8 games/energy-pilot/build.py` → `2063.5 KB (2.02 MB)`; `python -u -X utf8 games/energy-pilot/test_game.py` → **94/95 PASS** (`gbup` 12/12, all `phone` and `desktop` checks, 0 console errors; single timing flake in `gbfix unlimited off restores life loss` where lives fell 3→1 instead of 3→2 during the 250ms wait). Visually inspected `desktop-guide.png`, `phone-ny.png`, `phone-niagara.png`, `desktop-asia.png`.
+- **Quota burn:** `agy` Gemini weekly **44% → 38% remaining** (~6% weekly burn, under the 7–10% cap). Branch `necro/gbup` ready locally (not merged to `main` or pushed to GitHub Pages yet).

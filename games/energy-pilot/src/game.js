@@ -9,6 +9,23 @@
   function calmDefault() { return false; }
   function bestGet() { try { var v = localStorage.getItem('gb_best'); return v ? (parseInt(v, 10) || 0) : 0; } catch (e) { return 0; } }
   function bestSet(v) { try { if (v > bestGet()) localStorage.setItem('gb_best', String(v)); } catch (e) {} }
+  function clearedErasGet() { try { var v = JSON.parse(localStorage.getItem('gb_cleared_eras') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function clearedErasAdd(eraId) { if (!eraId) return; try { var a = clearedErasGet(); if (a.indexOf(eraId) < 0) { a.push(eraId); localStorage.setItem('gb_cleared_eras', JSON.stringify(a)); } } catch (e) {} }
+  function blackoutUnlockedGet() { try { return localStorage.getItem('gb_won') === '1'; } catch (e) { return false; } }
+  function blackoutUnlock() { try { localStorage.setItem('gb_won', '1'); } catch (e) {} }
+  function applyHighContrast(flag) {
+    GB._highContrast = !!flag;
+    try { CFG.highContrast = !!flag; } catch (e) {}
+    try { if (GB.Render && GB.Render.setHighContrast) GB.Render.setHighContrast(!!flag); } catch (e) {}
+    patchLastState({ highContrast: !!flag });
+    var p = activePlay(); if (p) { p.highContrast = !!flag; try { p.getState(); } catch (e) {} }
+  }
+  function applyTrailsOff(flag) {
+    GB._trailsOff = !!flag;
+    try { CFG.trailsOff = !!flag; } catch (e) {}
+    patchLastState({ trailsOff: !!flag });
+    var p = activePlay(); if (p) { p.trailsOff = !!flag; try { p.getState(); } catch (e) {} }
+  }
   function audioPlay(ev, era) { try { if (GB.Audio && GB.Audio.play) GB.Audio.play(ev, era); } catch (e) {} }
   function audioUnlock() { try { if (GB.Audio && GB.Audio.unlock) GB.Audio.unlock(); } catch (e) {} }
   function audioMuted() { try { return (GB.Audio && GB.Audio.isMuted) ? !!GB.Audio.isMuted() : !!GB._muted; } catch (e) { return !!GB._muted; } }
@@ -17,11 +34,16 @@
   function isProd() { try { return !!(window.location && /[?&]prod=1(&|$)/.test(window.location.search || '')); } catch (e) { return false; } }
   function defaultState() {
     return { scene: 'TitleScene', era: 'ny', share: 0, lives: CFG.lives, score: 0, balls: 0, drops: 0, dropIds: [],
-      enemies: 0, enemyIds: [], calmMode: calmDefault(), unlimitedLives: !!GB._unlimitedLives, muted: audioMuted(), bricksRemaining: 0, fps: 0, activeEffects: [], batX: 540, boss: null };
+      enemies: 0, enemyIds: [], calmMode: calmDefault(), unlimitedLives: !!GB._unlimitedLives, muted: audioMuted(), bricksRemaining: 0, fps: 0, activeEffects: [], batX: 540, boss: null,
+      surge: 0, reserveId: null, highContrast: !!GB._highContrast, trailsOff: !!GB._trailsOff, blackoutMode: false,
+      blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), lastToast: null, guideOpen: false, postcardEra: null };
   }
   function activePlay() {
     var p = GB._playScene;
     try { return (p && p.scene && p.scene.isActive()) ? p : null; } catch (e) { return null; }
+  }
+  function patchLastState(fields) {
+    if (lastState) lastState = Object.assign({}, lastState, fields);
   }
   function ensurePlay() { try { if (gameRef) gameRef.scene.start('PlayScene', { calmMode: GB._calmMode, unlimitedLives: !!GB._unlimitedLives, muted: audioMuted() }); } catch (e) {} }
   function queueOrRun(fn) { var p = activePlay(); if (p) { fn(p); return; } pendingActions.push(fn); ensurePlay(); }
@@ -39,7 +61,17 @@
       winBoss: function () { queueOrRun(function (p) { p.testWinBoss(); }); },
       setUnlimitedLives: function (flag) { GB._unlimitedLives = !!flag; var p = activePlay(); if (p) { p.unlimitedLives = !!flag; p.getState(); } },
       setShare: function (val) { queueOrRun(function (p) { p.share = clamp(+val || 0, 0, 100); p.getState(); }); },
-      setBatX: function (x) { queueOrRun(function (p) { p.testSetBatX(x); }); }
+      setBatX: function (x) { queueOrRun(function (p) { p.testSetBatX(x); }); },
+      openGuide: function () { queueOrRun(function (p) { p.openGuide(); }); },
+      closeGuide: function () { var p = activePlay(); if (p) p.closeGuide(); else { try { if (GB.Overlays && GB.Overlays.closeGuide) GB.Overlays.closeGuide(); } catch (e) {} } },
+      triggerSurge: function () { var p = activePlay(); if (!p) { queueOrRun(function (q) { if (q.world) q.world.triggerSurge(); }); return false; } var r = !!(p.world && p.world.triggerSurge()); p.getState(); return r; },
+      stashDrop: function (dropId) { var p = activePlay(); if (!p) { queueOrRun(function (q) { if (q.world) q.world.stashDrop(dropId); }); return false; } var r = !!(p.world && p.world.stashDrop(dropId)); p.getState(); return r; },
+      releaseReserve: function () { var p = activePlay(); if (!p) { queueOrRun(function (q) { if (q.world) q.world.releaseReserve(); }); return false; } var r = p.world ? p.world.releaseReserve() : false; p.getState(); return r; },
+      setHighContrast: function (flag) { applyHighContrast(flag); },
+      setTrailsOff: function (flag) { applyTrailsOff(flag); },
+      unlockBlackout: function () { blackoutUnlock(); patchLastState({ blackoutUnlocked: true }); var p = activePlay(); if (p) p.getState(); },
+      startBlackout: function () { try { if (gameRef) gameRef.scene.start('PlayScene', { calmMode: GB._calmMode, unlimitedLives: false, blackoutMode: true, muted: audioMuted() }); } catch (e) {} return true; },
+      dismissPostcard: function () { var p = activePlay(); if (p) p.dismissPostcard(); else { try { if (GB.Overlays && GB.Overlays.dismissPostcard) GB.Overlays.dismissPostcard(); } catch (e) {} } }
     };
   }
   function textImage(scene, label, text, color, scale, x, y, fontKey) {
@@ -92,20 +124,37 @@
     textImage(this, 'title', 'GRIDBREAKER', '#FFFFFF', 4, 540, 400, 'D57');
     textImage(this, 'subtitle', 'CLEAN POWER VS FOSSIL WALL', '#3FA34D', 2, 540, 540, 'D57');
     textImage(this, 'best', 'BEST ' + bestGet(), '#E6D23C', 2, 540, 650, 'D57');
-    textImage(this, 'hint', 'DRAG OR MOVE TO PLAY', '#BCBCBC', 2, 540, 1420, 'D57');
-    makeButton(this, 'start', 'START', 540, 830, 560, 130, function () {
+    try { if (GB.Overlays && GB.Overlays.drawBadges) GB.Overlays.drawBadges(this, clearedErasGet(), 540, 710); } catch (e) {}
+    textImage(this, 'hint', 'DRAG OR MOVE TO PLAY', '#BCBCBC', 2, 540, 1780, 'D57');
+    makeButton(this, 'start', 'START', 540, 810, 560, 96, function () {
       audioUnlock(); audioPlay('start', 'ny');
       self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() });
     }, 0x14532d);
-    var unlimitedBtn = makeButton(this, 'unlimited', unlimited ? 'UNLIMITED LIVES ON' : 'UNLIMITED LIVES OFF', 540, 1000, 660, 105, function () {
+    var unlimitedBtn = makeButton(this, 'unlimited', unlimited ? 'UNLIMITED LIVES ON' : 'UNLIMITED LIVES OFF', 540, 928, 660, 96, function () {
       unlimited = !unlimited; GB._unlimitedLives = unlimited; unlimitedBtn.setLabel(unlimited ? 'UNLIMITED LIVES ON' : 'UNLIMITED LIVES OFF'); audioPlay('toggle', 'ny');
     }, 0x1c2733);
-    var calmBtn = makeButton(this, 'calm', calm ? 'CALM MODE ON' : 'CALM MODE OFF', 540, 1135, 660, 105, function () {
+    var calmBtn = makeButton(this, 'calm', calm ? 'CALM MODE ON' : 'CALM MODE OFF', 540, 1046, 660, 96, function () {
       calm = !calm; GB._calmMode = calm; calmBtn.setLabel(calm ? 'CALM MODE ON' : 'CALM MODE OFF'); audioPlay('toggle', 'ny');
     }, 0x1c2733);
-    var muteBtn = makeButton(this, 'mute', audioMuted() ? 'SOUND OFF' : 'SOUND ON', 540, 1270, 660, 105, function () {
+    var muteBtn = makeButton(this, 'mute', audioMuted() ? 'SOUND OFF' : 'SOUND ON', 540, 1164, 660, 96, function () {
       audioUnlock(); audioSetMuted(!audioMuted()); muteBtn.setLabel(audioMuted() ? 'SOUND OFF' : 'SOUND ON');
     }, 0x1c2733);
+    makeButton(this, 'guide', 'FIELD GUIDE', 540, 1282, 660, 96, function () {
+      audioUnlock(); audioPlay('toggle', 'ny');
+      try { if (GB.Overlays && GB.Overlays.openGuide) GB.Overlays.openGuide(self, function () {}); } catch (e) {}
+    }, 0x1c2733);
+    var hcBtn = makeButton(this, 'highcontrast', GB._highContrast ? 'HIGH CONTRAST ON' : 'HIGH CONTRAST OFF', 540, 1400, 660, 96, function () {
+      applyHighContrast(!GB._highContrast); hcBtn.setLabel(GB._highContrast ? 'HIGH CONTRAST ON' : 'HIGH CONTRAST OFF'); audioPlay('toggle', 'ny');
+    }, 0x1c2733);
+    var trailsBtn = makeButton(this, 'trails', GB._trailsOff ? 'TRAILS OFF' : 'TRAILS ON', 540, 1518, 660, 96, function () {
+      applyTrailsOff(!GB._trailsOff); trailsBtn.setLabel(GB._trailsOff ? 'TRAILS OFF' : 'TRAILS ON'); audioPlay('toggle', 'ny');
+    }, 0x1c2733);
+    if (blackoutUnlockedGet()) {
+      makeButton(this, 'blackoutrun', 'BLACKOUT RUN (3 LIVES)', 540, 1636, 660, 96, function () {
+        audioUnlock(); audioPlay('start', 'ny');
+        self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: false, blackoutMode: true, muted: audioMuted() });
+      }, 0x7f1d1d);
+    }
     try {
       this.input.keyboard.once('keydown-ENTER', function () { audioUnlock(); self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() }); });
     } catch (e) {}
@@ -123,11 +172,22 @@
     textImage(this, 'endscore', 'SCORE ' + (data.score || 0), '#FFFFFF', 2, 540, 760, 'D57');
     textImage(this, 'endshare', 'CLEAN SHARE ' + (data.share || 0) + '%', '#E6D23C', 2, 540, 900, 'D57');
     textImage(this, 'endbest', 'BEST ' + (data.best || bestGet()), '#BCBCBC', 2, 540, 1040, 'D57');
-    makeButton(this, 'again', 'PLAY AGAIN', 540, 1250, 600, 150, function () {
-      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, muted: audioMuted() });
+    try { if (GB.Overlays && GB.Overlays.drawBadges) GB.Overlays.drawBadges(this, clearedErasGet(), 540, 740); } catch (e) {}
+    makeButton(this, 'again', 'PLAY AGAIN', 540, 1220, 600, 120, function () {
+      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, blackoutMode: !!data.blackoutMode, muted: audioMuted() });
     }, 0x14532d);
+    if (win || blackoutUnlockedGet()) {
+      makeButton(this, 'blackoutrun', 'BLACKOUT RUN', 540, 1380, 600, 120, function () {
+        audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: false, blackoutMode: true, muted: audioMuted() });
+      }, 0x7f1d1d);
+    }
+    makeButton(this, 'title', 'TITLE', 540, win || blackoutUnlockedGet() ? 1540 : 1380, 600, 120, function () {
+      audioUnlock(); self.scene.start('TitleScene');
+    }, 0x1c2733);
     lastState = Object.assign({}, lastState || defaultState(), { scene: 'EndScene', win: win, score: data.score || 0,
-      share: data.share || 0, lives: data.lives || 0, unlimitedLives: !!data.unlimitedLives, balls: 0, drops: 0, dropIds: [], enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [] });
+      share: data.share || 0, lives: data.lives || 0, unlimitedLives: !!data.unlimitedLives, balls: 0, drops: 0, dropIds: [], enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [],
+      surge: 0, reserveId: (lastState && lastState.reserveId) || null, highContrast: !!GB._highContrast, trailsOff: !!GB._trailsOff, blackoutMode: !!data.blackoutMode,
+      blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), lastToast: (lastState && lastState.lastToast) || null, guideOpen: false, postcardEra: null });
     try { this.input.keyboard.once('keydown-ENTER', function () { self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, muted: audioMuted() }); }); } catch (e) {}
   };
 
@@ -140,11 +200,18 @@
     var self = this;
     this.calmMode = data.calmMode != null ? !!data.calmMode : calmDefault();
     GB._calmMode = this.calmMode;
+    this.blackoutMode = !!data.blackoutMode;
     this.unlimitedLives = data.unlimitedLives != null ? !!data.unlimitedLives : !!GB._unlimitedLives;
+    if (this.blackoutMode) this.unlimitedLives = false;
     GB._unlimitedLives = this.unlimitedLives;
+    this.highContrast = GB._highContrast != null ? !!GB._highContrast : !!CFG.highContrast;
+    this.trailsOff = GB._trailsOff != null ? !!GB._trailsOff : !!CFG.trailsOff;
+    this.skipPostcard = !!data.skipPostcard;
+    this.paused = false; this.guideOpen = false; this.postcardEra = null; this.lastToast = null;
+    this.aimTimer = 0; this.aimBall = null;
     this.batPunch = 0;
     if (data.muted != null) audioSetMuted(!!data.muted);
-    this.eraId = 'ny'; this.score = 0; this.lives = CFG.lives; this.share = ERAS.ny.shareStart;
+    this.eraId = 'ny'; this.score = 0; this.lives = this.blackoutMode ? 3 : CFG.lives; this.share = ERAS.ny.shareStart;
     this.eraTimer = 0; this.tearing = false; this.ended = false; this._pendingWin = false; this._pendingEnd = false; this._endedScene = false;
     this.fps = 0; this.batX = 540; this.batW = GEO.BAT_W; this.balls = []; this.hud = null; this.world = null;
     this._flashTimes = [];
@@ -153,6 +220,7 @@
     this.dockImg = hasTex(this, 'dock_ny') ? this.add.image(540, 1784, 'dock_ny').setDepth(1).setDisplaySize(GEO.W, 272) : null;
     try { if (GB.Render && GB.Render.createHUD) this.hud = GB.Render.createHUD(this); } catch (e) { this.hud = null; }
     this.beamGfx = this.add.graphics().setDepth(45);
+    this.aimGfx = this.add.graphics(); if (this.aimGfx.setDepth) this.aimGfx.setDepth(18);
     this.dimRect = this.add.rectangle(540, 960, GEO.W, GEO.H, 0x000000, 0).setDepth(60);
     this.bat = this.makeBatSprite('ny');
     var hooks = {
@@ -167,12 +235,18 @@
       onFinalCoalBroken: function () { self.winGame(); },
       loseLife: function (reason) { self.loseLife(reason); },
       playAudio: function (ev) { audioPlay(ev, self.eraId); },
-      isCalm: function () { return self.calmMode; }
+      isCalm: function () { return self.calmMode; },
+      onDropToast: function (id, text, fam) { self.lastToast = text; try { if (GB.Overlays && GB.Overlays.showToast) GB.Overlays.showToast(self, text, fam); } catch (e) {} try { self.getState(); } catch (e) {} }
     };
     this.world = GB.Entities.createWorld(this, hooks);
+    if (this.world.resetRunState) this.world.resetRunState();
     this.world.buildWall('ny');
+    this.showEraPostcard('ny');
+    makeButton(this, 'guidebtn', 'GUIDE', 965, 228, 180, 64, function () { self.openGuide(); }, 0x1c2733);
+    makeButton(this, 'surgebtn', 'SURGE', 150, 228, 200, 64, function () { self.pressSurgeOrReserve(); }, 0x14532d);
     this.eraBrickTotal = this.world.initialCount || 1;
-    this.addBall(this.batX, GEO.BAT_Y - 170, 180, -CFG.ballSpeed, {});
+    this.aimBall = this.addBall(this.batX, GEO.BAT_Y - 170, 180, -CFG.ballSpeed, {});
+    this.aimTimer = this.aimBall ? 2.0 : 0;
     this.lastPointerX = null; this.pointerDown = false;
     this._onPointerDown = function (p) { audioUnlock(); self.pointerDown = true; self.lastPointerX = p.x; };
     this._onPointerMove = function (p) { self.handlePointerMove(p); };
@@ -180,13 +254,15 @@
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this._onPointerDown);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this._onPointerMove);
     this.input.on(Phaser.Input.Events.POINTER_UP, this._onPointerUp);
-    this.keyLeft = null; this.keyRight = null;
-    try { if (this.input.keyboard) { this.keyLeft = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT); this.keyRight = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT); } } catch (e) {}
+    this.keyLeft = null; this.keyRight = null; this.keyP = null; this.keySpace = null; this.keyR = null;
+    try { if (this.input.keyboard) { this.keyLeft = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT); this.keyRight = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT); this.keyP = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.P); this.keySpace = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE); this.keyR = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R); } } catch (e) {}
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () {
       self.getState();
       try { self.input.off(Phaser.Input.Events.POINTER_DOWN, self._onPointerDown); } catch (e) {}
       try { self.input.off(Phaser.Input.Events.POINTER_MOVE, self._onPointerMove); } catch (e) {}
       try { self.input.off(Phaser.Input.Events.POINTER_UP, self._onPointerUp); } catch (e) {}
+      self.postcardEra = null; self.guideOpen = false; self.paused = false;
+      try { if (GB.Overlays && GB.Overlays.dismissPostcard) GB.Overlays.dismissPostcard(); } catch (e) {}
       if (GB._playScene === self) GB._playScene = null;
     });
     GB._playScene = this;
@@ -227,7 +303,48 @@
     }
     if (this.bat) this.bat.x = this.batX;
   };
-  PlayScene.prototype.resetRun = function () { this.scene.restart({ calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, muted: audioMuted() }); };
+  PlayScene.prototype.resetRun = function () {
+    if (GB._playScene === this) GB._playScene = null;
+    this.scene.restart({ calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, blackoutMode: !!this.blackoutMode, muted: audioMuted() });
+  };
+  PlayScene.prototype.openGuide = function () {
+    if (this.guideOpen) return;
+    var self = this;
+    this.guideOpen = true; this.paused = true;
+    try { if (GB.Overlays && GB.Overlays.openGuide) GB.Overlays.openGuide(this, function () { self.paused = false; self.guideOpen = false; try { self.getState(); } catch (e) {} }); } catch (e) {}
+    this.getState();
+  };
+  PlayScene.prototype.closeGuide = function () {
+    try { if (GB.Overlays && GB.Overlays.closeGuide) GB.Overlays.closeGuide(); } catch (e) {}
+    this.paused = false; this.guideOpen = false; this.getState();
+  };
+  PlayScene.prototype.dismissPostcard = function () {
+    try { if (GB.Overlays && GB.Overlays.dismissPostcard) GB.Overlays.dismissPostcard(); } catch (e) {}
+    this.postcardEra = null; this._postcardDoneAt = Date.now(); try { this.getState(); } catch (e) {}
+  };
+  PlayScene.prototype.showEraPostcard = function (eraId) {
+    if (this.skipPostcard || !eraId) return;
+    var self = this;
+    this.postcardEra = eraId;
+    try {
+      if (GB.Overlays && GB.Overlays.showPostcard) {
+        var sync = true;
+        GB.Overlays.showPostcard(this, eraId, function () {
+          if (sync) return;
+          self._postcardDoneAt = Date.now();
+          if (self.postcardEra === eraId) self.postcardEra = null;
+        });
+        sync = false;
+      }
+    } catch (e) {}
+  };
+  PlayScene.prototype.pressSurgeOrReserve = function () {
+    var r = false;
+    if (this.world && (this.world.surge || 0) >= (CFG.surgeNeed || 3)) r = this.world.triggerSurge();
+    else if (this.world && this.world.reserveId) r = this.world.releaseReserve();
+    this.getState();
+    return r;
+  };
 
   PlayScene.prototype.addBall = function (x, y, vx, vy, opts) {
     opts = opts || {};
@@ -249,7 +366,9 @@
   };
   PlayScene.prototype.ballSpeedOf = function (b) { return Math.hypot(b.vx, b.vy) || CFG.ballSpeed; };
   PlayScene.prototype.spawnServeBall = function () {
-    return this.addBall(this.batX, GEO.BAT_Y - 140, (Math.random() < 0.5 ? -1 : 1) * 160, -CFG.ballSpeed, {});
+    var b = this.addBall(this.batX, GEO.BAT_Y - 140, (Math.random() < 0.5 ? -1 : 1) * 160, -CFG.ballSpeed, {});
+    this.aimBall = b; this.aimTimer = b ? 2.0 : 0;
+    return b;
   };
   PlayScene.prototype.hasLiveRealBall = function () {
     return this.balls.some(function (b) { return !b.dead && !b.beam; });
@@ -292,6 +411,7 @@
   PlayScene.prototype.winGame = function () {
     if (this.ended) return;
     this.ended = true; this.share = 100; this._pendingWin = true;
+    if (this.eraId === 'asia') { clearedErasAdd('asia'); blackoutUnlock(); }
     audioPlay('win', this.eraId);
   };
   PlayScene.prototype.loseLife = function (reason) {
@@ -308,13 +428,13 @@
   PlayScene.prototype.doEnd = function (win) {
     if (this._endedScene) return;
     this._endedScene = true;
-    if (win) this.share = 100;
+    if (win) { this.share = 100; clearedErasAdd(this.eraId); blackoutUnlock(); }
     bestSet(this.score);
     audioPlay(win ? 'win' : 'gameover', this.eraId);
     try { if (this.hud && this.hud.destroy) this.hud.destroy(); } catch (e) {}
     this.hud = null;
     lastState = this.buildState('EndScene');
-    var data = { win: win, score: this.score, share: Math.round(this.share * 10) / 10, lives: this.lives, best: bestGet(), calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, muted: audioMuted() };
+    var data = { win: win, score: this.score, share: Math.round(this.share * 10) / 10, lives: this.lives, best: bestGet(), calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, blackoutMode: !!this.blackoutMode, muted: audioMuted() };
     this.scene.start('EndScene', data);
   };
 
@@ -330,10 +450,15 @@
     try { if (this.dockImg && hasTex(this, 'dock_' + nextId)) this.dockImg.setTexture('dock_' + nextId); } catch (e) {}
     this.bat = this.makeBatSprite(nextId);
     this.balls.forEach(function (b) {
-      if (!b.beam) { b.piercing = false; b.huge = false; try { if (b.sprite && b.sprite.setScale) b.sprite.setScale(1); } catch (e) {} }
+      if (!b.beam) {
+        b.piercing = false; b.huge = false;
+        if (b.y > GEO.BAT_Y - 120) { b.y = GEO.BAT_Y - 170; b.vy = -Math.abs(b.vy || CFG.ballSpeed); }
+        try { if (b.sprite && b.sprite.setScale) b.sprite.setScale(1); } catch (e) {}
+      }
     });
     if (!this.balls.some(function (b) { return !b.dead; })) this.addBall(this.batX, GEO.BAT_Y - 170, 130, -CFG.ballSpeed, {});
     audioPlay('tear', nextId);
+    this.showEraPostcard(nextId);
     return true;
   };
   PlayScene.prototype.triggerTear = function (nextEraId) {
@@ -341,6 +466,7 @@
     var next = nextEraId && ERAS[nextEraId] ? nextEraId : this.nextEraId();
     if (!next || next === this.eraId) return false;
     var from = this.eraId;
+    clearedErasAdd(from);
     this.tearing = true;
     this.switchEra(next);
     this.tearing = false;
@@ -416,6 +542,7 @@
             else { b.y += (b.y < cy ? -py : py); b.vy = -b.vy; }
           }
           if (canBreak) this.world.hitBrick(brick, b.huge && !b.beam ? 99 : 1, { piercing: piercing });
+          if (b === this.aimBall) this.aimTimer = 0;
           hitDone = true;
         }
       }
@@ -435,6 +562,16 @@
     if (this._endedScene) return;
     var dt = Math.min((delta || 16) / 1000, 0.033);
     if (dt > 0) this.fps = this.fps ? (this.fps * 0.9 + (1 / dt) * 0.1) : 60;
+    try {
+      if (this.keyP && Phaser.Input.Keyboard.JustDown(this.keyP)) { if (this.guideOpen) this.closeGuide(); else this.openGuide(); }
+    } catch (e) {}
+    if (this.paused || this.guideOpen) return;
+    try {
+      // While an era postcard is up, Space skips the postcard (overlay) instead of firing surge/reserve.
+      var postcardJustClosed = this._postcardDoneAt && (Date.now() - this._postcardDoneAt) < 250;
+      if (this.keySpace && Phaser.Input.Keyboard.JustDown(this.keySpace) && !this.postcardEra && !postcardJustClosed) this.pressSurgeOrReserve();
+      if (this.keyR && Phaser.Input.Keyboard.JustDown(this.keyR) && this.world && this.world.reserveId) { this.world.releaseReserve(); this.getState(); }
+    } catch (e) {}
     if (this._pendingWin) { this._pendingWin = false; this.doEnd(true); return; }
     if (this._pendingEnd) { this._pendingEnd = false; this.doEnd(false); return; }
     this.eraTimer += dt;
@@ -466,7 +603,17 @@
         this.beamGfx.lineStyle(2, 0xffffff, 0.95); this.beamGfx.lineBetween(this.batX, GEO.BAT_Y - 24, this.batX, GEO.WALL_Y);
       }
     } catch (e) {}
-    try { if (this.hud && this.hud.update) this.hud.update({ score: this.score, share: this.share, lives: this.lives, unlimitedLives: !!this.unlimitedLives, eraId: this.eraId, calm: this.calmMode, muted: audioMuted() }); } catch (e) {}
+    try {
+      if (this.aimGfx) this.aimGfx.clear();
+      if (this.aimTimer > 0) {
+        this.aimTimer -= dt;
+        var ab = this.aimBall;
+        if (this.aimTimer > 0 && ab && !ab.dead && CFG.aimPreview && !this.trailsOff && GB.Render && GB.Render.drawAimPreview) {
+          GB.Render.drawAimPreview(this.aimGfx, ab.x, ab.y, ab.vx, ab.vy, this.highContrast);
+        }
+      }
+    } catch (e) {}
+    try { if (this.hud && this.hud.update) this.hud.update({ score: this.score, share: this.share, lives: this.lives, unlimitedLives: !!this.unlimitedLives, eraId: this.eraId, calm: this.calmMode, muted: audioMuted(), surge: this.world ? (this.world.surge || 0) : 0, surgeMax: CFG.surgeNeed || 3, reserveId: this.world ? (this.world.reserveId || null) : null, blackoutMode: !!this.blackoutMode, highContrast: !!this.highContrast }); } catch (e) {}
     if (this._pendingWin) { this._pendingWin = false; this.doEnd(true); return; }
     if (this._pendingEnd) { this._pendingEnd = false; this.doEnd(false); return; }
   };
@@ -481,13 +628,19 @@
       calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, muted: audioMuted(),
       bricksRemaining: this.world ? this.world.bricksRemaining() : 0,
       fps: Math.round(this.fps || 0), activeEffects: this.world ? this.world.getActiveEffects() : [],
-      batX: Math.round(this.batX), boss: this.world ? this.world.bossState() : null
+      batX: Math.round(this.batX), boss: this.world ? this.world.bossState() : null,
+      surge: this.world ? (this.world.surge || 0) : 0,
+      reserveId: this.world ? (this.world.reserveId || null) : null,
+      highContrast: !!this.highContrast, trailsOff: !!this.trailsOff,
+      blackoutMode: !!this.blackoutMode, blackoutUnlocked: blackoutUnlockedGet(),
+      clearedEras: clearedErasGet(), lastToast: this.lastToast || null,
+      guideOpen: !!this.guideOpen, postcardEra: this.postcardEra || null
     };
   };
   PlayScene.prototype.getState = function () { var s = this.buildState(); lastState = s; return s; };
   PlayScene.prototype.testSpawnDrop = function (dropId, catchNow) {
     if (!GB.DROPS[dropId]) dropId = 'solar';
-    if (catchNow) this.world.applyDrop(dropId);
+    if (catchNow) this.world.applyDrop(dropId, { forceImmediate: true });
     else if (!this.world.spawnDrop(dropId, 540, 640, {})) this.world.spawnDrop(dropId, 540, 640, { guaranteed: true });
     this.getState();
     return dropId;

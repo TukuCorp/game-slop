@@ -259,6 +259,86 @@ def run_gbfix_regressions(browser, url):  # 5 playtest fixes; runs once, on fres
         ok('gbfix completed without exception', False, repr(exc))
     finally:
         ctx.close()
+def run_upgrade_checks(page, ok):  # gbup: all 10 upgrades, desktop page in PlayScene
+    print('== gbup upgrade checks ==')
+    ensure_play(page, 'ny')
+    # 1. Asset pack: 9 look2 + 3 fam-* + 14 icon-* + 6 postcard-* = 32 keys.
+    look2 = ['dock-ny', 'dock-niagara', 'dock-denmark', 'dock-europe',
+             'dock-vietnam', 'dock-asia', 'mat-vietnam', 'mat-asia', 'tile-asia']
+    expected = (look2 + [f'fam-{f}' for f in ('clean', 'trouble', 'gamble')]
+                + [f'icon-{d}' for d in DROPS] + [f'postcard-{e}' for e in ERAS])
+    keys = ev(page, "() => window.GB && window.GB.ART ? Object.keys(window.GB.ART) : []", []) or []
+    missing = [k for k in expected if k not in keys]
+    ok('gbup asset pack GB.ART has all 32 keys', not missing and len(keys) >= 32,
+       {'missing': missing, 'count': len(keys)})
+    # 2. #1 Catch toast.
+    ensure_play(page); call(page, 'spawnDrop', 'nuclear', True); page.wait_for_timeout(150)
+    toast = state(page).get('lastToast') or ''
+    ok('gbup #1 catch toast mentions NUCLEAR', 'NUCLEAR' in toast, toast)
+    # 3. #2 Power-up Field Guide; screenshot while it is open.
+    call(page, 'openGuide'); page.wait_for_timeout(150)
+    ok('gbup #2 guide opens', state(page).get('guideOpen') is True, state(page).get('guideOpen'))
+    try:
+        shot_dir = ROOT / 'shots'; shot_dir.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(shot_dir / 'desktop-guide.png'))
+    except Exception: pass
+    call(page, 'closeGuide'); page.wait_for_timeout(150)
+    ok('gbup #2 guide closes', state(page).get('guideOpen') is False, state(page).get('guideOpen'))
+    # 4. #3 & #8 Accessibility toggles & zero shake (reset both off afterwards).
+    cfg = ev(page, "() => { const c = window.GB && window.GB.CONFIG;"
+               " return c ? {shakeMs: c.shakeMs, shakeIntensity: c.shakeIntensity} : null; }") or {}
+    call(page, 'setHighContrast', True); call(page, 'setTrailsOff', True); page.wait_for_timeout(150)
+    st = state(page)
+    ok('gbup #3/#8 zero shake + highContrast/trailsOff on',
+       cfg.get('shakeMs') == 0 and cfg.get('shakeIntensity') == 0
+       and st.get('highContrast') is True and st.get('trailsOff') is True,
+       (cfg, st.get('highContrast'), st.get('trailsOff')))
+    call(page, 'setHighContrast', False); call(page, 'setTrailsOff', False); page.wait_for_timeout(100)
+    # 5. #4 Era postcard.
+    ensure_play(page); call(page, 'jumpEra', 'niagara'); page.wait_for_timeout(300)
+    cue = ev(page, "window.GB && window.GB.ERAS && window.GB.ERAS.niagara"
+              " ? window.GB.ERAS.niagara.ruleCue : null")
+    call(page, 'dismissPostcard'); page.wait_for_timeout(150)
+    ok('gbup #4 niagara ruleCue SINE WAVE + postcard dismissed',
+       cue == 'SINE WAVE' and state(page).get('postcardEra') is None,
+       (cue, state(page).get('postcardEra')))
+    # 6. #5 3-pip Surge.
+    ensure_play(page)
+    for drop in ('solar', 'wind', 'hydro'):
+        call(page, 'spawnDrop', drop, True); page.wait_for_timeout(150)
+    surge_before = state(page).get('surge')
+    call(page, 'spawnEnemy', 'smog'); page.wait_for_timeout(150)
+    fired = call(page, 'triggerSurge'); page.wait_for_timeout(150); st = state(page)
+    enemy_ids = st.get('enemyIds') or []
+    ok('gbup #5 surge fires at 3 pips, clears smog, resets pips',
+       fired is True and (surge_before or 0) >= 3 and st.get('surge') == 0
+       and 'smog' not in enemy_ids,
+       {'fired': fired, 'surgeBefore': surge_before, 'surge': st.get('surge'),
+        'enemyIds': enemy_ids})
+    # 7. #6 One-slot Drop Reserve.
+    ensure_play(page); call(page, 'stashDrop', 'link'); page.wait_for_timeout(150)
+    reserved = state(page).get('reserveId')
+    call(page, 'releaseReserve'); page.wait_for_timeout(150)
+    ok('gbup #6 reserve stash/release',
+       reserved == 'link' and state(page).get('reserveId') is None,
+       (reserved, state(page).get('reserveId')))
+    # 8. #7 Aim preview config.
+    cfg = ev(page, "() => { const c = window.GB && window.GB.CONFIG;"
+               " return c ? {aimPreview: c.aimPreview, stuckPulseSec: c.stuckPulseSec} : null; }") or {}
+    ok('gbup #7 aimPreview on, stuckPulseSec >= 8',
+       cfg.get('aimPreview') is True and (num(cfg.get('stuckPulseSec')) or 0) >= 8, cfg)
+    # 9. #9 Era-clear cosmetic badges.
+    ensure_play(page, 'asia'); call(page, 'winBoss'); page.wait_for_timeout(300)
+    cleared = state(page).get('clearedEras') or []
+    ok('gbup #9 asia badge in clearedEras', len(cleared) >= 1 and 'asia' in cleared, cleared)
+    # 10. #10 Post-win Blackout run.
+    call(page, 'unlockBlackout'); page.wait_for_timeout(150)
+    unlocked = state(page).get('blackoutUnlocked')
+    call(page, 'startBlackout'); page.wait_for_timeout(250); st = state(page)
+    ok('gbup #10 blackout unlocked + run starts at 3 lives',
+       unlocked is True and st.get('blackoutMode') is True
+       and st.get('unlimitedLives') is False and st.get('lives') == 3,
+       (unlocked, st.get('blackoutMode'), st.get('unlimitedLives'), st.get('lives')))
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
 def main():
@@ -273,6 +353,27 @@ def main():
             try: browser = pw.chromium.launch()
             except Exception: browser = pw.chromium.launch(channel='chrome')
             run_gbfix_regressions(browser, url)
+            ctx = browser.new_context(viewport={'width': 1440, 'height': 900})
+            page = ctx.new_page(); err_up = []
+            def _up_console(msg):
+                loc = (msg.location or {}).get('url', '')
+                if msg.type == 'error' and 'favicon' not in loc and 'favicon' not in msg.text:
+                    err_up.append(msg.text)
+            page.on('pageerror', lambda e: err_up.append(str(e)))
+            page.on('console', _up_console)
+            try:
+                page.goto(url, wait_until='load', timeout=30000)
+                try: page.wait_for_function("() => !!window.__GB_TEST__", timeout=10000)
+                except Exception: pass
+                page.wait_for_timeout(700)
+                call(page, 'startGame'); wait_gb(page, "s.scene === 'PlayScene'", 5000)
+                page.wait_for_timeout(250)
+                run_upgrade_checks(page, ok)
+                ok('gbup no console/page errors', not err_up, err_up)
+            except Exception as exc:
+                ok('gbup completed without exception', False, repr(exc))
+            finally:
+                ctx.close()
             for name, size, touch, mobile in VIEWPORTS:
                 run_viewport(browser, name, size, touch, mobile, out_dir, url)
             browser.close()
