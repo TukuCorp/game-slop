@@ -78,12 +78,12 @@ def build():
 <title>Gridbreaker</title>
 <style>
 html,body{{margin:0;padding:0;width:100%;height:100%;background:#06080b;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}}
-#game{{width:100%;height:100%;display:flex;align-items:center;justify-content:center}}
-canvas{{display:block;touch-action:none}}
+#game{{width:100%;height:100%;position:relative;overflow:hidden}}
+canvas{{display:block;touch-action:none;outline:none}}
 </style>
 </head>
 <body>
-<div id="game"></div>
+<div id="game" tabindex="0"></div>
 <script>{phaser}</script>
 <script>window.GB=window.GB||{{}};window.GB.ART={art_json};</script>
 <script>
