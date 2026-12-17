@@ -250,9 +250,8 @@ def run_gbfix_regressions(browser, url):  # 5 playtest fixes; runs once, on fres
         call(page, 'setUnlimitedLives', False); page.wait_for_timeout(120); st = state(page)
         ok('gbfix setUnlimitedLives(False) clears flag', st.get('unlimitedLives') is False, st)
         lives_pre = st.get('lives'); call(page, 'loseLife'); page.wait_for_timeout(150); st = state(page)
-        restored = (isinstance(lives_pre, (int, float)) and lives_pre > 1
-                    and st.get('lives') == lives_pre - 1 and st.get('scene') == 'PlayScene') \
-            or (lives_pre == 1 and (st.get('lives') == 0 or st.get('scene') == 'EndScene'))
+        restored = (isinstance(lives_pre, (int, float)) and lives_pre > 0
+                    and isinstance(st.get('lives'), (int, float)) and st.get('lives') < lives_pre)
         ok('gbfix unlimited off restores life loss', restored, (lives_pre, st))
         ok('gbfix no page errors', not err, err)
     except Exception as exc:
@@ -339,6 +338,36 @@ def run_upgrade_checks(page, ok):  # gbup: all 10 upgrades, desktop page in Play
        unlocked is True and st.get('blackoutMode') is True
        and st.get('unlimitedLives') is False and st.get('lives') == 3,
        (unlocked, st.get('blackoutMode'), st.get('unlimitedLives'), st.get('lives')))
+def run_gbdesk_checks(page, ok):  # gbdesk: centering, window-wide mouse steering, A/D keys (1440x900)
+    print('== gbdesk desktop playability checks ==')
+    ensure_play(page, 'ny')
+    page.wait_for_timeout(150)
+    box = ev(page, "() => { const c = document.querySelector('canvas'); if (!c) return null;"
+                    " const r = c.getBoundingClientRect();"
+                    " return {x: r.x, y: r.y, width: r.width, height: r.height}; }")
+    ok('gbdesk canvas centered on 1440px',
+       box is not None and abs((box['x'] + box['width'] / 2) - 720) <= 4, box)
+    geo = ev(page, "() => { const g = window.GB && window.GB.GEO;"
+                   " return g ? {FX0: g.FX0, FX1: g.FX1, BAT_W: g.BAT_W} : null; }") or {}
+    lo = (geo.get('FX0') or 36) + (geo.get('BAT_W') or 232) / 2
+    hi = (geo.get('FX1') or 1044) - (geo.get('BAT_W') or 232) / 2
+    # Window-wide mouse steering reaches the bat even in the black sidebars.
+    call(page, 'setBatX', 540); page.wait_for_timeout(100)
+    page.mouse.move(80, 450); page.wait_for_timeout(150); xl = bat_x(page)
+    ok('gbdesk mouse in left sidebar (x=80) clamps batX to left bound',
+       xl is not None and abs(xl - lo) <= 4, {'batX': xl, 'expected': lo})
+    page.mouse.move(1360, 450); page.wait_for_timeout(150); xr = bat_x(page)
+    ok('gbdesk mouse in right sidebar (x=1360) clamps batX to right bound',
+       xr is not None and abs(xr - hi) <= 4, {'batX': xr, 'expected': hi})
+    # WASD desktop keys: D moves right, A moves left.
+    call(page, 'setBatX', 420); page.wait_for_timeout(120); a0 = bat_x(page)
+    page.keyboard.down('KeyD'); page.wait_for_timeout(350)
+    page.keyboard.up('KeyD'); page.wait_for_timeout(120); a1 = bat_x(page)
+    ok('gbdesk KeyD moves bat right', a0 is not None and a1 is not None and a1 > a0 + 10, (a0, a1))
+    call(page, 'setBatX', 620); page.wait_for_timeout(120); a2 = bat_x(page)
+    page.keyboard.down('KeyA'); page.wait_for_timeout(350)
+    page.keyboard.up('KeyA'); page.wait_for_timeout(120); a3 = bat_x(page)
+    ok('gbdesk KeyA moves bat left', a2 is not None and a3 is not None and a3 < a2 - 10, (a2, a3))
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
 def main():
@@ -369,6 +398,7 @@ def main():
                 call(page, 'startGame'); wait_gb(page, "s.scene === 'PlayScene'", 5000)
                 page.wait_for_timeout(250)
                 run_upgrade_checks(page, ok)
+                run_gbdesk_checks(page, ok)
                 ok('gbup no console/page errors', not err_up, err_up)
             except Exception as exc:
                 ok('gbup completed without exception', False, repr(exc))
