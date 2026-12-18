@@ -1,6 +1,7 @@
 import functools
 import http.server
 import os
+import re
 import sys
 import threading
 from playwright.sync_api import sync_playwright
@@ -17,26 +18,25 @@ threading.Thread(target=s.serve_forever, daemon=True).start()
 U = f"http://127.0.0.1:{s.server_port}/first-game-workflow.html"
 
 bad = []
+ROOT = os.path.dirname(os.path.dirname(D))
+BLOB = "https://github.com/TukuCorp/game-slop/blob/main/"
 OLD = [
-    "2.02 MB",
     "up next",
     "Up next",
     "45 seconds",
-    "14-column",
-    "fal.",
     "papercraft",
-    "look2",
     "All 14",
-    "10 upgrades",
+    "claude.ai/artifact",
 ]
 REQUIRED_FACTS = [
+    "What we did differently",
+    "Kept on purpose",
+    "not ambitious enough",
+    "The list is the floor",
+    "2.02 MB",
     "6.48 MB",
-    "6 eras",
-    "18 beats",
-    "6 bosses",
-    "15 drops",
-    "7 weapons",
-    "6 fusions",
+    "2,907",
+    "6,435",
     "at most 1,000 lines",
     "DeepSeek v4.1 Flash",
     "Nano Banana 3",
@@ -46,8 +46,10 @@ REQUIRED_FACTS = [
     "Gemini 4 Neon High",
     "47 seconds",
     "7 to 8 minutes",
-    "nobody has listened",
+    "431 to 470 s",
+    "measured loudness only",
 ]
+ARCHIVE_FACTS = ["Painted mock-ups", "Genre-history look", "First playable", "Ten research upgrades"]
 HISTORY_FACTS = [
     "4 September 1882",
     "16 November 1896",
@@ -63,6 +65,14 @@ def ok(name, cond, extra=""):
     if not cond:
         bad.append(name)
 
+
+page = open(HTML_PATH, encoding="utf-8").read()
+paths = set(re.findall(re.escape(BLOB) + r"([\w./-]+\w)", page))
+paths |= set(re.findall(r"(?:GH|RUN)\+'([\w./-]+\.\w+)'", page))
+paths |= {"docs/archive/2026-12-13-to-17/" + x for x in re.findall(r"ARC\+'([\w./-]+)'|,'([\w-]+\.md)'\]", page) for x in x if x}
+found = lambda q: any(os.path.exists(os.path.join(ROOT, base, q)) for base in ("", "docs/pilot/fever-dream-run", "docs/archive/2026-12-13-to-17"))
+missing = sorted(q for q in paths if not found(q))
+ok("repo links point at real files", len(paths) >= 15 and not missing, (len(paths), missing))
 
 size_bytes = os.path.getsize(HTML_PATH)
 ok("file size < 4 MB", size_bytes < 4 * 1024 * 1024, f"{size_bytes / 1024 / 1024:.2f} MB")
@@ -105,13 +115,30 @@ with sync_playwright() as p:
 
         img_count = g.evaluate("document.images.length")
         img_loaded = g.evaluate("[...document.images].every(i=>i.complete && i.naturalWidth>0)")
-        ok(name + " all 20 images load", img_count == 20 and img_loaded, (img_count, img_loaded))
+        ok(name + " all images load", img_count == 24 and img_loaded, (img_count, img_loaded))
 
-        ok(name + " 7 workflow steps", g.locator(".pipe li").count() == 7, g.locator(".pipe li").count())
-        ok(name + " 4 live shots", g.locator(".shot img").count() == 4, g.locator(".shot img").count())
+        ok(name + " 7 differences, 7 steps, 5 tuning items", [g.locator(s).count() for s in (".diff", ".steps li", ".todo li")] == [7, 7, 5])
+        ok(name + " each difference links to evidence", g.evaluate("[...document.querySelectorAll('.diff')].every(d=>d.querySelector('.ev a'))"))
+
+        # before and after pairs
+        seen = set()
+        for era in ("ny", "niagara", "denmark", "europe", "vietnam", "asia"):
+            go(f'[data-pair="{era}"]')
+            g.wait_for_function("[...document.querySelectorAll('#pair-grid img')].every(i=>i.complete&&i.naturalWidth>0)")
+            seen.add(g.evaluate("[...document.querySelectorAll('#pair-grid img')].map(i=>i.src.length+i.src.slice(-40)).join()"))
+            ok(f"{name} pair {era}", g.locator("#pair-grid .shot").count() == 4 and g.locator("#pair-grid .was").count() == 1)
+        ok(name + " six different pairs", len(seen) == 6, len(seen))
+
+        # archive starts closed, opens on demand
+        ok(name + " archive closed", not g.locator(".arch").evaluate("d=>d.open") and not any(x in text for x in ARCHIVE_FACTS))
+        go(".arch summary")
+        ok(name + " archive opens", all(x in g.inner_text(".arch") for x in ARCHIVE_FACTS) and g.locator(".arch-item").count() == 5)
+        if name in ("phone", "desktop"):
+            g.locator(".arch").screenshot(path=f"{O}/{name}-archive.png")
+        go(".arch summary")
         ok(name + " 6 eras & 6 fusions", g.locator(".era").count() == 6 and g.locator(".fusion").count() == 6)
         ok(name + " 19 sources", g.locator("#srcs li").count() == 19, g.locator("#srcs li").count())
-        ok(name + " live game link", g.locator('a[href="../gridbreaker/"]').count() >= 1)
+        ok(name + " live game link", g.locator('a[href="https://tukucorp.github.io/game-slop/gridbreaker/"]').count() >= 1)
 
         # Era art view toggles
         go('[data-view="bg"]')

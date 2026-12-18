@@ -1,6 +1,6 @@
 # Gridbreaker — One-Page Game Brief (Fever Dream Edition)
 
-Status: Fever Dream upgrade active (18 Dec 2026).
+Status: the working base. Fever Dream build of 18 Dec 2026, set as the base by the owner on 19 Dec 2026. The earlier brief is in `docs/archive/2026-12-13-to-17/`.
 
 **Pitch.** One bat, one self-contained HTML file (Phaser 4.3, phone 393x852 and desktop, <= 9 MB). Clean power drops turn the bat into a firework-launching weapon platform; the brick wall is the fossil fleet in [merit order](https://www.cleanenergywire.org/factsheets/setting-power-price-merit-order-effect) (oil, gas, coal, furnace eyes). Every brick break is a firework burst; every era escalates through **wall -> mid-stage challenge -> animated boss** until you shatter the two-phase Asia Coal Dragon at 100% clean share.
 
@@ -48,3 +48,11 @@ Status: Fever Dream upgrade active (18 Dec 2026).
 - **Comfort & Caps:** Max 30 balls, 12 drops, and 3 full-screen flashes/s. **Calm mode** disables screen shake, slow motion, hit-stop, and flashes, and halves particles. **Mute** silences both music and synth effects.
 - **Keep:** One-control bat; plain 1976 start that rips open; 6 energy-history eras; custom bitmap fonts; free local generation only; Phaser 4.3 single-file HTML <= 9 MB; every JS source <= 1000 lines.
 - **Out of scope:** Accounts, leaderboards, multiplayer, shop, level editor, paid assets or APIs, renaming the game.
+
+## Next round: tuning
+
+- Listen to the three music tracks; the checks measured loudness only.
+- Play on a real phone; the checks used emulated ones.
+- Paint Denmark's turbines and Europe's portals, which are still thin line drawings.
+- Calm the Asia and Vietnam backdrops behind the bricks.
+- Split `game.js` (at the 1000-line cap) before adding to the play scene.

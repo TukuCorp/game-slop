@@ -1,3 +1,5 @@
+> The look in this brief was replaced on 2026-12-18 by the painted fever-dream look. See `design/game-brief.md`.
+
 # Research Brief: what brick breakers look like, and why ours looked like AI slop
 
 **Date:** 2026-12-15

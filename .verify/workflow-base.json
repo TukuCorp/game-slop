@@ -1,0 +1,27 @@
+{
+  "task": "fever-dream build as base: workflow page and archive",
+  "claims": [
+    {
+      "id": "page",
+      "claim": "workflow page shows before/after pairs, differences, steps, tuning list and a closed archive, and its repo links resolve",
+      "run": "python -X utf8 docs/pilot/test_workflow.py \"$(mktemp -d)\"",
+      "expect_output": "ALL PASS",
+      "timeout": 300
+    },
+    {
+      "id": "archive",
+      "claim": "51 lane files moved to the archive and none left at the root",
+      "run": "test \"$(ls docs/archive/2026-12-13-to-17 | grep -cE '^(look|era|brief|gb|gbfix|gbup|gbdesk|sketch|bbhunt)-')\" = 51 && ! git ls-files | grep -E \"^(look|era|brief|gb|gbfix|gbup|gbdesk|sketch|bbhunt)-\""
+    },
+    {
+      "id": "no-links",
+      "claim": "no private artifact links in the archive, run records or page",
+      "run": "! grep -rnE \"claude\\.ai/(code/)?artifact/|photos\\.app\" docs/archive docs/pilot/fever-dream-run docs/pilot/first-game-workflow.html activeContext.md"
+    },
+    {
+      "id": "game-untouched",
+      "claim": "no game code or published game changed",
+      "run": "git diff --quiet 19415ba8732c391abce4e4e8694cba5330757701 -- games docs/gridbreaker"
+    }
+  ]
+}

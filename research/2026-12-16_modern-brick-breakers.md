@@ -4,7 +4,7 @@
 **Modes run:** domain, codebase
 **Depth:** deep
 **Invocation context:** "game need lots of referenced for improvment /necro ember free horde to /research new games like one more brick or brick over kill for reference on the evolution of brickwr breaker game then /banana to create assets for power ups and visual accordingly"
-**Route:** 5-lane `/necro` horde on `opencode/muse-ember-1.1-free`, 50 real games × 10 each (`bbhunt-s01`–`s05`). Merged 50/50, zero flags ([merge report](sources/2026-12-16_modern-brick-breakers.merge-report.md)). The lead re-opened every cited URL and matched the exact quote on 47/50 ([verify-quotes.json](sources/2026-12-16_modern-brick-breakers.verify-quotes.json)); the 3 Steam store pages that refuse local fetch stay `CLAIMED`. Raw ledger: [research/sources/2026-12-16_modern-brick-breakers.ledger.tsv](sources/2026-12-16_modern-brick-breakers.ledger.tsv). Labels: VERIFIED 37, PARTIAL 10, CLAIMED 3.
+**Route:** 5-lane `/necro` horde on `opencode/muse-ember-1.1-free`, 50 real games × 10 each (`bbhunt-s01`–`s05`, now in `docs/archive/2026-12-13-to-17/`). Merged 50/50, zero flags ([merge report](sources/2026-12-16_modern-brick-breakers.merge-report.md)). The lead re-opened every cited URL and matched the exact quote on 47/50 ([verify-quotes.json](sources/2026-12-16_modern-brick-breakers.verify-quotes.json)); the 3 Steam store pages that refuse local fetch stay `CLAIMED`. Raw ledger: [research/sources/2026-12-16_modern-brick-breakers.ledger.tsv](sources/2026-12-16_modern-brick-breakers.ledger.tsv). Labels: VERIFIED 37, PARTIAL 10, CLAIMED 3.
 
 ---
 

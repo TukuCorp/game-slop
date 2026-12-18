@@ -31,10 +31,15 @@ Small games, playable prototypes, and game-dev agent workflows, split out from `
   - `docs/guides/hetco-ai-smell-good-ui.md` — HetcoGames (Simon Johnson) essay series on the AI monoculture in game UI: logo test, one-page rulebook, identity-vs-utility, and 10 exercises; author GitHub has no public repos/skills, Music Lab engine is evaluation-only (commercial licence required to ship).
 - **Catalog**: `docs/game-skills-and-tools.md` — full inventory from GitHub `tukumalu` star lists and X `@tukumalu91` bookmarks.
 
+## Current game
+- **Gridbreaker** (`games/energy-pilot/`): the fever-dream build of 2026-12-18 is the base for all further work. Brief: `design/game-brief.md`. How it was made: `docs/pilot/first-game-workflow.html`, with the run records in `docs/pilot/fever-dream-run/`.
+- `docs/archive/` holds superseded plans and briefs. Do not build from them.
+
 ## Default Prototype Workflow
 1. Write a 1-page `design/game-brief.md` with Keep / Avoid / Out-of-scope lines (Donchitos v1.3 pattern).
 2. Lock a visual style-key or reference image before generating assets (xikhar / Kevin Ngo pattern). Generate sprites, atlases, backgrounds and music with the global `/banana` skill.
-3. Build a playable browser prototype (Phaser 4.3, `papercraft`, or `pixelcore`) and verify with a runnable check + screenshot (`shot.py`) before calling done.
+3. Build a playable browser prototype (Phaser 4.3, `papercraft`, or `pixelcore`). Give one strong builder every source file, and write in the plan that the list is the floor.
+4. Have a different agent check it: a bot that plays the whole game with no test calls (`.verify/checks/gridbreaker_run.py` is the pattern), then screenshots of every stage. Passing tests alone missed a game that ended in 47 seconds.
 
 ## Rules
 - Free/local first; ask before any paid API or account spend.
