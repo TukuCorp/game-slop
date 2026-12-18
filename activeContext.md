@@ -243,3 +243,19 @@ Quota budget: baseline `agy` Gemini weekly = **44% remaining** (`quota-axi --pro
   - Published `docs/gridbreaker/index.html` and `docs/pilot/first-game-workflow.html` to `main` (`87768b4`) and verified live on `tukucorp.github.io`.
   - Fixed iOS mobile crash in Denmark (`f7269d9`): added `startEra` + bounds/null guards in `entities.js` (`updateDrops`, `updateEnemies`, `updateEffects`), switched `overlays.js` `makeText()` to reusable `ov_tex_<hint>` keys (zero CanvasTexture leak), and added `lastHudKey` dirty-check in `render.js` `createHUD()`.
   - Fixed desktop playability via `/necro` (`gbdesk-fix` on `opencode-go/deepseek-v4.1-flash`, merged as `a257a0e`): removed flex double-centering in `build.py` (canvas dead-center at `x: 466` on 1440 px), added window-wide desktop mouse steering, `A`/`D` + `Space`/`Enter` controls, readable title hint, and desktop Playwright checks (`test_game.py` → **`ALL PASS []`**).
+
+## 2026-12-18 Gridbreaker fever dream (/coop --build agy, /necro art lane)
+
+Owner: current game not ambitious enough; wants firework-shooting power-ups and bombastic art, stages and challenges.
+
+### Plan
+- [x] Art lane `fvart` (DeepSeek v4.1 Flash, `/banana`): 21 files in `docs/pilot/art/fever/`, 0 credits
+- [x] Build (agy, Gemini 4 Neon High): fireworks engine, 7 weapons, 6 fusions, 3 beats per era, 6 bosses, 6 challenges, juice, music
+- [x] Fix round 1: pacing, bigger bricks and bosses, callouts, win screen, native resolution
+- [x] Fix round 2 (Neon Medium): painted challenge art, solar panels, centred weak spots
+- [x] Deploy game and rewrite the workflow page
+
+### Review / Results
+- First build passed its own tests, but a bat-only bot finished the game in 47 s. After the fix the bot needs about 8 minutes, and all 18 beats are covered by `.verify/gridbreaker-fever-dream.json`.
+- `python -I ~/.claude/skills/verify/scripts/verify_run.py .verify/gridbreaker-fever-dream.json --independence inline` -> `VERDICT: verified` (build 6.48 MB, natural bot run, full suite).
+- Open: nobody has listened to the three music tracks; not tried on a real phone; `game.js` is at the 1000-line cap, so split it before adding to PlayScene.
