@@ -1,36 +1,43 @@
-// Gridbreaker shared configuration, geometry, era data, drops, enemies, and bitmap fonts.
-// Exact 4x scale of docs/pilot/art/tools/look2/core.py (270x480 units -> 1080x1920 px).
+// Gridbreaker shared configuration, geometry, era data, drops, weapons, fusions, bosses, challenges.
+// Exact 4x scale of 270x480 logical units -> 1080x1920 px.
 (function () {
-  const GB = (window.GB = window.GB || {});
+  'use strict';
+  var GB = (window.GB = window.GB || {});
 
   GB.GEO = {
     W: 1080, H: 1920, U: 4,
     FX0: 36, FX1: 1044, FY0: 192, FY1: 1648,
-    COLS: 14, BW: 72, BH: 36,
-    WALL_Y: 288,
-    BAT_Y: 1576, BAT_W: 232, BAT_H: 36,
+    COLS: 10, BW: 96, BH: 48, WALL_X0: 60,
+    WALL_Y: 272,
+    BAT_Y: 1576, BAT_W: 232, BAT_H: 38,
     BALL: 28,
-    CAP_W: 104, CAP_H: 52
+    CAP_W: 108, CAP_H: 54
   };
 
   GB.CONFIG = {
     lives: 3,
     unlimitedLives: false,
-    ballSpeed: 860,
-    ballSpeedMax: 1280,
-    ballSpeedMin: 620,
-    batSpeed: 1220,
+    ballSpeed: 840,
+    ballSpeedMax: 1220,
+    ballSpeedMin: 640,
+    batSpeed: 1260,
     batThumbOffset: 110,
-    dropSpeed: 310,
-    dropChance: 0.50,
-    rallySpeedStep: 18,
+    dropSpeed: 300,
+    dropChance: 0.17,
+    rallySpeedStep: 12,
     earlyDropBrick: 2,
     maxBalls: 30,
+    normalBallCap: 6,
+    maxActiveWeapons: 2,
     maxDrops: 12,
     maxFlashesPerSec: 3,
-    nyTearSeconds: 45,
-    shakeMs: 0,
-    shakeIntensity: 0,
+    nyClassicSec: 13.5,
+    rocketGuaranteeSec: 15.0,
+    nyTearSeconds: 55,
+    shakeMs: 140,
+    shakeIntensity: 0.011,
+    hitStopMs: 28,
+    bossKillSlowMoMs: 480,
     slickFriction: 0.65,
     slickTouchesToClear: 5,
     smogDurationMs: 6000,
@@ -39,8 +46,8 @@
     gasShockDurationMs: 8000,
     negPriceDurationMs: 8000,
     brownoutDurationMs: 8000,
-    bossRefillMs: 6000,
-    bossAttackMs: 9000,
+    bossRefillMs: 7000,
+    bossAttackMs: 4800,
     bossTelegraphMs: 1200,
     bossPauseOnSegmentMs: 8000,
     calmMode: false,
@@ -49,108 +56,189 @@
     aimPreview: true,
     surgeNeed: 3,
     stuckPulseSec: 12,
-    toastMs: 1100,
-    postcardMs: 2200
+    toastMs: 1200,
+    postcardMs: 1600,
+    comboDecaySec: 3.4,
+    frenzySec: 4.5
   };
 
   GB.ERA_ORDER = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'];
 
   GB.ERAS = {
     ny: {
-      id: 'ny', index: 0, name: 'New York, 1882', artEra: '1976 Breakout',
-      shareStart: 0, shareEnd: 20, targetSec: 42, capSec: 45,
-      bg: '#000000', frame: '#FFFFFF',
-      palette: ['#000000', '#FFFFFF', '#E0442E', '#E08A2E', '#3FA34D', '#E6D23C', '#3F8FE0'],
-      font: 'D35', twist: 'classic', ruleCue: 'CLASSIC 45S',
+      id: 'ny', index: 0, name: 'New York, 1882', artEra: '1976 Breakout -> Neon Fever',
+      shareStart: 0, shareEnd: 18, targetSec: 68, capSec: 0,
+      bg: '#060812', frame: '#FFFFFF',
+      palette: ['#060812', '#FFFFFF', '#FF4D38', '#FF9F2E', '#30E878', '#FFE347', '#38B6FF'],
+      fwColors: [0xff4d38, 0xffd93d, 0x38b6ff, 0x30e878, 0xff5ec4],
+      backdropDim: 0.32,
+      font: 'D35', twist: 'classic', wallMotion: 'pulse', ruleCue: 'CLASSIC -> FEVER',
+      bossId: 'baron', challengeId: 'ny_windows', hpTier: 0, waves: 2,
       layout: [
-        'CCCCCCCCCCCCCC', 'CCCCCCCCCCCCCC', 'CCCCCCCCCCCCCC',
-        'GGGGGGGGGGGGGG', 'GGGGGGGGGGGGGG', 'GGGGGGGGGGGGGG',
-        'OOOOOOOOOOOOOO', 'OOOOOOOOOOOOOO'
+        'CCCCCCCCCC',
+        'C*CCCCCC*C',
+        'CCcCCCCcCC',
+        'GGGGGGGGGG',
+        'GGgGGGGgGG',
+        'OOOOOOOOOO',
+        'GG*GGGG*GG',
+        'OOOOOOOOOO'
       ]
     },
     niagara: {
-      id: 'niagara', index: 1, name: 'Niagara, 1896', artEra: '1986 Arkanoid / NES',
-      shareStart: 20, shareEnd: 38, targetSec: 36, capSec: 0,
-      bg: '#0B2838', frame: '#BCBCBC',
-      palette: ['#0B2838', '#BCBCBC', '#8B5CF6', '#F87858', '#FFD23F'],
-      font: 'D57', twist: 'sine', ruleCue: 'SINE WAVE',
+      id: 'niagara', index: 1, name: 'Niagara, 1896', artEra: '1986 Arkanoid / Hydro Surge',
+      shareStart: 18, shareEnd: 36, targetSec: 70, capSec: 0,
+      bg: '#082032', frame: '#7CE8FF',
+      palette: ['#082032', '#C6F2FF', '#8B5CF6', '#FF6B4A', '#FFD93D'],
+      fwColors: [0x38e8ff, 0x8b5cf6, 0xffd93d, 0x4dffb8, 0xff6b4a],
+      backdropDim: 0.28,
+      font: 'D57', twist: 'sine', wallMotion: 'march', ruleCue: 'SINE WAVE',
+      bossId: 'leviathan', challengeId: 'niagara_wave', hpTier: 1, waves: 2,
       layout: [
-        '...CC.........', '...cC.........', '...CC....CC...', '...cC....cC...',
-        '..CCCC..CCCC..', '.CCCCCCCCCCCC.', '.GGGGGGGGGGGG.', '.G*GG*GG*GG*G.',
-        '.GGGGGGGGGGGG.', 'gggggggggggggg', 'OOOOOOOOOOOOOO', 'OoOoOoOoOoOoOo'
+        '.CC....CC.',
+        'CCC*..*CCC',
+        'CCCCCCCCCC',
+        'GG*GGGG*GG',
+        'gggggggggg',
+        'OOOOOOOOOO',
+        'OOoOOOOoOO'
       ]
     },
     denmark: {
-      id: 'denmark', index: 2, name: 'Denmark, 1991', artEra: 'early-1990s 16-bit',
-      shareStart: 38, shareEnd: 56, targetSec: 38, capSec: 0,
-      bg: '#1B3B6C', frame: '#8C93A8',
-      palette: ['#1B3B6C', '#8C93A8', '#2F8FE0', '#F97316', '#FFE27A'],
-      font: 'D57', twist: 'gust', ruleCue: 'WIND GUST',
+      id: 'denmark', index: 2, name: 'Denmark, 1991', artEra: '16-Bit Offshore Gale',
+      shareStart: 36, shareEnd: 54, targetSec: 72, capSec: 0,
+      bg: '#102A54', frame: '#8FD3FF',
+      palette: ['#102A54', '#A8C4E0', '#2F9BFF', '#FF7B29', '#FFE77A'],
+      fwColors: [0x2f9bff, 0xffe77a, 0xff7b29, 0x52ffb8, 0xffffff],
+      backdropDim: 0.28,
+      font: 'D57', twist: 'gust', wallMotion: 'orbit', ruleCue: 'WIND GUST',
+      bossId: 'kraken', challengeId: 'denmark_rings', hpTier: 1, waves: 2,
       layout: [
-        '....ccc...ccc.', '..ccccc.cccccc', '...ccc...ccc..', '...cc....cc...',
-        '...CC....CC...', '...CC....CC...', '..CCCC..CCCC..', 'GGGGGGGGGGGGGG',
-        'G*GG*GGGG*GG*G', 'gggggggggggggg', 'OOOO.OOOO.OOOO', 'OooO.OooO.OooO',
-        'OOOO.OOOO.OOOO'
+        '..CC..CC..',
+        '.CC*CC*CC.',
+        'CCCCCCCCCC',
+        'G*GGGGGG*G',
+        'GGGGGGGGGG',
+        'OOO.OO.OOO',
+        'OOo.OO.oOO'
       ]
     },
     europe: {
-      id: 'europe', index: 3, name: 'Europe, open grid', artEra: '1996 PC (DX-Ball)',
-      shareStart: 56, shareEnd: 74, targetSec: 38, capSec: 0,
-      bg: '#000000', frame: '#C0C8D0',
-      palette: ['#000000', '#C0C8D0', '#7A2BE0', '#10A8E8', '#F89010'],
-      font: 'D57', twist: 'portals', ruleCue: 'PORTALS',
+      id: 'europe', index: 3, name: 'Europe, Open Grid', artEra: '1996 Chrome Supergrid',
+      shareStart: 54, shareEnd: 72, targetSec: 74, capSec: 0,
+      bg: '#080B18', frame: '#D6E2F0',
+      palette: ['#080B18', '#D6E2F0', '#9D4EDD', '#00C2FF', '#FF9F1C'],
+      fwColors: [0x00c2ff, 0x9d4edd, 0xff9f1c, 0x38ff9c, 0xff4d94],
+      backdropDim: 0.28,
+      font: 'D57', twist: 'portals', wallMotion: 'breathe', ruleCue: 'PORTALS',
+      bossId: 'hydra', challengeId: 'europe_storm', hpTier: 2, waves: 2,
       layout: [
-        '......C.......', '......CC......', '.....CCC......', '.....CCCC.....',
-        '....CCCCCC....', '...CCCGGCC....', '...CCGGGGCCC..', '..CCGGGGGGCC..',
-        '..CGGGOGGGGCC.', '..CGGOOOGGGGC.', '..GGGOOOOGGG..', '...GGOOOOGGG..',
-        '....GGOOGGG...', '.OOOOOOOOOOOO.', 'OOOOOOOOOOOOOO'
+        '...CCCC...',
+        '.CC*CC*CC.',
+        'CCGGGGGGCC',
+        'CG*GGGG*GC',
+        'CGOOOOOOGC',
+        '.GO*OO*OG.',
+        '.OOOOOOOO.'
       ]
     },
     vietnam: {
-      id: 'vietnam', index: 4, name: 'Vietnam, 2020', artEra: 'about 2007-2011',
-      shareStart: 74, shareEnd: 90, targetSec: 38, capSec: 0,
-      bg: '#0A0D1C', frame: '#D9A441',
-      palette: ['#0A0D1C', '#24346A', '#4A4E66', '#127C86', '#C4261E', '#D9A441'],
-      font: 'D57', twist: 'solarSplit', ruleCue: 'SOLAR SPLIT',
+      id: 'vietnam', index: 4, name: 'Vietnam, 2020', artEra: 'Solar Lacquer Boom',
+      shareStart: 72, shareEnd: 88, targetSec: 76, capSec: 0,
+      bg: '#0B1024', frame: '#F7C948',
+      palette: ['#0B1024', '#243C7A', '#565E7D', '#16A8A8', '#E6392E', '#F7C948'],
+      fwColors: [0xf7c948, 0xff5a36, 0x16d9c8, 0xffd166, 0xff3b8d],
+      backdropDim: 0.34,
+      font: 'D57', twist: 'solarSplit', wallMotion: 'rebuild', ruleCue: 'SOLAR SPLIT',
+      bossId: 'junk', challengeId: 'vietnam_chain', hpTier: 2, waves: 3,
       layout: [
-        '...cc.........', '..CC..........', '..CC....C...C.', '.CCCC..CCC.CCC',
-        '.CCCC.CCCCCCCC', '.G*G*.GGGGGGGG', '.GGGGGGGGGGGGG', 'gGgGgGgGgGgGgG',
-        'OOOOOOOOOOOOOO', '.OoOoOoOoOoOo.', '..OOOOOOOOOO..'
+        '.CC....CC.',
+        'CC*CCCC*CC',
+        'CCGGGGGGCC',
+        'C*CCGGCC*C',
+        'gGgGgGgGgG',
+        'OOOOOOOOOO',
+        '.OoOOOOoO.'
       ]
     },
     asia: {
-      id: 'asia', index: 5, name: 'Asia, coal belt', artEra: 'today (2018-2025)',
-      shareStart: 90, shareEnd: 100, targetSec: 48, capSec: 0,
-      bg: '#15171C', frame: '#777C90',
-      palette: ['#15171C', '#777C90', '#3E8C98', '#D8481E', '#FFB020', '#0E9F6E'],
-      font: 'D57', twist: 'dragonBoss', ruleCue: 'COAL DRAGON',
+      id: 'asia', index: 5, name: 'Asia, Coal Belt', artEra: 'Modern Furnace Finale',
+      shareStart: 88, shareEnd: 100, targetSec: 88, capSec: 0,
+      bg: '#141118', frame: '#FF9E3D',
+      palette: ['#141118', '#8A92A8', '#2EC4B6', '#FF4D1C', '#FFB703', '#10E88A'],
+      fwColors: [0xff4d1c, 0xffb703, 0x10e88a, 0x00e5ff, 0xff3b9a],
+      backdropDim: 0.36,
+      font: 'D57', twist: 'dragonBoss', wallMotion: 'fortress', ruleCue: 'COAL DRAGON',
+      bossId: 'dragon', challengeId: 'asia_train', hpTier: 2, waves: 2,
       layout: [
-        'C............C', 'CC..........CC', '.CC..CCCC..CC.', '.CCCCCCCCCCCC.',
-        '..CccCCCCccC..', '..C**cCCc**C..', '..CC*cCCc*CC..', '...CCCCCCCC...',
-        '..GGCcCCcCGG..', '.GGGGGGGGGGGG.', '.G.OOOOOOOO.G.', '...O.OO.OO....',
-        '....OOOOOO....'
+        'C.CCCCCC.C',
+        'CCCCCCCCCC',
+        'C**CCCC**C',
+        'CC*cCCc*CC',
+        'GGGGGGGGGG',
+        'G*OOOOOO*G',
+        '.OOOOOOOO.'
       ]
     }
   };
 
   GB.DROPS = {
-    solar:    { id: 'solar',    family: 'catch',  name: 'Solar',           effect: 'BEAM FROM PADDLE',        toast: 'SOLAR - BEAM FROM PADDLE',       glyph: '....#....|.#.....#.|...###...|..#####..|#.#####.#|..#####..|...###...|.#.....#.|....#....' },
-    wind:     { id: 'wind',     family: 'catch',  name: 'Wind',            effect: 'CLEARS SMOG, LIFTS BALLS',toast: 'WIND - CLEARS SMOG',             glyph: '..##.....|...##....|....#..##|....####.|..###....|.##.##...|.#..##...|....##...|....##...' },
-    hydro:    { id: 'hydro',    family: 'catch',  name: 'Hydro',           effect: 'SAVES BALLS, WASHES SLICK',toast: 'HYDRO - WASHES SLICK',          glyph: '....#....|....#....|...###...|..#####..|.#######.|.##.####.|.##.####.|..##.##..|...###...' },
-    nuclear:  { id: 'nuclear',  family: 'catch',  name: 'Nuclear',         effect: 'GIANT PIERCING BALL',     toast: 'NUCLEAR - PIERCE THE TRAIN',     glyph: '.##...##.|#..#.#..#|#...#...#|.#.###.#.|..#####..|.#.###.#.|#...#...#|#..#.#..#|.##...##.' },
-    geo:      { id: 'geo',      family: 'catch',  name: 'Geothermal',      effect: 'VENT SAVES NEXT BALL',    toast: 'GEO - SAFETY VENT ARMED',        glyph: '..#...#..|.#...#...|..#...#..|...#...#.|..#...#..|.........|#########|.#######.|...###...' },
-    battery:  { id: 'battery',  family: 'catch',  name: 'Battery',         effect: 'DOUBLES NEXT CATCH',      toast: 'BATTERY - DOUBLES NEXT CATCH',   glyph: '...###...|.#######.|.#.....#.|.#.###.#.|.#.###.#.|.#.###.#.|.#.###.#.|.#.....#.|.#######.' },
-    link:     { id: 'link',     family: 'catch',  name: 'Interconnector',  effect: 'SPLITS X3, BREAKS CHAINS',toast: 'LINK - SPLITS X3',               glyph: '......###|......###|....##...|###.#....|#########|###.#....|....##...|......###|......###' },
-    brownout: { id: 'brownout', family: 'dodge',  name: 'Brownout',        effect: 'SMALL BAT, 2X SHARE',     toast: 'BROWNOUT - SMALL BAT',           glyph: '..#####..|.#.....#.|.#..#..#.|.#.#.#.#.|..#...#..|...###...|.........|...###...|....#....' },
-    curtail:  { id: 'curtail',  family: 'dodge',  name: 'Curtailment',     effect: 'NO BREAKS FOR 5S',        toast: 'CURTAILMENT - NO BREAKS 5S',     glyph: '..#####..|.#.....#.|#.....#.#|#....#..#|#...#...#|#..#....#|#.#.....#|.#.....#.|..#####..' },
-    trip:     { id: 'trip',     family: 'dodge',  name: 'Breaker trip',    effect: 'LOSE A LIFE',             toast: 'BREAKER TRIP - LIFE LOST',       glyph: '.....##..|....##...|...##....|..######.|.....##..|....##...|...##....|..##.....|..#......' },
-    fusion:   { id: 'fusion',   family: 'gamble', name: 'Fusion',          effect: '3-ROW BLAST OR BLANK',    toast: 'FUSION - 3-ROW BLAST OR BLANK',  glyph: '....#....|.#..#..#.|..#.#.#..|....#....|####.####|....#....|..#.#.#..|.#..#..#.|....#....' },
-    gas:      { id: 'gas',      family: 'gamble', name: 'Gas price shock', effect: '5X SCORE, WALL DROPS',    toast: 'GAS SHOCK - 5X SCORE',           glyph: '....#....|...##....|...###...|..####.#.|.##.####.|.##..###.|.#....##.|.##..##..|..####...' },
-    negative: { id: 'negative', family: 'gamble', name: 'Negative prices', effect: '1-HIT BRICKS, SHARE DRIPS',toast: 'NEGATIVE PRICES - 1-HIT BRICKS',glyph: '..#####..|.#######.|#########|#########|##.....##|#########|#########|.#######.|..#####..' },
-    flip:     { id: 'flip',     family: 'gamble', name: 'Polarity flip',   effect: 'UP IS DOWN 8S',           toast: 'POLARITY FLIP - CONTROLS FLIP',  glyph: '..#......|.###.....|#.#.#....|..#...#..|..#...#..|..#...#..|....#.#.#|.....###.|......#..' }
+    rockets:  { id: 'rockets',  family: 'catch',  weapon: true, name: 'Firework Rockets', effect: 'HOMING FIREWORK SALVO',    toast: 'ROCKETS - FIREWORK BARRAGE!',     color: '#FF4D6D', glyph: '....#....|...###...|...###...|..#####..|..#.#.#..|.##.#.##.|##..#..##|...###...|..#...#..' },
+    solar:    { id: 'solar',    family: 'catch',  weapon: true, name: 'Solar Lances',     effect: 'TWIN BAT LASER LANCES',    toast: 'SOLAR - TWIN LANCES!',            color: '#FFD93D', glyph: '....#....|.#.....#.|...###...|..#####..|#.#####.#|..#####..|...###...|.#.....#.|....#....' },
+    wind:     { id: 'wind',     family: 'catch',  weapon: true, name: 'Wind Cyclone',     effect: 'TORNADO RIPS BRICKS',      toast: 'WIND - CYCLONE TORNADO!',         color: '#52FFB8', glyph: '..##.....|...##....|....#..##|....####.|..###....|.##.##...|.#..##...|....##...|....##...' },
+    hydro:    { id: 'hydro',    family: 'catch',  weapon: true, name: 'Hydro Wave',       effect: 'TIDAL WAVE SWEEPS WALL',   toast: 'HYDRO - TIDAL SURGE!',            color: '#38E8FF', glyph: '....#....|....#....|...###...|..#####..|.#######.|.##.####.|.##.####.|..##.##..|...###...' },
+    nuclear:  { id: 'nuclear',  family: 'catch',  weapon: true, name: 'Nuclear Plasma',   effect: 'PLASMA SUN + SHOCKWAVE',   toast: 'NUCLEAR - PLASMA SUN!',           color: '#A3FF33', glyph: '.##...##.|#..#.#..#|#...#...#|.#.###.#.|..#####..|.#.###.#.|#...#...#|#..#.#..#|.##...##.' },
+    geo:      { id: 'geo',      family: 'catch',  weapon: true, name: 'Geothermal',       effect: 'FLOOR MAGMA ERUPTIONS',    toast: 'GEO - MAGMA ERUPTION!',           color: '#FF7B29', glyph: '..#...#..|.#...#...|..#...#..|...#...#.|..#...#..|.........|#########|.#######.|...###...' },
+    link:     { id: 'link',     family: 'catch',  weapon: true, name: 'Interconnector',   effect: 'CHAIN LIGHTNING + X3',     toast: 'LINK - CHAIN LIGHTNING!',         color: '#7CE8FF', glyph: '......###|......###|....##...|###.#....|#########|###.#....|....##...|......###|......###' },
+    battery:  { id: 'battery',  family: 'catch',  weapon: false, name: 'Battery Core',    effect: 'OVERCHARGES WEAPON',       toast: 'BATTERY - OVERCHARGE READY!',     color: '#FFE066', glyph: '...###...|.#######.|.#.....#.|.#.###.#.|.#.###.#.|.#.###.#.|.#.....#.|.#######.|...###...' },
+    brownout: { id: 'brownout', family: 'dodge',  weapon: false, name: 'Brownout',        effect: 'SMALL BAT, 2X SHARE',      toast: 'BROWNOUT - SMALL BAT',            color: '#DC2626', glyph: '..#####..|.#.....#.|.#..#..#.|.#.#.#.#.|..#...#..|...###...|.........|...###...|....#....' },
+    curtail:  { id: 'curtail',  family: 'dodge',  weapon: false, name: 'Curtailment',     effect: 'NO BREAKS 5S, FREEZE',     toast: 'CURTAILMENT - NO BREAKS 5S',      color: '#DC2626', glyph: '..#####..|.#.....#.|#.....#.#|#....#..#|#...#...#|#..#....#|#.#.....#|.#.....#.|..#####..' },
+    trip:     { id: 'trip',     family: 'dodge',  weapon: false, name: 'Breaker Trip',    effect: 'LOSE A LIFE',              toast: 'BREAKER TRIP - LIFE LOST',        color: '#EF4444', glyph: '.....##..|....##...|...##....|..######.|.....##..|....##...|...##....|..##.....|..#......' },
+    fusion:   { id: 'fusion',   family: 'gamble', weapon: false, name: 'Fusion Gamble',   effect: '3-ROW NOVA OR TURBO',      toast: 'FUSION - 3-ROW BLAST OR TURBO',   color: '#F59E0B', glyph: '....#....|.#..#..#.|..#.#.#..|....#....|####.####|....#....|..#.#.#..|.#..#..#.|....#....' },
+    gas:      { id: 'gas',      family: 'gamble', weapon: false, name: 'Gas Price Shock', effect: '5X SCORE, WALL DROPS',     toast: 'GAS SHOCK - 5X SCORE!',           color: '#F59E0B', glyph: '....#....|...##....|...###...|..####.#.|.##.####.|.##..###.|.#....##.|.##..##..|..####...' },
+    negative: { id: 'negative', family: 'gamble', weapon: false, name: 'Negative Prices', effect: '1-HIT BRICKS, DRIP',       toast: 'NEGATIVE PRICES - 1-HIT BRICKS',  color: '#F59E0B', glyph: '..#####..|.#######.|#########|#########|##.....##|#########|#########|.#######.|..#####..' },
+    flip:     { id: 'flip',     family: 'gamble', weapon: false, name: 'Polarity Flip',   effect: 'FLIPPED, 1-HIT COAL',      toast: 'POLARITY FLIP - CONTROLS FLIP',   color: '#F59E0B', glyph: '..#......|.###.....|#.#.#....|..#...#..|..#...#..|..#...#..|....#.#.#|.....###.|......#..' }
   };
 
   GB.DROP_IDS = Object.keys(GB.DROPS);
+  GB.WEAPON_IDS = ['rockets', 'solar', 'wind', 'hydro', 'nuclear', 'geo', 'link'];
+
+  // Named weapon fusions when two active weapons combine.
+  GB.FUSIONS = {
+    'link+rockets':   { id: 'thunder_barrage',  name: 'THUNDER BARRAGE',  color: '#7CE8FF', shell: 'crackle', desc: 'LIGHTNING ROCKETS' },
+    'rockets+solar':  { id: 'solar_salvo',      name: 'SOLAR SALVO',      color: '#FFD93D', shell: 'willow',  desc: 'GOLDEN BEAM ROCKETS' },
+    'geo+rockets':    { id: 'volcano_sky',      name: 'VOLCANO SKY',      color: '#FF6B2B', shell: 'palm',    desc: 'MAGMA ROCKET STORM' },
+    'link+solar':     { id: 'prism_storm',      name: 'PRISM STORM',      color: '#C77DFF', shell: 'crackle', desc: 'FORKED BEAM ARCS' },
+    'hydro+wind':     { id: 'typhoon_deluge',   name: 'TYPHOON DELUGE',   color: '#38E8FF', shell: 'glitter', desc: 'MEGA CYCLONE WAVE' },
+    'nuclear+rockets':{ id: 'supernova_finale', name: 'SUPERNOVA FINALE', color: '#A3FF33', shell: 'finale',  desc: 'PLASMA STARBURST' }
+  };
+
+  GB.BOSSES = {
+    baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 69,  maxDps: 2.85, w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
+    leviathan: { id: 'leviathan', eraId: 'niagara', name: 'BOILER LEVIATHAN',  maxHp: 70,  maxDps: 2.9,  w: 800, h: 520, weakOffY:  0.09, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
+    kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 71,  maxDps: 2.95, w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
+    hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 73,  maxDps: 3.0,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
+    junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 75,  maxDps: 3.05, w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
+    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 156, maxDps: 3.15, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
+  };
+
+  GB.CHALLENGES = {
+    ny_windows:    { id: 'ny_windows',    eraId: 'ny',      name: 'LIGHT THE WINDOWS',   goal: 8,  duration: 12, color: 0xffd93d },
+    niagara_wave:  { id: 'niagara_wave',  eraId: 'niagara', name: 'RIDE THE WAVE',       goal: 10, duration: 12, color: 0x38e8ff },
+    denmark_rings: { id: 'denmark_rings', eraId: 'denmark', name: 'THREAD THE RINGS',    goal: 10, duration: 12, color: 0x52ffb8 },
+    europe_storm:  { id: 'europe_storm',  eraId: 'europe',  name: 'KEEP 8 BALLS ALIVE',  goal: 16, duration: 12, color: 0x9d4edd },
+    vietnam_chain: { id: 'vietnam_chain', eraId: 'vietnam', name: 'DEFUSE THE CHAIN',    goal: 7,  duration: 12, color: 0xf7c948 },
+    asia_train:    { id: 'asia_train',    eraId: 'asia',    name: 'RACE THE COAL TRAIN', goal: 6,  duration: 13, color: 0xff4d1c }
+  };
+
+  GB.COMBO_RANKS = [
+    { min: 0,  label: '',            color: '#FFFFFF' },
+    { min: 3,  label: 'SPARK',       color: '#38E8FF' },
+    { min: 8,  label: 'BLAZE',       color: '#FFD93D' },
+    { min: 15, label: 'INFERNO',     color: '#FF7B29' },
+    { min: 25, label: 'SUPERNOVA',   color: '#FF4D94' },
+    { min: 40, label: 'FEVER DREAM', color: '#A3FF33' }
+  ];
 
   GB.ENEMIES = {
     smog:  { id: 'smog',  hardCounter: 'wind',    softSec: 6 },

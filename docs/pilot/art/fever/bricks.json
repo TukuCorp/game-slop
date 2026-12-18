@@ -1,0 +1,186 @@
+{
+ "frames": {
+  "coal": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 320
+   }
+  },
+  "coal-cracked": {
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 320
+   }
+  },
+  "coal-broken": {
+   "frame": {
+    "x": 1280,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 320
+   }
+  },
+  "gas": {
+   "frame": {
+    "x": 1920,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 320
+   }
+  },
+  "oil": {
+   "frame": {
+    "x": 0,
+    "y": 320,
+    "w": 640,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 320
+   }
+  },
+  "furnace": {
+   "frame": {
+    "x": 640,
+    "y": 320,
+    "w": 640,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 320
+   }
+  },
+  "locked": {
+   "frame": {
+    "x": 1280,
+    "y": 320,
+    "w": 640,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 320
+   }
+  },
+  "gold": {
+   "frame": {
+    "x": 1920,
+    "y": 320,
+    "w": 640,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 320
+   }
+  }
+ },
+ "animations": {
+  "bricks": [
+   "coal",
+   "coal-cracked",
+   "coal-broken",
+   "gas",
+   "oil",
+   "furnace",
+   "locked",
+   "gold"
+  ]
+ },
+ "meta": {
+  "image": "bricks.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2560,
+   "h": 960
+  },
+  "scale": "1",
+  "fps": 8
+ }
+}

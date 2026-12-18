@@ -1,0 +1,25 @@
+{
+ "task": "Gridbreaker fever dream",
+ "claims": [
+  {
+   "id": "build",
+   "claim": "the game builds to one file under 9 MB with all art, every src file within 1000 lines",
+   "run": "python -X utf8 games/energy-pilot/build.py",
+   "expect_output": "Built .*\\(6\\.\\d+ MB\\) \\| 50 art/music keys"
+  },
+  {
+   "id": "natural-run",
+   "claim": "a bat-only bot plays all six eras to a win in 5 to 9 minutes with no errors",
+   "run": "python -X utf8 .verify/checks/gridbreaker_run.py _bbassets/verify-run",
+   "expect_output": "OK win in \\d+s, 18 beats",
+   "timeout": 900
+  },
+  {
+   "id": "suite",
+   "claim": "the full game test suite passes",
+   "run": "python -u -X utf8 games/energy-pilot/test_game.py _bbassets/verify-shots",
+   "expect_output": "ALL PASS",
+   "timeout": 1800
+  }
+ ]
+}

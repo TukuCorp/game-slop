@@ -1,0 +1,62 @@
+# fvart — generated art and music for the Gridbreaker fever dream
+
+Completed 2026-12-18. All assets are in `docs/pilot/art/fever/` (21 manifest assets, 19 prompts in `prompts/`, `manifest.json`). Throwaway sources, raw Flow downloads, scripts and previews are in `_bbassets/fever/` (`raw/`, `inspect/`, `*.py`).
+
+**Pilot:** `bg-ny.png` and `boss-baron.png` were generated, inspected, finalized and reported with `hc send t1xr "fvart pilot ready: docs/pilot/art/fever/"` (`{"started":true,"status":"done","turn":1}`) before the rest of the set was generated.
+
+**Verification:** `python -X utf8 _bbassets/fever/verify_all.py` -> `VERIFY: ALL PASS` (21/21 manifest files exist with matching names and sizes; all 8 cutouts are RGBA with `transparent > 0.5` and `corners_clear: true`; both atlases contain every required frame in order; 19/19 prompt files exist). `banana.py check` was also run on every PNG; every cutout reported `corners_clear: true` and transparent 0.515–0.720. Every final image was opened and looked at (including composites on loud magenta/dark backgrounds), the 72×36 brick sheet was inspected at 4× zoom, and waveforms of all three audio files were inspected. All 16 image files live under `docs/pilot/art/fever/`.
+
+## Files
+
+| File | Size | Tries | Quality (honest one-liner) |
+|---|---|---|---|
+| `style-key.png` | 1600×900, RGB | 1 img / 1 run | Strong style anchor: thick gouache fireworks-festival-meets-power-station poster with upside-down city, turbines and rivers of light; no text; mark faintly in place bottom-right. |
+| `bg-ny.png` | 1080×1920, RGB | 1 img / 1 run | Good ink-engraved gaslit New York 1882: filament bulbs/fireworks top, brownstones middle, copper pipes/lit street bottom; middle reads a little detailed but stays mid-dark. |
+| `bg-niagara.png` | 1080×1920, RGB | 1 img / 1 run | Distinct Art Nouveau teal/brass Niagara with liquid-electric falls top, very calm misty gorge in the middle and brass turbine-cathedral row at bottom; spires read a bit church-like. |
+| `bg-denmark.png` | 1080×1920, RGB | 1 img / 2 runs (1 image_wait timeout) | Cold Nordic screenprint storm with giant turbine petals/dawn top, calm dark slate sea middle and turbines blooming from crashing foam with orange beacon lights; clean and on-brief. |
+| `bg-europe.png` | 1080×1920, RGB | 1 img / 1 run | Rich Baroque crimson/gold festoon curtain and lanterns top, very calm umber hills with subtle gold pylon lattice middle, gilded pylon carnival/carousel bottom; excellent and distinct. |
+| `bg-vietnam.png` | 1080×1920, RGB | 1 img / 1 run | Beautiful lacquer-silk monsoon sunset with lanterns/cloud-dragons top and solar-panel dragon-scale roofs/lanterns bottom; lower half of the middle 70% (rain-haze town) is busier than the calmest backdrops. |
+| `bg-asia.png` | 1080×1920, RGB | 1 img / 2 runs (1 start timeout) | Spectacular ink/mineral volcano fireworks sky, terraced coal city/cooling towers middle and lava river/jade terraces bottom; middle 70% is the busiest of the six backdrops and will benefit most from a dim overlay in game. |
+| `boss-baron.png` | 1400×1000, RGBA | 1 img / 1 run | Solid copper-and-verdigris DC-dynamo golem with coils, gold eyes and obvious chest spark-gap weak spot; arms slightly asymmetric, less dramatic than the later bosses, clean alpha. |
+| `boss-leviathan.png` | 1400×1000, RGBA | 3 img / 5 runs (2 Flow provider refusals) | Clean compact brass riveted boiler sea-beast with paddle fins, porthole eyes and blazing cyan turbine-heart weak spot; reads friendlier/cuter than menacing, and its copper stacks have no steam (removed to avoid clipped steam clouds). |
+| `boss-kraken.png` | 1400×1000, RGBA | 3 img / 5 runs (1 start timeout, 1 connection error) | Excellent tar-black oil-dripping kraken clutching a detailed offshore drilling rig with a glaring forehead flame-core weak spot and dangling oil drops; full silhouette preserved with clean alpha. |
+| `boss-hydra.png` | 1400×1000, RGBA | 1 img / 1 run | Striking crimson/gold three-headed gas-pipe hydra with brass claw arms and three cobalt flames; fills 95% height but only 63% width in the 1400×1000 frame (tall narrow pose). |
+| `boss-junk.png` | 1400×1000, RGBA | 1 img / 1 run | Gorgeous haunted coal junk with dragon prow, three glowing ribbed sails, jade ghost lanterns, chains, chunky smog and a blazing furnace-porthole weak spot; prow face is more fierce cartoon than horror. |
+| `boss-dragon.png` | 1400×1000, RGBA | 1 img / 1 run | The best image of the set: iconic colossal Eastern dragon of stacked coal slabs veined in jade, sweeping antlers, raised claws and a blazing furnace heart weak spot; alpha and margins clean. |
+| `weapons.png` | 2370×1338, RGBA | 1 img / 1 run | Crisp 16-sprite sheet cut with `banana.py sprites --grid 6x3 --count 16` (frames 395×446, `cut_edges []`), all in exact required order on transparent RGBA. |
+| `weapons.json` | atlas, 16 frames × 395×446 | same run | Phaser/Pixi atlas with all 16 required frame names, `animations.weapons` listing all 16, `fps 12`, meta size matching `weapons.png`; pivots center (0.5, 0.5). |
+| `bricks.png` | 2560×960, RGBA | 2 img / 5 runs (3 start timeouts) | Readable, chunky, well-lit bricks in exact 2:1 640×320 frames (8 frames in rows 1–2 of a 4×3 sheet; blank row 3 keeps alpha coverage > 0.5); all 8 read clearly at 72×36, though gas and locked sit slightly smaller in-frame. |
+| `bricks.json` | atlas, 8 frames × 640×320 | same run | Phaser/Pixi atlas with all 8 required frame names in order, `animations.bricks` listing all 8, `fps 8`, every frame exactly 2:1; pivots center (0.5, 0.5). |
+| `title.png` | 1080×1920, RGB | 1 img / 2 runs (1 start timeout) | Strong portrait title: calm dark top third, coal dragon with furnace chest in upper-middle, calm dark lower-middle band for buttons, rockets/fireworks fanning up both sides; bottom launcher reads more like a brass mortar/turret than a flat arcade paddle. |
+| `music-drive.wav` | 60.0 s, −13.9 LUFS, peak −2.0 dBTP, LRA 2.8 | 1 generation (2 takes) | Flow Music took "Arcade Fireworks" (1:00, heroic hybrid arcade), steady full energy from bar 1 and building toward the end; not auditioned by ear, waveforms/metrics only. |
+| `music-boss.wav` | 59.38 s, −13.8 LUFS, peak −2.0 dBTP, LRA 3.5 | 1 generation (1 take) | Flow Music took "Colossal Siege" (1:00, aggressive orchestral hybrid) with blockier/heavier energy and a loud second half; 59.38 s because 1.09 s of leading digital silence was trimmed, so it is ~0.6 s short of a bar-exact 39 bars at 156 BPM. |
+| `music-finale.wav` | 45.0 s, −13.9 LUFS, peak −1.9 dBTP, LRA 5.1 | 1 generation (1 take) | Flow Music took "Triumphant Sunrise" (0:45, triumphant orchestral electronic) with a quiet fanfare open, mid bridge, loud climax and resolved fade; not auditioned by ear. |
+
+Also delivered: `docs/pilot/art/fever/manifest.json` (21 entries, all names/sizes/alpha/notes, including boss pivots at (0.5, 0.5) and weak-spot fractions) and 19 prompt files in `docs/pilot/art/fever/prompts/` (one per asset: `style-key`, six `bg-*`, six `boss-*`, `weapons`, `bricks`, `title`, three `music-*`).
+
+## What is weak
+
+- **Backdrop middle-70% busyness:** `bg-asia.png` and `bg-vietnam.png` carry the most detail and luminance inside the middle 70%; `bg-ny.png` brownstones are also fairly detailed. They are still darker than the top/bottom spectacle, but the game should consider a dim/blur playfield scrim. `bg-denmark.png`, `bg-europe.png` and `bg-niagara.png` are the calmest and will give bricks/balls the easiest read.
+- **Leviathan tone:** `boss-leviathan.png` reads as a charming steampunk puffer-boiler rather than a terrifying leviathan, and it has no steam plume (the steam kept reaching the frame edge and getting clipped). It is still clearly a riveted brass boiler sea beast with a bright cyan weak spot.
+- **Hydra framing:** `boss-hydra.png` is a tall pose: it fills 95% of the 1000 px height but only 63% of the 1400 px width. Its blue flame tips come within ~23 px of the top edge (fully inside, not clipped).
+- **Boss fitting / alpha:** To keep every tentacle/horn/claw and keep transparent coverage above 0.5, `boss-kraken.png`, `boss-junk.png` and `boss-dragon.png` were contain-fitted from raw 16:9 onto a 1400×1000 transparent canvas with small transparent top/bottom padding (no distortion, sprites fill 78–94% width and 86–90% height). `boss-baron.png`, `boss-leviathan.png` and `boss-hydra.png` are direct center-crops of raw 16:9 art to 7:5. On those center-cropped bosses the rightmost part of Flow's bottom-right sparkle mark falls outside the final crop; it was never erased or painted out, and the original raws are in `_bbassets/fever/raw/`.
+- **Brick proportions and relative size:** The model drew the brick art at roughly 1.7–1.85:1 inside the cells rather than exactly 2:1. The final atlas frames are normalized to exact 2:1 (640×320) by contain-fitting each alpha-trimmed brick from the clean second sheet, so nothing is stretched or clipped. Because the gas flame and the locked brick's chains determine their taller bounding boxes, `gas` and `locked` occupy about 15–20% less width/height inside their frames than coal/oil/gold; all 8 are still clearly readable at 72×36. The bottom row of `bricks.png` is intentionally blank to keep real transparency above 0.5.
+- **Weapons sheet:** `rocket-big` reads a little like a retro toy spaceship/sparkler rocket, and `lance` reads as a sun-sword/spear rather than a pure beam. All 16 sprites are present in the exact required order, clean on transparent RGBA, with no sprite touching its cell border (`cut_edges []`).
+- **Title paddle:** The bottom firing device in `title.png` reads as a chunky brass mortar/turret rather than a flat horizontal paddle. The title still clearly shows bars fired upward into the coal dragon, with calm dark space in the top third and the lower-middle band.
+- **Music:** I cannot hear audio; I only measured duration, loudness, true peak and per-second RMS/waveform shapes. Please have the owner listen to the three tracks before shipping. `music-boss.wav` is 59.38 s (not 60.0 s) because the generated take began with 1.09 s of digital silence and only contained 59.43 s of actual music; trimming the silence gives an immediate loop start but is ~0.6 s short of a bar-exact 39-bar loop at 156 BPM. `music-drive.wav` is exactly 60.0 s (30 bars at 120 BPM), `music-finale.wav` exactly 45.0 s (24 bars at 128 BPM).
+- **Tooling / ledger for music:** `banana.py music` failed at `music_start` because Flow Music replaced its composer panel with a chat-based Producer UI (`TimeoutError: No element matches selector ... (Open|Toggle) compose panel`). I did not bypass any sign-in, captcha or payment prompt; the account was signed in and no payment was requested. The three free tracks were generated through the new Flow Music chat UI in Helium via `browse`, downloaded as WAV via the song's More options > Download > WAV menu, then trimmed/loudness-normalized with `banana.py trim`. Because the music step was not run through `banana.py`, `~/.banana/ledger.jsonl` has no music rows from this run; credits are 0. The unused drive take ("Arcade Breakout") remains in `_bbassets/fever/raw/` as a throwaway file.
+- **Sparkle mark:** Flow's bottom-right sparkle mark was left untouched in every raw image; on the raw weapons and bricks sheets it lands only in the empty bottom-right cell, away from every sprite. It is not retouched or removed anywhere.
+
+## Skipped
+
+Nothing required by the brief was skipped. All 21 manifest names exist and are final. No video clips, paid calls, Google Photos uploads, game-code edits or git commands were run. The only unused candidate is the second `music-drive` take ("Arcade Breakout"), kept in `_bbassets/fever/raw/music-drive-take1-breakout.wav` because "Arcade Fireworks" loops better without a quiet first second.
+
+## Credits
+
+**Credits spent: 0.** In fact all image and music generation was free; no video calls were made. Live ledger output as of completion:
+
+```
+{"file": "C:\\Users\\tukum\\.banana\\ledger.jsonl", "projects": {"game-slop": {"credits": 0, "image": 77, "video": 0, "music": 0}, "art": {"credits": 0, "image": 7, "video": 0, "music": 0}}}
+```
+
+(`game-slop` image count includes the earlier image-ledger baseline plus this run's 21 generated images and failed/redo attempts; every row has `credits: 0`. Music was generated free through Flow Music's chat UI and therefore has no ledger rows, as noted above.)

@@ -1,0 +1,151 @@
+{
+  "files": [
+    {
+      "name": "style-key.png",
+      "w": 1600,
+      "h": 900,
+      "alpha": false,
+      "note": "Wide 16:9 style master: fireworks festival colliding with a power station. Sets thick gouache brushwork, chunky carved shapes, hard warm rim light and cadmium pigment for every later image. Opaque RGB; Flow sparkle mark left in place."
+    },
+    {
+      "name": "bg-ny.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait 9:16 backdrop, New York 1882: gaslit brownstones, copper pipes and strings of glowing Edison filament bulbs with fireworks bursting at top and bottom; middle 70% kept mid-dark and lower-contrast for bricks and balls. Opaque RGB. Tries: 1."
+    },
+    {
+      "name": "boss-baron.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "note": "Boss 1 (NY): Dynamo Baron, 1880s DC dynamo and copper-coil golem, front view, transparent RGBA. Pivot center (0.5, 0.5); glowing chest weak spot at (0.5, 0.42). Flow sparkle mark in clear bottom-right margin. Tries: 1."
+    },
+    {
+      "name": "bg-niagara.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait 9:16 backdrop, Niagara 1896: liquid-electric waterfall and electric foam at top, Art Nouveau brass tracery and calm mid-dark teal gorge in the middle 70%, brass turbine cathedrals with rose windows and turbine wheels at bottom. Opaque RGB. Tries: 1."
+    },
+    {
+      "name": "bg-denmark.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait 9:16 backdrop, Denmark 1991: North Sea storm clouds and huge turbine petals against cold rose dawn at top, calm mid-dark slate-teal storm sea in the middle 70%, white turbines rising like flowers from crashing foam with orange nacelle lights at bottom. Opaque RGB. Tries: 2 (first run timed out with no image)."
+    },
+    {
+      "name": "bg-europe.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait 9:16 backdrop, Europe open grid: Baroque crimson-and-gold festoon curtain, lanterns and fireworks at top; calm mid-dark umber rolling land with fine gold pylon lattice in the middle 70%; gilded carnival of lattice pylons, bulbs, bunting and carousel arches at bottom. Opaque RGB. Tries: 1."
+    },
+    {
+      "name": "bg-vietnam.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait 9:16 backdrop, Vietnam 2020: monsoon sunset with hanging silk lanterns and golden cloud-dragon ribbons at top; calm mid-dark rain-haze town and sky in the middle 70%; foreground rooftops of blue solar panels like dragon scales with glowing lanterns and lotus leaves at bottom. Opaque RGB. Tries: 1."
+    },
+    {
+      "name": "bg-asia.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait 9:16 backdrop, Asia coal belt: volcano and colossal ember/jade fireworks at top; mid-dark terraced coal city, cooling towers and conveyors in the middle 70%; ember lava river, jade terraces and glowing mine gates at bottom. Opaque RGB. Tries: 2 (first run failed at Flow start, no image)."
+    },
+    {
+      "name": "boss-leviathan.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "note": "Boss 2 (Niagara): Steam Boiler Leviathan, riveted brass/iron boiler sea-beast with paddle-wheel fins, cyan porthole eyes and copper stacks. Pivot center (0.5, 0.5); glowing turbine-heart weak spot at (0.50, 0.59). Flow sparkle mark in clear bottom-right margin. Tries: 3 images (2 earlier runs refused by Flow provider filter; 2 earlier images rejected for clipped fins/steam)."
+    },
+    {
+      "name": "boss-kraken.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "note": "Boss 3 (Denmark): Oil Kraken, tar-black oil-dripping octopus clutching an offshore drilling rig, glowing forehead flame core. Pivot center (0.5, 0.5); weak spot at (0.49, 0.30). Flow sparkle mark in clear bottom-right margin. Tries: 3 images; final constructed from the compact 2nd image (cropped 2300x1530, scaled to 1400x931, 34px transparent pad) so no tentacle tip is clipped."
+    },
+    {
+      "name": "boss-hydra.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "note": "Boss 4 (Europe): Gas Hydra, three-headed crimson-and-gold gas-pipe hydra with brass valve heads breathing cobalt-blue flames and clawed pipe arms. Pivot center (0.5, 0.5); glowing furnace-valve weak spot at (0.50, 0.61). Flow sparkle mark at bottom-right margin. Tries: 1."
+    },
+    {
+      "name": "boss-junk.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "note": "Boss 5 (Vietnam): Smog Junk, haunted coal-fired junk ship with dragon prow, three ribbed glowing sails, jade ghost lanterns, chains and chunky smog coils; blazing dragon-pearl furnace porthole weak spot. Pivot center (0.5, 0.5); weak spot at (0.50, 0.69). Flow sparkle mark intact in clear bottom-right margin. Tries: 1."
+    },
+    {
+      "name": "boss-dragon.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "note": "Boss 6 (Asia, finale): Coal Dragon, colossal Eastern dragon armoured in stacked anthracite slabs with jade mineral veins, huge antlers, raised claws and coiled body; blazing furnace-heart chest weak spot at (0.50, 0.61). Pivot center (0.5, 0.5). Flow sparkle mark intact in clear bottom-right margin. Tries: 1. Spoiler: the best image of the set."
+    },
+    {
+      "name": "weapons.png",
+      "w": 2370,
+      "h": 1338,
+      "alpha": true,
+      "note": "Transparent RGBA sprite sheet cut with banana.py sprites (6x3 grid, 16 used cells, cut_edges []); 16 frames of 395x446 px, all pivots center (0.5, 0.5); Flow sparkle mark sits in the empty bottom-right cell of the raw sheet, not on any sprite. Tries: 1."
+    },
+    {
+      "name": "weapons.json",
+      "w": 0,
+      "h": 0,
+      "alpha": false,
+      "note": "Phaser/Pixi JSON atlas for weapons.png: 16 named frames in order rocket, rocket-big, lance, tornado, wave, plasma, vent, bolt, battery, cannon-left, cannon-right, shell-peony, shell-willow, shell-ring, shell-crackle, shell-comet; each 395x446 px; animations.weapons lists all 16; fps 12; pivots (0.5, 0.5)."
+    },
+    {
+      "name": "bricks.png",
+      "w": 2560,
+      "h": 960,
+      "alpha": true,
+      "note": "Transparent RGBA sprite sheet, 8 frames each exactly 640x320 px (2:1 bricks), layout 4x2 in rows 1-2 plus blank bottom row (transparent 0.551, corners_clear true). Sprites alpha-trimmed from clean 3x3 raw sheet (banana.py sprites reported cut_edges []) and contain-fitted to exact 2:1 frames; all pivots center (0.5, 0.5); readable at 72x36. Tries: 2 images (first sheet had the gas flame bleeding across a grid cell into the coal cell and was rejected)."
+    },
+    {
+      "name": "bricks.json",
+      "w": 0,
+      "h": 0,
+      "alpha": false,
+      "note": "Phaser/Pixi JSON atlas for bricks.png: 8 named frames in order coal, coal-cracked, coal-broken, gas, oil, furnace, locked, gold; each frame 640x320 px (exact 2:1); animations.bricks lists all 8; fps 8; pivots (0.5, 0.5)."
+    },
+    {
+      "name": "title.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait 9:16 title screen, Asia finale: coal dragon with blazing furnace chest in the middle band; glowing brass paddle at the bottom firing a fan of rockets and fireworks up both sides into the dragon; top third is calm dark ink-jade sky for the title and the lower-middle band (62-82%) is calm dark space for buttons. Opaque RGB. Tries: 1 image (2 runs, first failed at Flow start)."
+    },
+    {
+      "name": "music-drive.wav",
+      "w": 0,
+      "h": 0,
+      "alpha": false,
+      "note": "Music loop, 60.0 s, 120 BPM (30 bars), -13.9 LUFS, peak -2.0 dBTP, LRA 2.8. Driving brass, taiko and electronic arcade loop. Flow Music chat take 'Arcade Fireworks' (1:00, heroic hybrid arcade), chosen over 'Arcade Breakout' for loop energy (no fade-in); trimmed with banana.py trim --start 0 --length 60. Free. Tries: 1 generation (2 takes)."
+    },
+    {
+      "name": "music-boss.wav",
+      "w": 0,
+      "h": 0,
+      "alpha": false,
+      "note": "Music loop, 59.38 s, target 156 BPM; heavier/faster low brass, double-time taiko, anvils, industrial bass. Flow Music chat take 'Colossal Siege' (1:00, aggressive orchestral hybrid); raw had 1.09 s leading digital silence, trimmed from 1.08 s with banana.py trim (--start 1.08 --length 59.44), so the loop starts on the music and is about 0.6 s short of a bar-exact 39 bars. -13.8 LUFS, peak -2.0 dBTP, LRA 3.5. Free. Tries: 1 generation (1 take)."
+    },
+    {
+      "name": "music-finale.wav",
+      "w": 0,
+      "h": 0,
+      "alpha": false,
+      "note": "Triumphant finale cue, 45.0 s, 128 BPM (24 bars), -13.9 LUFS, peak -1.9 dBTP, LRA 5.1, ends on a resolved fade. Jubilant brass, wordless choir pad, taiko, timpani, bells. Flow Music chat take 'Triumphant Sunrise' (0:45, triumphant orchestral electronic); trimmed with banana.py trim --start 0 --length 45. Free. Tries: 1 generation (1 take)."
+    }
+  ]
+}

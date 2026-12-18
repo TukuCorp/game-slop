@@ -1,0 +1,354 @@
+{
+ "frames": {
+  "rocket": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "rocket-big": {
+   "frame": {
+    "x": 395,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "lance": {
+   "frame": {
+    "x": 790,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "tornado": {
+   "frame": {
+    "x": 1185,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "wave": {
+   "frame": {
+    "x": 1580,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "plasma": {
+   "frame": {
+    "x": 1975,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "vent": {
+   "frame": {
+    "x": 0,
+    "y": 446,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "bolt": {
+   "frame": {
+    "x": 395,
+    "y": 446,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "battery": {
+   "frame": {
+    "x": 790,
+    "y": 446,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "cannon-left": {
+   "frame": {
+    "x": 1185,
+    "y": 446,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "cannon-right": {
+   "frame": {
+    "x": 1580,
+    "y": 446,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "shell-peony": {
+   "frame": {
+    "x": 1975,
+    "y": 446,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "shell-willow": {
+   "frame": {
+    "x": 0,
+    "y": 892,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "shell-ring": {
+   "frame": {
+    "x": 395,
+    "y": 892,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "shell-crackle": {
+   "frame": {
+    "x": 790,
+    "y": 892,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  },
+  "shell-comet": {
+   "frame": {
+    "x": 1185,
+    "y": 892,
+    "w": 395,
+    "h": 446
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 395,
+    "h": 446
+   },
+   "sourceSize": {
+    "w": 395,
+    "h": 446
+   }
+  }
+ },
+ "animations": {
+  "weapons": [
+   "rocket",
+   "rocket-big",
+   "lance",
+   "tornado",
+   "wave",
+   "plasma",
+   "vent",
+   "bolt",
+   "battery",
+   "cannon-left",
+   "cannon-right",
+   "shell-peony",
+   "shell-willow",
+   "shell-ring",
+   "shell-crackle",
+   "shell-comet"
+  ]
+ },
+ "meta": {
+  "image": "weapons.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2370,
+   "h": 1338
+  },
+  "scale": "1",
+  "fps": 12
+ }
+}
