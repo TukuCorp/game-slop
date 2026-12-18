@@ -542,8 +542,32 @@
       } else if (tw.kind === 'solarSplit') {
         tw.panels.forEach(function (p) {
           p.cd = Math.max(0, p.cd - dt);
-          gfx.fillStyle(p.cd > 0 ? 0x16a8a8 : 0xf7c948, 0.92); gfx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-          gfx.lineStyle(3, 0xffffff, 0.85); gfx.strokeRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+          var x0 = p.x - p.w / 2, y0 = p.y - p.h / 2, ready = p.cd <= 0;
+          // Glossy photovoltaic solar panel with aluminum bezel, cell grid and specular sheen
+          gfx.fillStyle(0x07111f, 0.96);
+          gfx.fillRoundedRect(x0 - 4, y0 - 4, p.w + 8, p.h + 8, 6);
+          gfx.fillStyle(ready ? 0x0d3b7a : 0x0d4f5c, 0.98);
+          gfx.fillRoundedRect(x0, y0, p.w, p.h, 4);
+          // Upper-half glass reflection sheen
+          gfx.fillStyle(ready ? 0x38bdf8 : 0x5eead4, ready ? 0.34 : 0.24);
+          gfx.fillRoundedRect(x0 + 3, y0 + 2, p.w - 6, p.h * 0.44, 3);
+          // Diagonal glossy glint sweeping softly across the glass
+          var glintX = x0 + 26 + ((W.time * 55 + p.x) % (p.w - 64));
+          gfx.fillStyle(0xffffff, ready ? 0.26 : 0.14);
+          gfx.fillTriangle(glintX, y0 + 2, glintX + 26, y0 + 2, glintX + 10, y0 + p.h - 2);
+          // Solar cell grid lines (6 cells x 2 rows)
+          gfx.lineStyle(2, ready ? 0x7dd3fc : 0x99f6e4, 0.55);
+          for (var c = 1; c < 6; c++) {
+            var cx = x0 + (p.w * c) / 6;
+            gfx.lineBetween(cx, y0 + 2, cx, y0 + p.h - 2);
+          }
+          gfx.lineStyle(1.5, 0xe0f2fe, 0.5);
+          gfx.lineBetween(x0 + 2, p.y, x0 + p.w - 2, p.y);
+          // Charged metallic rim (warm gold when ready, cool cyan on cooldown)
+          gfx.lineStyle(3, ready ? 0xffd93d : 0x38e8ff, 0.95);
+          gfx.strokeRoundedRect(x0, y0, p.w, p.h, 4);
+          gfx.lineStyle(2, 0xffffff, 0.72);
+          gfx.lineBetween(x0 + 6, y0 + 2, x0 + p.w - 6, y0 + 2);
           if (p.cd <= 0 && W.bricksRemaining() > 0) bs.forEach(function (b) {
             if (!b.beam && Math.abs(b.x - p.x) < p.w / 2 && Math.abs(b.y - p.y) < 34 && W.hooks.addBall && balls().length < (CFG.normalBallCap || 6)) {
               W.hooks.addBall(b.x, b.y - 20, 0, -1380, { piercing: false, beam: true });

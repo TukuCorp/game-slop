@@ -153,6 +153,7 @@
 
       var dispW = (sp.width || def.w) * scale;
       var dispH = (sp.height || def.h) * scale;
+      var initWeakOffY = (def.weakOffY != null ? def.weakOffY : -0.04) * dispH;
       active = {
         id: def.id,
         eraId: eraId,
@@ -173,7 +174,7 @@
         time: 0,
         recoil: 0,
         flashTimer: 0,
-        weakX: 540, weakY: 565, weakR: 54,
+        weakX: 540, weakY: 565 + initWeakOffY, weakR: 54,
         attackTimer: 2.6,
         attackIndex: 0,
         dropCd: 4.8,
@@ -353,6 +354,9 @@
         active.introTimer = Math.max(0, active.introTimer - dt);
         var p = 1 - active.introTimer / 0.82;
         if (active.sprite) active.sprite.setScale(active.baseScale * (0.45 + 0.55 * p));
+        var introDispH = active.sprite ? active.sprite.displayHeight : active.h;
+        active.weakX = active.x;
+        active.weakY = active.y + (active.def.weakOffY != null ? active.def.weakOffY : -0.04) * introDispH;
         if (active.introTimer <= 0) clearIntro();
         drawBossOverlays();
         return;
@@ -381,11 +385,11 @@
         auraSp.setAlpha(0.28 + 0.1 * Math.sin(active.time * 4));
       }
 
-      // Weak spot sits directly over each boss's painted glowing core with slight organic pulse
+      // Weak spot reticle stays locked dead-center on each boss's painted glowing core while swaying
       var dispH = active.sprite ? active.sprite.displayHeight : active.h;
       var wOffY = (active.def.weakOffY != null ? active.def.weakOffY : -0.04) * dispH;
-      active.weakX = active.x + Math.sin(active.time * 1.8 * spdMul) * (active.w * 0.05);
-      active.weakY = active.y + wOffY + Math.cos(active.time * 2.2) * 6;
+      active.weakX = active.x;
+      active.weakY = active.y + wOffY;
 
       // Damage smoke/sparks below 66% / 33% HP
       var hpRatio = active.hp / active.maxHp;
