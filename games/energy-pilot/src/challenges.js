@@ -60,11 +60,11 @@
       var def = CHALLENGES[cid] || CHALLENGES.ny_windows;
 
       if (GB.Render && GB.Render.makeTextTexture) {
-        GB.Render.makeTextTexture(scene, 'chal_title_tex', def.name, '#FFD93D', 2, 'D57', '#000000');
-        var tw = Math.min(700, Math.max(240, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', 2) : 240) + 40));
-        titleBg = scene.add.rectangle(540, 212, tw, 30, 0x090b12, 0.94).setDepth(48);
+        GB.Render.makeTextTexture(scene, 'chal_title_tex', def.name, '#FFD93D', GEO.LAND ? 4 : 2, 'D57', '#000000');
+        var tw = Math.min(700, Math.max(240, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', GEO.LAND ? 4 : 2) : 240) + 40));
+        titleBg = scene.add.rectangle(GEO.CX, 212, tw, GEO.LAND ? 38 : 30, 0x090b12, 0.94).setDepth(48);
         titleBg.setStrokeStyle(2, def.color, 0.95);
-        titleImg = scene.add.image(540, 212, 'chal_title_tex').setDepth(49);
+        titleImg = scene.add.image(GEO.CX, 212, 'chal_title_tex').setDepth(49);
       }
 
       active = {
@@ -88,7 +88,7 @@
       if (cid === 'ny_windows') {
         for (var i = 0; i < 8; i++) {
           var col = i % 4, row = Math.floor(i / 4);
-          var wx = 210 + col * 220, wy = 460 + row * 190;
+          var wx = GEO.fx(210 + col * 220), wy = 460 + row * 190;
           var wsp = bKey ? makeImg(wx, wy, bKey, 'coal', 25, 110, 86, false) : null;
           if (wsp) wsp.setTint(0x3a4d78);
           var wglow = makeImg(wx, wy, 'fw_atlas', 'fw_light', 24, 210, 180, true);
@@ -99,7 +99,7 @@
         active.spawnCd = 0.25;
       } else if (cid === 'denmark_rings') {
         for (var r = 0; r < 3; r++) {
-          var rx = 240 + r * 300, ry = 520 + (r % 2) * 180;
+          var rx = GEO.fx(240 + r * 300), ry = 520 + (r % 2) * 180;
           var rOuter = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 27, 186, 186, true);
           var rInner = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 28, 128, 128, true);
           var rGlow = makeImg(rx, ry, 'fw_atlas', 'fw_light', 25, 220, 220, true);
@@ -111,7 +111,7 @@
       } else if (cid === 'europe_storm') {
         if (hooks.spawnMultiBall) hooks.spawnMultiBall(6);
         for (var b = 0; b < 5; b++) {
-          var bx = 180 + b * 180, by = 520 + (b % 2) * 150;
+          var bx = GEO.fx(180 + b * 180), by = 520 + (b % 2) * 150;
           var sFrame = SHELL_FRAMES[b % SHELL_FRAMES.length];
           var bsp = makeImg(bx, by, 'weapons', sFrame, 28, 120, 120, false);
           var bglow = makeImg(bx, by, 'fw_atlas', 'fw_light', 25, 165, 165, true);
@@ -121,7 +121,7 @@
       } else if (cid === 'vietnam_chain') {
         for (var v = 0; v < 7; v++) {
           var t = v / 6;
-          var vx = 150 + t * 780, vy = 520 + Math.sin(t * Math.PI) * 180;
+          var vx = GEO.fx(150 + t * 780), vy = 520 + Math.sin(t * Math.PI) * 180;
           var vFrame = SHELL_FRAMES[v % SHELL_FRAMES.length];
           var vsp = makeImg(vx, vy, 'weapons', vFrame, 28, 108, 108, false);
           var vglow = makeImg(vx, vy, 'fw_atlas', 'fw_light', 25, 150, 150, true);
@@ -130,7 +130,7 @@
         }
       } else if (cid === 'asia_train') {
         for (var c = 0; c < 6; c++) {
-          var cx = 180 + c * 116, cy = 580;
+          var cx = GEO.ox(180 + c * 116), cy = 580;
           var cFrame = c === 0 ? 'furnace' : 'coal';
           var csp = bKey ? makeImg(cx, cy, bKey, cFrame, 28, 104, 72, false) : null;
           var cglow = c === 0 ? makeImg(cx, cy, 'fw_atlas', 'fw_light', 25, 160, 130, true) : null;
@@ -268,7 +268,7 @@
         active.spawnCd -= dt;
         if (active.spawnCd <= 0 && active.items.length < 10) {
           active.spawnCd = 1.05;
-          var bx0 = rand(180, 900);
+          var bx0 = GEO.fx(rand(180, 900));
           var osp = makeImg(bx0, 360, 'weapons', 'plasma', 28, 86, 86, false);
           var oglow = makeImg(bx0, 360, 'fw_atlas', 'fw_light', 25, 130, 130, true);
           if (oglow) oglow.setTint(0x38e8ff).setAlpha(0.55);
@@ -462,7 +462,7 @@
       if (!active) return;
 
       // Progress + Timer bar below slim challenge header (y = 234..252)
-      var bw = 820, bh = 18, bx = 540 - bw / 2, by = 234;
+      var bw = 820, bh = 18, bx = GEO.CX - bw / 2, by = 234;
       uiGfx.fillStyle(0x090b12, 0.92);
       uiGfx.fillRoundedRect(bx - 4, by - 4, bw + 8, bh + 8, 8);
       uiGfx.fillStyle(active.def.color, 1);

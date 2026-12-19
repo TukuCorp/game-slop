@@ -3,8 +3,9 @@
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var FAM_HEX = { catch: '#10B981', dodge: '#DC2626', gamble: '#F59E0B' };
-  var FAM_INT = { catch: 0x10b981, dodge: 0xdc2626, gamble: 0xf59e0b };
+  var GEO = GB.GEO;
+  function famHex(fam) { return (GB.FAMILY[fam] || GB.FAMILY.catch).fill; }
+  function famInt(fam) { return parseInt(famHex(fam).slice(1), 16); }
   var ERA_CODES = { ny: 'NY', niagara: 'NI', denmark: 'DK', europe: 'EU', vietnam: 'VN', asia: 'AS' };
   var ERA_ORDER_FALLBACK = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'];
   var activeGuide = null, activePostcard = null, activeToast = null;
@@ -107,44 +108,32 @@
     if (!scene || !scene.add) return handle;
 
     var DEPTH = 90;
-    makeRect(scene, objects, 540, 960, 1080, 1920, 0x090b12, 0.96, DEPTH);
-    makeText(scene, objects, 'guide_title', 'WEAPONS AND POWER-UPS', '#FFD93D', 4, 540, 82, DEPTH + 1);
+    makeRect(scene, objects, GEO.CX, 960, GEO.W, GEO.H, 0x090b12, 0.96, DEPTH);
+    var cols = GEO.LAND ? 4 : 2, cellW = GEO.LAND ? 620 : 490;
+    makeText(scene, objects, 'guide_title', 'WEAPONS AND POWER-UPS', '#FFD93D', 4, GEO.CX, 82, DEPTH + 1);
 
-    // 3 Family hero cards
-    var fams = [
-      { key: 'fam-clean', label: 'WEAPONS', family: 'catch' },
-      { key: 'fam-trouble', label: 'DODGE', family: 'dodge' },
-      { key: 'fam-gamble', label: 'GAMBLE', family: 'gamble' }
-    ];
-    for (var f = 0; f < fams.length; f++) {
-      var cx = 216 + f * 324;
-      makeRect(scene, objects, cx, 232, 290, 136, FAM_INT[fams[f].family], 1, DEPTH + 1, FAM_INT[fams[f].family], 4);
-      makeImage(scene, objects, fams[f].key, cx, 232, 290, 136, DEPTH + 2, FAM_INT[fams[f].family]);
-      makeText(scene, objects, 'fam_' + fams[f].family, fams[f].label, FAM_HEX[fams[f].family], 3, cx, 326, DEPTH + 3);
-    }
+    // Two groups, same capsules as on the field: catch the green round ones, dodge the red spiked ones.
+    var y = 190;
+    ['catch', 'dodge'].forEach(function (fam) {
+      var ids = GB.DROP_IDS.filter(function (id) { return GB.DROPS[id].family === fam; });
+      makeRect(scene, objects, GEO.CX, y, cols * (cellW + 10) - 10, 78, famInt(fam), 1, DEPTH + 1, 0xffffff, 3);
+      makeText(scene, objects, 'fam_' + fam, fam === 'catch' ? 'CATCH - GREEN AND ROUND' : 'DODGE - RED AND SPIKED', '#FFFFFF', 4, GEO.CX, y, DEPTH + 3);
+      ids.forEach(function (id, i) {
+        var drop = GB.DROPS[id], cellX = GEO.CX + (i % cols - (cols - 1) / 2) * (cellW + 10), cellY = y + 138 + Math.floor(i / cols) * 164;
+        makeRect(scene, objects, cellX, cellY, cellW, 144, 0x151924, 0.96, DEPTH + 1, famInt(fam), 3);
+        safe(function () { objects.push(scene.add.image(cellX - cellW / 2 + 85, cellY, 'drops_ny', id).setDisplaySize(144, 96).setDepth(DEPTH + 2)); });
+        makeText(scene, objects, 'drop_' + id, String(drop.name).slice(0, 18), '#FFFFFF', GEO.LAND ? 3 : 2, cellX + 72, cellY - 22, DEPTH + 3);
+        makeText(scene, objects, 'fx_' + id, String(drop.effect).slice(0, 24), fam === 'catch' ? '#86EFAC' : '#FCA5A5', GEO.LAND ? 3 : 2, cellX + 72, cellY + 22, DEPTH + 3);
+      });
+      y += 138 + Math.ceil(ids.length / cols) * 164;
+    });
 
-    // 15 drops (2 columns x 8 rows)
-    var ids = (GB.DROP_IDS && GB.DROP_IDS.length) ? GB.DROP_IDS : Object.keys(GB.DROPS || {});
-    for (var i = 0; i < ids.length; i++) {
-      var id = ids[i], drop = (GB.DROPS && GB.DROPS[id]) || {};
-      var col = i % 2, row = Math.floor(i / 2);
-      var cellX = col === 0 ? 280 : 800;
-      var cellY = 436 + row * 144;
-      var famInt = id === 'rockets' ? 0xff4d6d : (FAM_INT[drop.family] != null ? FAM_INT[drop.family] : 0xffd23f);
-      makeRect(scene, objects, cellX, cellY, 470, 124, 0x151924, 0.96, DEPTH + 1, famInt, 2);
-      var iconKey = hasTex(scene, 'icon-' + id) ? ('icon-' + id) : 'drops_ny';
-      var iconImg = (iconKey === 'drops_ny' && hasTex(scene, 'drops_ny'))
-        ? safe(function () { var im = scene.add.image(cellX - 168, cellY, 'drops_ny', id).setDisplaySize(104, 52).setDepth(DEPTH + 2); objects.push(im); return im; })
-        : makeImage(scene, objects, iconKey, cellX - 168, cellY, 104, 52, DEPTH + 2, famInt);
-      makeText(scene, objects, 'drop_' + id, String(drop.name || id).slice(0, 18), '#FFFFFF', 2, cellX + 52, cellY - 22, DEPTH + 3);
-      makeText(scene, objects, 'fx_' + id, String(drop.effect || '').slice(0, 24), id === 'rockets' ? '#FFD93D' : (FAM_HEX[drop.family] || '#FFD23F'), 2, cellX + 52, cellY + 20, DEPTH + 3);
-    }
-
-    var btn = makeRect(scene, objects, 540, 1730, 360, 84, 0x10b981, 1, DEPTH + 2, 0xffffff, 3);
-    makeText(scene, objects, 'guide_close', 'CLOSE', '#000000', 4, 540, 1730, DEPTH + 3);
+    var btn = makeRect(scene, objects, GEO.CX, 1730, 360, 84, 0x10b981, 1, DEPTH + 2, 0xffffff, 3);
+    makeText(scene, objects, 'guide_close', 'CLOSE', '#000000', 4, GEO.CX, 1730, DEPTH + 3);
     makeInteractive(btn, close);
-    makeText(scene, objects, 'guide_hint', 'ESC OR TAP CLOSE', '#BCBCBC', 2, 540, 1812, DEPTH + 1);
-    addKey(scene, 'keydown-ESC', close, keys);
+    makeText(scene, objects, 'guide_hint', GEO.LAND ? 'ENTER OR ESC CLOSES' : 'ESC OR TAP CLOSE', '#BCBCBC', 2, GEO.CX, 1812, DEPTH + 1);
+    function closeKey(e) { GB.Focus.eat(e); close(); }
+    ['ESC', 'ENTER', 'SPACE', 'G', 'P'].forEach(function (k) { addKey(scene, 'keydown-' + k, closeKey, keys); });
     shutRec = onShutdown(scene, handle._cleanupOnly);
     return handle;
   }
@@ -165,20 +154,20 @@
 
     var DEPTH = 88;
     var era = (GB.ERAS && GB.ERAS[eraId]) || {};
-    var blocker = makeRect(scene, objects, 540, 960, 1080, 1920, 0x000000, 0.35, DEPTH);
+    var blocker = makeRect(scene, objects, GEO.CX, 960, GEO.W, GEO.H, 0x000000, 0.35, DEPTH);
     makeInteractive(blocker, dismiss);
-    var frame = makeRect(scene, objects, 540, 935, 920, 740, 0x0b0e18, 0.96, DEPTH + 1, 0xffd93d, 4);
+    var frame = makeRect(scene, objects, GEO.CX, 935, 920, 740, 0x0b0e18, 0.96, DEPTH + 1, 0xffd93d, 4);
     makeInteractive(frame, dismiss);
     var artKey = hasTex(scene, 'bg-' + eraId) ? ('bg-' + eraId) : ('postcard-' + eraId);
-    makeImage(scene, objects, artKey, 540, 820, 840, 440, DEPTH + 2, hexInt(era.bg, 0x1c2733));
-    makeText(scene, objects, 'postcard_name', era.name || String(eraId || '').toUpperCase(), '#FFFFFF', 4, 540, 1095, DEPTH + 3);
+    makeImage(scene, objects, artKey, GEO.CX, 820, 840, 440, DEPTH + 2, hexInt(era.bg, 0x1c2733));
+    makeText(scene, objects, 'postcard_name', era.name || String(eraId || '').toUpperCase(), '#FFFFFF', 4, GEO.CX, 1095, DEPTH + 3);
     var cue = String(era.ruleCue || '').toUpperCase();
     var cueW = Math.max(320, Math.min(840, cue.length * 22 + 90));
-    makeRect(scene, objects, 540, 1170, cueW, 60, 0xffd93d, 1, DEPTH + 2);
-    if (cue) makeText(scene, objects, 'postcard_cue', cue, '#000000', 3, 540, 1170, DEPTH + 3);
-    makeText(scene, objects, 'postcard_skip', 'TAP OR SPACE TO PLAY', '#BCBCBC', 2, 540, 1248, DEPTH + 3);
-    addKey(scene, 'keydown-SPACE', dismiss, keys);
-    addKey(scene, 'keydown-ENTER', dismiss, keys);
+    makeRect(scene, objects, GEO.CX, 1170, cueW, 60, 0xffd93d, 1, DEPTH + 2);
+    if (cue) makeText(scene, objects, 'postcard_cue', cue, '#000000', 3, GEO.CX, 1170, DEPTH + 3);
+    makeText(scene, objects, 'postcard_skip', 'TAP OR SPACE TO PLAY', '#BCBCBC', 2, GEO.CX, 1248, DEPTH + 3);
+    addKey(scene, 'keydown-SPACE', function (e) { GB.Focus.eat(e); dismiss(); }, keys);
+    addKey(scene, 'keydown-ENTER', function (e) { GB.Focus.eat(e); dismiss(); }, keys);
     pointerRec = addPointer(scene, dismiss);
     shutRec = onShutdown(scene, cleanupOnly);
     var ms = (GB.CONFIG && GB.CONFIG.postcardMs) || 1600;
@@ -197,11 +186,11 @@
     activeToast = handle;
     if (!scene || !scene.add) return handle;
     var DEPTH = 82;
-    var border = FAM_INT[family] != null ? FAM_INT[family] : 0xffd93d;
+    var look = GB.FAMILY[family], border = look ? famInt(family) : 0xffd93d;
     var t = String(text == null ? '' : text).toUpperCase().slice(0, 32);
     var w = Math.max(260, Math.min(920, t.length * 14 + 54));
-    makeRect(scene, objects, 540, 1718, w, 46, 0x090b12, 0.94, DEPTH, border, 3);
-    makeText(scene, objects, 'toast', t, '#FFFFFF', 2, 540, 1718, DEPTH + 1);
+    makeRect(scene, objects, GEO.CX, 1718, w, 46, look ? look.toastBg : 0x090b12, 0.94, DEPTH, border, 4);
+    makeText(scene, objects, 'toast', t, '#FFFFFF', 2, GEO.CX, 1718, DEPTH + 1);
     shutRec = onShutdown(scene, cleanupOnly);
     var ms = (GB.CONFIG && GB.CONFIG.toastMs) || 1200;
     if (scene.time && scene.time.delayedCall) timer = safe(function () { return scene.time.delayedCall(ms, cleanupOnly); });
@@ -219,7 +208,7 @@
     var order = (GB.ERA_ORDER && GB.ERA_ORDER.length) ? GB.ERA_ORDER : ERA_ORDER_FALLBACK;
     var cleared = {};
     if (Array.isArray(clearedEras)) clearedEras.forEach(function (v) { if (v) cleared[String(v)] = true; });
-    var cx = x == null ? 540 : x, cy = y == null ? 960 : y;
+    var cx = x == null ? GEO.CX : x, cy = y == null ? 960 : y;
     var size = 62, gap = 12, n = Math.min(6, order.length);
     var startX = cx - (n * size + (n - 1) * gap) / 2 + size / 2;
     for (var i = 0; i < n; i++) {

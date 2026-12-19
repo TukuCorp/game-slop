@@ -1,0 +1,13 @@
+Generate ONE image with Nano Banana 3 (free).
+
+A tall vertical 9:16 portrait backdrop illustration (1080x1920 aspect, much taller than wide), full-bleed to all four edges: the artwork runs off every edge with no paper margin, no border line and no frame. The medium is a 1930s modernist travel poster: bold flat geometric shapes, smooth airbrushed gradients, strong diagonals and a few carefully chosen colours. Original poster design, not a copy of any existing poster.
+
+Palette (few colours): deep navy #14213D, midnight teal #1F4A56, cream #E9DCC0, vermilion #D6422B, mustard gold #E0A32E, slate grey #3A4654.
+
+Subject: one sweep of Europe in a single strict-perspective view — an Alpine dam, a Spanish solar field, North Sea wind turbines and a night train, all joined by a line of electricity pylons and wires in strict perspective.
+
+Composition and tone: the middle 60% of the height (20% to 80% down) stays calm, low-contrast and mid-dark: a deep navy-and-teal night valley made of large flat geometric planes and smooth airbrushed gradients, crossed by one diagonal line of thin pyramid pylons and taut wires receding in strict perspective; a sleek 1930s night train of flat navy-and-slate cars with a few lit mustard-gold windows glides along the lower edge of this middle band on a thin viaduct; at the upper right of the band, three flat off-shore wind turbines stand in the dark sea as simple white-geometric rotors. Keep the centre open, dark and simple so game bricks and a white ball read clearly on top. All crisp, bright detail sits at the top and bottom edges: the top 20% holds an airbrushed gradient sky (deep navy to midnight teal) above angular snow-cream and slate Alpine peaks, with the curved concrete wall of the great Alpine dam wedged between them and its spillway; the bottom 20% is the bright Spanish solar field — a bold geometric grid of tilted flat solar panels in cream and slate with vermilion shadows, converging in strict perspective toward a glowing striped mustard-gold sun tower. Full-bleed.
+
+Light: one airbrushed gradient light source, flat poster colour, no glow halos, no neon.
+
+Style: 1930s modernist travel poster, bold flat geometry, airbrushed gradients, strong diagonals, strict perspective, few colours: navy #14213D, midnight teal #1F4A56, cream #E9DCC0, vermilion #D6422B, mustard gold #E0A32E, slate grey #3A4654. No text, no letters, no numbers, no poster lettering, no logos, no frame, no border line, no paper margin, no fireworks, no photorealistic render, no glossy digital fantasy art.

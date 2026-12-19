@@ -85,6 +85,12 @@
     });
   }
 
+  // Painted weak spot as an offset from the sprite centre; the art's own measurement wins.
+  function weakOffset(def) {
+    var w = GB.LOCAL_ART && GB.LOCAL_ART.weak[def.id];
+    return w ? { x: w[0] - 0.5, y: w[1] - 0.5 } : { x: 0, y: def.weakOffY != null ? def.weakOffY : -0.04 };
+  }
+
   function createManager(scene, hooks) {
     ensureFallbackBossTextures(scene);
     hooks = hooks || {};
@@ -122,7 +128,7 @@
 
       var realKey = 'boss-' + bossId;
       var texKey = hasTex(scene, realKey) ? realKey : ('boss_fb_' + bossId);
-      var sp = scene.add.image(540, 565, texKey).setDepth(22);
+      var sp = scene.add.image(GEO.CX, 565, texKey).setDepth(22);
 
       // V4: Colossal full-brightness boss filling 75-92% of playfield width
       var scale = Math.min(def.w / (sp.width || def.w), def.h / (sp.height || def.h));
@@ -131,29 +137,29 @@
 
       if (hasTex(scene, 'fw_atlas')) {
         var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
-        auraSp = scene.add.image(540, 565, 'fw_atlas', 'fw_light').setDepth(21).setTint(def.color).setAlpha(0.32).setScale(def.w / 110);
+        auraSp = scene.add.image(GEO.CX, 565, 'fw_atlas', 'fw_light').setDepth(21).setTint(def.color).setAlpha(0.32).setScale(def.w / 110);
         if (auraSp.setBlendMode) auraSp.setBlendMode(ADD);
       }
 
       // Slim top-wall name tag (y=210, strictly ABOVE boss sprite!) + temporary big Boss Intro card (V5)
       if (GB.Render && GB.Render.makeTextTexture) {
-        GB.Render.makeTextTexture(scene, 'boss_name_tex', def.name, '#FFFFFF', 2, 'D57', '#000000');
-        var nw = Math.min(600, Math.max(200, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', 2) : 200) + 34));
-        nameBg = scene.add.rectangle(540, 210, nw, 28, 0x090b12, 0.94).setDepth(48);
+        GB.Render.makeTextTexture(scene, 'boss_name_tex', def.name, '#FFFFFF', GEO.LAND ? 4 : 2, 'D57', '#000000');
+        var nw = Math.min(600, Math.max(200, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', GEO.LAND ? 4 : 2) : 200) + 34));
+        nameBg = scene.add.rectangle(GEO.CX, 210, nw, GEO.LAND ? 38 : 28, 0x090b12, 0.94).setDepth(48);
         nameBg.setStrokeStyle(2, def.color, 0.95);
-        nameImg = scene.add.image(540, 210, 'boss_name_tex').setDepth(49);
+        nameImg = scene.add.image(GEO.CX, 210, 'boss_name_tex').setDepth(49);
 
         // Big Boss Intro Banner shown BEFORE boss enters combat, then cleared!
         GB.Render.makeTextTexture(scene, 'boss_intro_tex', def.name, '#FFD93D', 5, 'D57', '#000000');
         var iw = Math.min(940, Math.max(380, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', 5) : 420) + 76));
-        introBg = scene.add.rectangle(540, 920, iw, 92, 0x060812, 0.94).setDepth(78);
+        introBg = scene.add.rectangle(GEO.CX, 920, iw, 92, 0x060812, 0.94).setDepth(78);
         introBg.setStrokeStyle(5, def.color, 1);
-        introImg = scene.add.image(540, 920, 'boss_intro_tex').setDepth(79);
+        introImg = scene.add.image(GEO.CX, 920, 'boss_intro_tex').setDepth(79);
       }
 
       var dispW = (sp.width || def.w) * scale;
       var dispH = (sp.height || def.h) * scale;
-      var initWeakOffY = (def.weakOffY != null ? def.weakOffY : -0.04) * dispH;
+      var initWeakOffY = weakOffset(def).y * dispH;
       active = {
         id: def.id,
         eraId: eraId,
@@ -165,8 +171,8 @@
         maxDps: def.maxDps || 3.8,
         dpsBudget: def.maxDps || 3.8,
         phase: 1,
-        x: 540, y: 565,
-        baseX: 540, baseY: 565,
+        x: GEO.CX, y: 565,
+        baseX: GEO.CX, baseY: 565,
         w: dispW, h: dispH,
         baseScale: scale,
         sprite: sp,
@@ -174,7 +180,7 @@
         time: 0,
         recoil: 0,
         flashTimer: 0,
-        weakX: 540, weakY: 565 + initWeakOffY, weakR: 54,
+        weakX: GEO.CX + weakOffset(def).x * dispW, weakY: 565 + initWeakOffY, weakR: 54,
         attackTimer: 2.6,
         attackIndex: 0,
         dropCd: 4.8,
@@ -189,7 +195,7 @@
       audio('bossTelegraph');
       shake(0.012, 220);
       var f = fw();
-      if (f) f.burst(540, 565, { type: 'ring', color: def.color, scale: 2.0 });
+      if (f) f.burst(GEO.CX, 565, { type: 'ring', color: def.color, scale: 2.0 });
       return active;
     }
 
@@ -355,8 +361,8 @@
         var p = 1 - active.introTimer / 0.82;
         if (active.sprite) active.sprite.setScale(active.baseScale * (0.45 + 0.55 * p));
         var introDispH = active.sprite ? active.sprite.displayHeight : active.h;
-        active.weakX = active.x;
-        active.weakY = active.y + (active.def.weakOffY != null ? active.def.weakOffY : -0.04) * introDispH;
+        active.weakX = active.x + weakOffset(active.def).x * active.w;
+        active.weakY = active.y + weakOffset(active.def).y * introDispH;
         if (active.introTimer <= 0) clearIntro();
         drawBossOverlays();
         return;
@@ -364,8 +370,8 @@
 
       // Live animation: breathing, compact figure-8 sway (stays inside frame!), recoil, full brightness
       var spdMul = active.phase === 2 ? 1.45 : 1.0;
-      var swayX = Math.max(36, Math.min(82, (GEO.FX1 - GEO.FX0 - active.w) * 0.42));
-      active.x = 540 + Math.sin(active.time * 0.95 * spdMul) * swayX;
+      var swayX = Math.max(36, Math.min(GEO.LAND ? 520 : 82, (GEO.FX1 - GEO.FX0 - active.w) * 0.42));
+      active.x = GEO.CX + Math.sin(active.time * 0.95 * spdMul) * swayX;
       active.y = 565 + Math.sin(active.time * 1.8 * spdMul) * 24 - active.recoil * 16;
       active.recoil = Math.max(0, active.recoil - dt * 6);
       active.flashTimer = Math.max(0, active.flashTimer - dt);
@@ -387,8 +393,8 @@
 
       // Weak spot reticle stays locked dead-center on each boss's painted glowing core while swaying
       var dispH = active.sprite ? active.sprite.displayHeight : active.h;
-      var wOffY = (active.def.weakOffY != null ? active.def.weakOffY : -0.04) * dispH;
-      active.weakX = active.x;
+      var wOffY = weakOffset(active.def).y * dispH;
+      active.weakX = active.x + weakOffset(active.def).x * active.w;
       active.weakY = active.y + wOffY;
 
       // Damage smoke/sparks below 66% / 33% HP
@@ -405,7 +411,7 @@
         var bWeapons = ['rockets', 'solar', 'hydro', 'wind', 'link'];
         var wid = bWeapons[active.dropIdx % bWeapons.length];
         active.dropIdx++;
-        var dxDrop = clamp((batRect ? batRect.x : 540) + rand(-45, 45), GEO.FX0 + 110, GEO.FX1 - 110);
+        var dxDrop = clamp((batRect ? batRect.x : GEO.CX) + rand(-45, 45), GEO.FX0 + 110, GEO.FX1 - 110);
         if (hooks.spawnBossDrop) hooks.spawnBossDrop(wid, dxDrop, active.y + 110);
       }
 
@@ -425,10 +431,10 @@
           active.attackIndex++;
           var laneCount = active.phase === 2 ? 3 : 2;
           var lanes = [];
-          var batTargetX = batRect ? batRect.x : 540;
+          var batTargetX = batRect ? batRect.x : GEO.CX;
           for (var li = 0; li < laneCount; li++) {
             var lx = li === 0 ? clamp(batTargetX + rand(-40, 40), GEO.FX0 + 90, GEO.FX1 - 90)
-              : clamp(active.x + (li % 2 ? 1 : -1) * 260, GEO.FX0 + 90, GEO.FX1 - 90);
+              : clamp(active.x + (li % 2 ? 1 : -1) * (GEO.LAND ? 480 : 260), GEO.FX0 + 90, GEO.FX1 - 90);
             lanes.push(lx);
           }
           active.telegraph = { kind: kind, timer: 1.2, maxTimer: 1.2, lanes: lanes };
@@ -504,7 +510,7 @@
       }
 
       // Slim Boss Health Bar pinned to top playfield border (y = 230..250, NEVER covers boss art!)
-      var bw = 820, bh = 20, bx = 540 - bw / 2, by = 230;
+      var bw = 820, bh = 20, bx = GEO.CX - bw / 2, by = 230;
       uiGfx.fillStyle(0x090b12, 0.92);
       uiGfx.fillRoundedRect(bx - 4, by - 4, bw + 8, bh + 8, 8);
       uiGfx.fillStyle(0xffe066, 0.75);

@@ -2,11 +2,11 @@
 
 Status: the working base. Fever Dream build of 18 Dec 2026, set as the base by the owner on 19 Dec 2026. The earlier brief is in `docs/archive/2026-12-13-to-17/`.
 
-**Pitch.** One bat, one self-contained HTML file (Phaser 4.3, phone 393x852 and desktop, <= 9 MB). Clean power drops turn the bat into a firework-launching weapon platform; the brick wall is the fossil fleet in [merit order](https://www.cleanenergywire.org/factsheets/setting-power-price-merit-order-effect) (oil, gas, coal, furnace eyes). Every brick break is a firework burst; every era escalates through **wall -> mid-stage challenge -> animated boss** until you shatter the two-phase Asia Coal Dragon at 100% clean share.
+**Pitch.** One bat, one self-contained HTML file (Phaser 4.3, <= 9 MB), two layouts: portrait for phones and a full-window landscape field for desktop browsers. Clean power drops turn the bat into a firework-launching weapon platform; the brick wall is the fossil fleet in [merit order](https://www.cleanenergywire.org/factsheets/setting-power-price-merit-order-effect) (oil, gas, coal, furnace eyes). Every brick break is a firework burst; every era escalates through **wall -> mid-stage challenge -> animated boss** until you shatter the two-phase Asia Coal Dragon at 100% clean share.
 
-**Opening & Escalation.** The first 15 seconds of New York, 1882 play as a plain 1976 Breakout on black. Then the screen **rips open** into painted gouache backdrops, chunky material bricks, music, and firework rockets — and the colour never goes back. Total run: ~6 to 9 minutes across 6 eras.
+**Opening & Escalation.** The first 15 seconds of New York, 1882 play as a plain 1976 Breakout on black. Then the screen **rips open** into a backdrop in that place and time's own art, chunky material bricks, music, and firework rockets — and the colour never goes back. Total run: ~6 to 9 minutes across 6 eras.
 
-**Controls & Fairness.** **One control all run**: move the bat (thumb drag on phone; window-wide mouse or arrow/A-D keys on desktop). Space / tap triggers Surge or Reserve. **3 lives** (plus Unlimited Lives & post-win Blackout Run options). No untelegraphed ways to lose a life.
+**Controls & Fairness.** **One control all run**: move the bat (thumb drag on phone; arrows, A-D or mouse on desktop, whichever moved last). Shift slows the bat. Space fires Surge or Reserve, R releases the reserve, P or Esc opens the pause menu, G guide, M sound, F full screen. Every menu works with arrows and Enter. **3 lives** (plus Unlimited Lives & post-win Blackout Run options). No untelegraphed ways to lose a life.
 
 ## Six eras: wall -> challenge -> boss
 
@@ -23,7 +23,9 @@ Status: the working base. Fever Dream build of 18 Dec 2026, set as the base by t
 
 **Bosses.** Large generated sprites animated in code (breathing, patrol sway, recoil, progressive damage states), a glowing weak spot (2.5x CRIT), full health bar, two telegraphed attacks each, and a slow-motion firework show on death with stage grades (`S / A / B / C`).
 
-## Fireworks & 15 Power-Up Drops
+## Fireworks & 11 Drops, two kinds
+
+**Green and round: catch it. Red and spiked: dodge it.** Same shape and colour in every era, in the guide and in the toast, and they read in greyscale. There is no third kind.
 
 **Fireworks Engine.** Every brick break launches a pooled additive firework shell (peony, willow, ring, crackle, comet, strobe-free glitter, palm, finale) with gravity, secondary bursts, shockwave rings, and colored light thrown onto the painted backdrop. Combo rank (`SPARK -> BLAZE -> INFERNO -> SUPERNOVA -> FEVER DREAM`) scales burst size, color count, and synth pitch. Pool degrades particle count automatically before frame rate (50+ fps desktop, 30+ fps under 4x CPU throttle).
 
@@ -38,11 +40,10 @@ Status: the working base. Fever Dream build of 18 Dec 2026, set as the base by t
   - **Battery**: overcharges the next weapon into a bigger supercharged version.
 - **Named Weapon Fusions:** Two active weapons fuse into a super (`THUNDER BARRAGE`, `SOLAR SALVO`, `VOLCANO SKY`, `PRISM STORM`, `TYPHOON DELUGE`, `SUPERNOVA FINALE`, or `OVERDRIVE FUSION`).
 - **Grid Trouble (3 — dodge):** Brownout, Curtailment, Breaker Trip.
-- **Market Gambles (4 — your call):** Fusion Gamble, Gas Price Shock, Negative Prices, Polarity Flip.
 
 ## Visual & Accessibility Rules
 
-- **Art & Readability:** Full-height painted backdrops per era (`docs/pilot/art/fever/`) with parallax, subtle contrast veil, and hit-reaction glow; generated transparent boss sprites, weapon and brick atlases, and layered music tracks.
+- **Art & Readability:** One style per era, shared by its backdrop and boss (`docs/pilot/art/local/`, each backdrop in portrait and wide): New York newspaper wood engraving; Niagara Art Nouveau; Denmark Skagen sea painting; Europe modernist travel poster; Vietnam Dong Ho woodblock and lacquer; Asia Chinese ink landscape. The title is ink wash: a black coal dragon against wind, sun, water and lightning, the only colour. Weapon and brick atlases and music stay in `docs/pilot/art/fever/`. Backdrops have parallax, subtle contrast veil, and hit-reaction glow.
 - **Ball Always Easy to See:** Drawn at top gameplay depth with a crisp pure-white core and dark outer halo over every backdrop, firework, and transition.
 - **Transitions:** Sub-1-second Prism Warp curtains that never hide the live ball.
 - **Comfort & Caps:** Max 30 balls, 12 drops, and 3 full-screen flashes/s. **Calm mode** disables screen shake, slow motion, hit-stop, and flashes, and halves particles. **Mute** silences both music and synth effects.
@@ -54,5 +55,3 @@ Status: the working base. Fever Dream build of 18 Dec 2026, set as the base by t
 - Listen to the three music tracks; the checks measured loudness only.
 - Play on a real phone; the checks used emulated ones.
 - Paint Denmark's turbines and Europe's portals, which are still thin line drawings.
-- Calm the Asia and Vietnam backdrops behind the bricks.
-- Split `game.js` (at the 1000-line cap) before adding to the play scene.

@@ -3,13 +3,14 @@
 Covers core regressions, S1-S8 slices, A2-A8 acceptance checks, phone (393x852) and desktop (1440x900),
 plus frame bursts during rockets/weapons and boss fights.
 """
+import re
 import functools, http.server, sys, threading, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent
 DROPS = ['rockets', 'solar', 'wind', 'hydro', 'nuclear', 'geo', 'battery', 'link',
-         'brownout', 'curtail', 'trip', 'fusion', 'gas', 'negative', 'flip']
+         'brownout', 'curtail', 'trip']
 WEAPONS = ['rockets', 'solar', 'wind', 'hydro', 'nuclear', 'geo', 'link']
 ENEMIES = [('smog', 'wind'), ('train', 'nuclear'), ('slick', 'hydro'), ('chain', 'link')]
 ERAS = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia']
@@ -514,6 +515,90 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def check_layout_numbers():
+    """Horizontal positions must come from GB.GEO, or they land in the wrong place in the landscape layout."""
+    hits = []
+    for f in sorted((ROOT / 'src').glob('*.js')):
+        if f.name == 'config.js':
+            continue
+        for n, line in enumerate(f.read_text(encoding='utf-8').splitlines(), 1):
+            code = line.split('//')[0]
+            if re.search(r'\b1080\b|(?:add\.(?:image|rectangle|circle)|burst)\(\s*\d{2,}\s*,|\bx: 540\b|\(540,', code):
+                hits.append(f'{f.name}:{n} {code.strip()[:80]}')
+    ok('layout: no fixed horizontal positions outside config.js', not hits, hits[:8])
+
+
+def run_landscape(browser, out_dir, url):
+    print('== landscape 1600x900, keys only ==')
+    ctx = browser.new_context(viewport={'width': 1600, 'height': 900})
+    page = ctx.new_page()
+    err = []
+    page.on('pageerror', lambda e: err.append(str(e)))
+    page.on('console', lambda m: err.append(m.text) if m.type == 'error' and 'favicon' not in m.text else None)
+
+    def key(k, ms=250):
+        page.keyboard.press(k)
+        page.wait_for_timeout(ms)
+
+    def rect():
+        return ev(page, "() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); }")
+
+    def play(expr):
+        return ev(page, f'() => {{ const p = window.GB._playScene; return {expr}; }}')
+
+    try:
+        page.goto(url, wait_until='load', timeout=30000)
+        page.wait_for_function("() => !!window.__GB_TEST__", timeout=10000)
+        page.wait_for_timeout(900)
+        ok('landscape picked for a desktop window', ev(page, '() => window.GB.GEO.LAND') is True)
+        ok('landscape canvas covers the window', rect() == [0, 0, 1600, 900], rect())
+        page.screenshot(path=str(out_dir / 'landscape-title.png'))
+
+        key('ArrowDown'); key('Enter')
+        guide = "() => window.GB._game.scene.getScene('TitleScene').guideOpen"
+        ok('keys: title opens guide', ev(page, guide) is True)
+        key('Enter')
+        ok('keys: Enter closes guide once', ev(page, guide) is False)
+        key('ArrowUp'); key('Enter', 900)
+        ok('keys: start run', state(page).get('scene') == 'PlayScene', state(page).get('scene'))
+
+        page.mouse.move(800, 500); page.mouse.move(820, 500); page.wait_for_timeout(100)
+        x0 = state(page).get('batX')
+        page.keyboard.down('ArrowRight'); page.wait_for_timeout(250); page.keyboard.up('ArrowRight'); page.wait_for_timeout(200)
+        x1 = state(page).get('batX')
+        ok('keys: bat moves right and stays there', x1 > x0 + 250, (x0, x1))
+        page.mouse.move(823, 500); page.wait_for_timeout(100)
+        ok('keys: a nudge of the mouse does not take the bat back', state(page).get('batX') == x1, (x1, state(page).get('batX')))
+        page.mouse.move(400, 500); page.wait_for_timeout(100)
+        ok('mouse: a real move takes the bat again', state(page).get('batX') < x1 - 400, state(page).get('batX'))
+
+        key('p')
+        ok('keys: P pauses', play('p.paused && !!p.pauseMenu') is True)
+        key('ArrowDown'); key('ArrowDown'); key('Enter')
+        ok('keys: guide opens over pause', play('p.guideOpen') is True)
+        key('Escape')
+        ok('keys: closing guide returns to pause', play('p.paused && !!p.pauseMenu && !p.guideOpen') is True)
+        key('Escape')
+        ok('keys: Escape resumes', play('p.paused') is False)
+
+        page.set_viewport_size({'width': 2100, 'height': 900}); page.wait_for_timeout(500)
+        ok('resize: ultrawide still covered', rect() == [0, 0, 2100, 900], rect())
+        page.set_viewport_size({'width': 1600, 'height': 900}); page.wait_for_timeout(500)
+
+        call(page, 'jumpEra', 'asia'); wait_gb(page, "s.era === 'asia'", 4000)
+        call(page, 'startBoss'); wait_gb(page, "!!s.boss", 4000); page.wait_for_timeout(1500)
+        page.screenshot(path=str(out_dir / 'landscape-boss.png'))
+        call(page, 'damageBoss', 999); wait_gb(page, "s.scene === 'EndScene'", 8000); page.wait_for_timeout(800)
+        page.screenshot(path=str(out_dir / 'landscape-win.png'))
+        key('Enter', 900)
+        ok('keys: retry from the end screen', state(page).get('scene') == 'PlayScene', state(page).get('scene'))
+        ok('landscape zero errors', not err, err)
+    except Exception as exc:
+        ok('landscape completed without exception', False, repr(exc))
+    finally:
+        ctx.close()
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     out_dir = Path(args[0]) if args else ROOT / 'shots'
@@ -528,9 +613,12 @@ def main():
                 browser = pw.chromium.launch()
             except Exception:
                 browser = pw.chromium.launch(channel='chrome')
-            run_slices_and_acceptance(browser, out_dir, url)
+            check_layout_numbers()
+            run_landscape(browser, out_dir, url)
+            portrait = url + '?layout=portrait'   # a desktop window opens in landscape unless told otherwise
+            run_slices_and_acceptance(browser, out_dir, portrait)
             for name, size, touch, mobile in VIEWPORTS:
-                run_viewport(browser, name, size, touch, mobile, out_dir, url)
+                run_viewport(browser, name, size, touch, mobile, out_dir, portrait)
             browser.close()
     finally:
         server.shutdown()

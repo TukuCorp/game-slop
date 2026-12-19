@@ -96,7 +96,7 @@
 
     function fw() { return hooks.getFireworks ? hooks.getFireworks() : null; }
     function bricks() { return hooks.getBricks ? hooks.getBricks() : []; }
-    function bat() { return hooks.getBatRect ? hooks.getBatRect() : { x: 540, y: GEO.BAT_Y, w: GEO.BAT_W, h: GEO.BAT_H }; }
+    function bat() { return hooks.getBatRect ? hooks.getBatRect() : { x: GEO.CX, y: GEO.BAT_Y, w: GEO.BAT_W, h: GEO.BAT_H }; }
     function bossTarget() { return hooks.getBossHitbox ? hooks.getBossHitbox() : null; }
     function hitBrick(b, dmg, shell, col) {
       if (hooks.hitBrick) hooks.hitBrick(b, dmg, { force: true, ignoreCurtail: true, shell: shell, color: col });
@@ -254,9 +254,9 @@
       audio('hydroWave');
       var wSprites = [];
       if (hasWpnFrame('wave')) {
-        [210, 540, 870].forEach(function (wx) {
+        for (var wx = GEO.FX0 + 174; wx < GEO.FX1; wx += 330) {
           wSprites.push(scene.add.image(wx, GEO.BAT_Y - 16, 'weapons', 'wave').setDisplaySize(220, 110).setDepth(36).setAlpha(0.9));
-        });
+        }
       }
       waves.push({
         y: GEO.BAT_Y - 12,
@@ -572,9 +572,9 @@
         w.life -= dt;
         w.y += w.vy * dt;
         if (f && Math.random() < 0.85) f.trail(rand(GEO.FX0 + 40, GEO.FX1 - 40), w.y, rand(-60, 60), 120, 0x38e8ff, 0.85);
-        hitChallenge(540, w.y, 460);
+        hitChallenge(GEO.CX, w.y, 460 * GEO.SX);
         if (w.sprites) {
-          for (var ws = 0; ws < w.sprites.length; ws++) w.sprites[ws].setPosition(210 + ws * 330 + Math.sin(time * 8 + ws) * 18, w.y - 6);
+          for (var ws = 0; ws < w.sprites.length; ws++) w.sprites[ws].setPosition(GEO.FX0 + 174 + ws * 330 + Math.sin(time * 8 + ws) * 18, w.y - 6);
         }
         for (var j = 0; j < bs.length; j++) {
           var b = bs[j];

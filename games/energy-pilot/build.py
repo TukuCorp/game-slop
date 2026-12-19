@@ -11,19 +11,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 GAME_DIR = os.path.join(ROOT, 'games', 'energy-pilot')
 SRC_DIR = os.path.join(GAME_DIR, 'src')
 FEVER_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'fever')
+LOCAL_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'local')   # period art: title, backdrops, bosses
 ART_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'look2')
-PU_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'powerups')
 PC_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'postcards')
 PHASER_JS = os.path.join(ROOT, 'node_modules', 'phaser', 'dist', 'phaser.min.js')
 OUT_HTML = os.path.join(GAME_DIR, 'index.html')
 
 ERA_IDS = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia']
 BOSS_IDS = ['baron', 'leviathan', 'kraken', 'hydra', 'junk', 'dragon']
-FAM_IDS = ['clean', 'trouble', 'gamble']
-ICON_IDS = [
-    'solar', 'wind', 'hydro', 'nuclear', 'geo', 'battery', 'link',
-    'brownout', 'curtail', 'trip', 'fusion', 'gas', 'negative', 'flip',
-]
 LEGACY_LOOK2 = {
     'dock-ny':      (480, 120, 68),
     'dock-niagara': (480, 120, 68),
@@ -39,17 +34,45 @@ LEGACY_LOOK2 = {
 SRC_FILES = [
     'config.js', 'audio.js', 'music.js', 'fireworks.js', 'weapons.js',
     'stages.js', 'bosses.js', 'challenges.js', 'render.js', 'overlays.js',
-    'entities.js', 'scenes.js', 'game.js',
+    'entities.js', 'scenes.js', 'focus.js', 'balls.js', 'game.js',
 ]
 
 MAX_HTML_BYTES = 9 * 1024 * 1024
 MAX_SRC_LINES = 1000
 
 
+def drop_corner_mark(im):
+    """Erase the small generator mark that floats alone in the bottom-right corner, so it cannot widen the crop."""
+    k = 4
+    w, h = im.width // k, im.height // k
+    solid = im.getchannel('A').resize((w, h), Image.BOX).point(lambda a: 255 if a > 10 else 0).load()
+    seen, parts = set(), []
+    for start in ((x, y) for y in range(h) for x in range(w)):
+        if start in seen or not solid[start]:
+            continue
+        seen.add(start)
+        part, stack = [], [start]
+        while stack:
+            x, y = stack.pop()
+            part.append((x, y))
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= n[0] < w and 0 <= n[1] < h and n not in seen and solid[n]:
+                    seen.add(n)
+                    stack.append(n)
+        parts.append(part)
+    biggest = max((len(p) for p in parts), default=0)
+    for part in parts:
+        x0, y0 = min(p[0] for p in part), min(p[1] for p in part)
+        if len(part) < biggest * 0.03 and x0 > w * 0.78 and y0 > h * 0.72:
+            x1, y1 = max(p[0] for p in part) + 1, max(p[1] for p in part) + 1
+            im.paste((0, 0, 0, 0), (max(0, x0 - 1) * k, max(0, y0 - 1) * k, (x1 + 1) * k, (y1 + 1) * k))
+    return im
+
+
 def clean_boss_rgba(im):
-    """Crop only empty transparent margin around visible pixels; never alter source pixels."""
-    im = im.convert('RGBA')
-    bbox = im.getbbox()
+    """Crop only the empty margin around visible pixels; near-invisible specks do not count."""
+    im = drop_corner_mark(im.convert('RGBA'))
+    bbox = im.getchannel('A').point(lambda a: 255 if a > 10 else 0).getbbox()
     if bbox:
         im = im.crop(bbox)
     return im
@@ -146,20 +169,38 @@ def encode_all_art(allow_standins=False):
             return None
         return p
 
-    # 1. Title screen (crisp native portrait for 1080x1920)
-    p = require_fever('title.png')
+    local_used = []
+
+    def picture(name):
+        """Period art from local/ once it exists, else the fever picture."""
+        p = os.path.join(LOCAL_DIR, f'{name}.png')
+        if os.path.exists(p):
+            local_used.append(name)
+            return p
+        return require_fever(f'{name}.png')
+
+    def add_wide(name, q):
+        p = os.path.join(LOCAL_DIR, f'{name}-wide.png')
+        if os.path.exists(p):
+            local_used.append(f'{name}-wide')
+            art[f'{name}-wide'] = encode_img(p, 1600, 900, q, rgba=False)
+
+    # 1. Title screen, portrait and landscape
+    p = picture('title')
     if p:
         art['title'] = encode_img(p, 900, 1600, 78, rgba=False)
+    add_wide('title', 76)
 
     # 2. Six full-height era backdrops (crisp for 1080x1920)
     for era in ERA_IDS:
-        p = require_fever(f'bg-{era}.png')
+        p = picture(f'bg-{era}')
         if p:
-            art[f'bg-{era}'] = encode_img(p, 900, 1600, 76, rgba=False)
+            art[f'bg-{era}'] = encode_img(p, 900, 1600, 72, rgba=False)
+        add_wide(f'bg-{era}', 70)
 
     # 3. Six transparent boss sprites (high-res for 75-92% field width bosses)
     for bid in BOSS_IDS:
-        p = require_fever(f'boss-{bid}.png')
+        p = picture(f'boss-{bid}')
         if p:
             art[f'boss-{bid}'] = encode_img(p, 840, 840, 80, rgba=True, clean_boss=True)
 
@@ -196,20 +237,20 @@ def encode_all_art(allow_standins=False):
         lp = os.path.join(ART_DIR, key + '.png')
         if os.path.exists(lp):
             art[key] = encode_img(lp, w, h, q, rgba=False, exact_size=True)
-    for fam in FAM_IDS:
-        fp = os.path.join(PU_DIR, f'family-{fam}.png')
-        if os.path.exists(fp):
-            art['fam-' + fam] = encode_img(fp, 320, 180, 70, rgba=False, exact_size=True)
-    for iid in ICON_IDS:
-        ip = os.path.join(PU_DIR, 'icons', f'{iid}.png')
-        if os.path.exists(ip):
-            art['icon-' + iid] = encode_img(ip, 128, 64, 78, rgba=True, exact_size=True)
     for era in ERA_IDS:
         pcp = os.path.join(PC_DIR, f'postcard-{era}.png')
         if os.path.exists(pcp):
             art['postcard-' + era] = encode_img(pcp, 480, 270, 70, rgba=False, exact_size=True)
 
-    return art, atlases
+    # Where each local boss is hurt, as fractions of the cropped figure
+    manifest = os.path.join(LOCAL_DIR, 'manifest.json')
+    files = json.load(open(manifest, encoding='utf-8'))['files'] if os.path.exists(manifest) else []
+    weak = {f['name'][5:-4]: f['weak'] for f in files
+            if f.get('weak') and f['name'].startswith('boss-') and f['name'][:-4] in local_used}
+    wanted = [n + s for n in ['title'] + [f'bg-{e}' for e in ERA_IDS] for s in ('', '-wide')] + [f'boss-{b}' for b in BOSS_IDS]
+    still_old = [n for n in wanted if n not in local_used]
+    print(f'  period art: {len(local_used)} of {len(wanted)}' + (f'; still missing: {", ".join(still_old)}' if still_old else ''))
+    return art, atlases, {'used': local_used, 'weak': weak}
 
 
 def check_src_lines():
@@ -231,7 +272,7 @@ def build(allow_standins=False):
         raise FileNotFoundError(f'Missing Phaser 4.3 bundle: {PHASER_JS}')
     check_src_lines()
     phaser = open(PHASER_JS, encoding='utf-8').read()
-    art, atlases = encode_all_art(allow_standins=allow_standins)
+    art, atlases, local_art = encode_all_art(allow_standins=allow_standins)
     art_json = json.dumps(art, separators=(',', ':'))
     atlas_json = json.dumps(atlases, separators=(',', ':'))
 
@@ -256,7 +297,7 @@ canvas{{display:block;touch-action:none;outline:none}}
 <body>
 <div id="game" tabindex="0"></div>
 <script>{phaser}</script>
-<script>window.GB=window.GB||{{}};window.GB.ART={art_json};window.GB.ATLAS={atlas_json};</script>
+<script>window.GB=window.GB||{{}};window.GB.ART={art_json};window.GB.ATLAS={atlas_json};window.GB.LOCAL_ART={json.dumps(local_art, separators=(',', ':'))};</script>
 <script>
 {chr(10).join(parts)}
 </script>

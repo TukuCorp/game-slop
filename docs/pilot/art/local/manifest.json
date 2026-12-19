@@ -1,0 +1,26 @@
+{
+  "files": [
+    {
+      "name": "title.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Pilot portrait title, Chinese ink wash on warm rice paper with manhua-cover energy: black splashed-ink coal dragon coiling from the upper left, jaws open on one glowing ember, against coloured renewables (teal wind turbines cutting the smoke, vermilion-gold sun throwing spear rays over blue solar panels, rearing azurite hydro wave, lightning down a power line and pylon). Action sits in roughly 22-63% down; top 22% is calm paper and mist; the 60-85% band is mostly plain paper (its top 4% still catches the wave/ink splash at left and centre); bold teal turbine/wave/ink foreground flourish in the bottom 12%. Opaque RGB. Tries: 2 images (plus one 700 s Flow wait timeout with no image while the 24 h Nano Banana 3 quota was at 0 and resetting; try 1 rejected because the action filled the 60-85% button band, try 2 kept). Flow sparkle mark sits on plain paper bottom-right clear of subjects."
+    },
+    {
+      "name": "bg-ny.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Pilot portrait backdrop, New York 1882 as an 1880s illustrated-weekly newspaper wood engraving: black line hatching and cross-hatching on warm newsprint with gaslight-amber and brick-red spot inks. Top 20%: light, crisp Brooklyn Bridge (two Gothic stone towers, cables, deck) over a river of tall ship masts. Middle 60%: dark, calm night canyon of four-storey Pearl Street brick fronts with blank black windows, a few faint amber early-electric windows and tiny gas lamps (luma mean 48, centre 29 +/- 24). Bottom 20%: bright busy street with horse-drawn streetcar, gas lamps, cobblestones and small period pedestrians. Middle centre stays quiet for bricks and ball. Thin printed plate border and 3-4% paper margin from Flow were kept. Opaque RGB. Tries: 3 images (1 modern flat-colour poster look, 2 evenly lit daytime engraving; 3 kept). Flow sparkle mark sits on bottom-right cobblestones (about 82% across, 90% down) clear of figures."
+    },
+    {
+      "name": "boss-baron.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "weak": [0.5004, 0.5958],
+      "note": "Pilot boss 1 (NY): 1880s political-cartoon robber baron in the bg-ny engraving style (used as style-only reference): top hat as a riveted iron smokestack with brick-red band, invented jowly face with mutton-chop whiskers, newsprint-cream waistcoat and watch chain, huge belly as an open belt-driven 1880s dynamo (cast-iron housing, copper coil windings, leather drive belt on a pulley, hands on belt and housing); glowing white-gold armature at the belly centre is the weak spot. One Flow image, then locally cleaned and scaled 0.80 about the canvas centre with premultiplied-alpha LANCZOS on the same 1400x1000 transparent canvas because the raw output filled 97.7% of the height; stray alpha 1-3/255 background speckle (2,085 px) dropped. Final visible figure bbox x 450-949, y 109-895 (35.7% x 78.7%, centred, inside the central 80%). Transparent RGBA, 84.1% transparent (alpha<10), corners clear, no halo; Flow sparkle mark component left untouched at its original pixels (2,077 px, x 1190-1260, y 815-885) clear of the figure. Pivot centre (0.5, 0.5). weak [x,y] is the weak-spot centre as a fraction of the visible alpha-cropped figure bbox; the weak-spot pixel is (699.7, 577.3), which is (0.4998, 0.5773) of the full 1400x1000 canvas. Tries: 1 image."
+    }
+  ]
+}

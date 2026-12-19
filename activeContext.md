@@ -34,3 +34,16 @@ Owner: this build is the base to work from; show the latest process and what was
 - `python -X utf8 docs/pilot/test_workflow.py <out_dir>`: `ALL PASS []` at 393, 360, 720 and 1440 px. The same test fails on the old page.
 - Second agent: review APPROVE 9/10, verify PASS 9/10.
 - Not checked: links to new GitHub paths, which open only after a push; a physical phone.
+
+## 2026-12-19 Local period art, two drop kinds, full-screen desktop (/coop --build agy, /necro art lane)
+
+Owner: ink-wash title of renewables against a black coal dragon; drops hard to tell apart; era backdrops and bosses generic, redo in each place and time's own art; true full-screen desktop version with keys. Run length stays 6-8 minutes.
+
+### Plan
+- [ ] Art lane `gbart`: 20 images in `docs/pilot/art/local/` (2 titles, 12 backdrops, 6 bosses), 0 credits
+- [x] S1 Split game.js; green round power-ups, red spiked penalties, gambles removed
+- [x] S2 Landscape layout, 12-column wall, art edge to edge
+- [x] S3 Keyboard play, pause menu and menu focus
+- [ ] S4 New art in the build, title screens (loader and both titles done; a rebuild picks up each new file from `local/`)
+- [x] S5 Tests and brief updated
+- [ ] Review, verify, commit, push, deploy

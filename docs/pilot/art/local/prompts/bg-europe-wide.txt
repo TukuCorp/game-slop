@@ -1,0 +1,14 @@
+Generate ONE image with Nano Banana 3 (free). Image 1 is the style and place reference only: match its 1930s modernist travel poster medium — bold flat geometric shapes, smooth airbrushed gradients, strong diagonals, strict perspective, and its few-colour palette of deep navy, midnight teal, cream, vermilion, mustard gold and slate grey — and its subject, one sweep of Europe. Do not copy Image 1's portrait framing or layout: compose a brand-new wide panoramic scene for a landscape frame, not a crop or stretch.
+
+A wide horizontal 16:9 landscape backdrop illustration (1920x1080 aspect), full-bleed to all four edges with no paper margin, no border line and no frame.
+
+Subject, newly composed wide — one sweep of Europe across the panorama, joined by one line of electricity pylons and taut wires in strict perspective:
+- far left: the great curved concrete Alpine dam wedged between angular snow-cream and slate peaks;
+- centre-left: a sleek 1930s night train of flat navy-and-slate cars with lit mustard-gold windows gliding diagonally on a thin viaduct;
+- centre-right and right: the dark North Sea with three flat geometric off-shore wind turbines standing in a row, and the Spanish solar field in the lower right — a bold grid of tilted cream-and-slate solar panels converging in strict perspective toward a glowing striped mustard-gold sun tower.
+
+Composition and tone: the middle 60% of the height (20% to 80% down) stays calm, low-contrast and mid-dark: a deep navy-and-midnight-teal night sky and land made of large flat planes and smooth airbrushed gradients, with the pylons and wires cutting one strong diagonal across it in strict perspective; keep the centre open and dark so game bricks and a white ball read clearly on top. Crisp bright detail sits at the top and bottom edges: the top 20% holds the airbrushed night-to-teal gradient sky, the Alpine peaks and dam, the lit train windows and the turbine tips; the bottom 20% holds the bright Spanish solar field grid and its glowing striped sun tower, with the viaduct and wires sweeping away. Full-bleed.
+
+Light: airbrushed gradient light, flat poster colours, no glow halos, no neon.
+
+Style: 1930s modernist travel poster, bold flat geometry, airbrushed gradients, strong diagonals, strict perspective, few colours: navy #14213D, midnight teal #1F4A56, cream #E9DCC0, vermilion #D6422B, mustard gold #E0A32E, slate grey #3A4654. No text, no letters, no numbers, no poster lettering, no logos, no frame, no border line, no paper margin, no fireworks, no photorealistic render, no glossy digital fantasy art.

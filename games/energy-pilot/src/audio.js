@@ -178,8 +178,6 @@
         seq(era, [0, 4, 7], 0.06, 0.15, 0.17);
       } else if (event === 'dropDodge') {
         seq(era, [7, 0], 0.1, 0.18, 0.17, 'sawtooth');
-      } else if (event === 'dropGamble') {
-        seq(era, [0, 7, 4, 12], 0.055, 0.14, 0.16);
       } else if (event === 'tear') {
         noise(t0, 0.42, 0.26, 1100, 0.7, 'bandpass');
         tone(1200, t0, 0.38, 'sawtooth', 0.14, 140);

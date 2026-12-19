@@ -20,7 +20,7 @@
       share: 0, lives: CFG.lives, score: 0, combo: 0, bestCombo: 0, comboRank: '',
       grades: {}, balls: 0, drops: 0, dropIds: [], enemies: 0, enemyIds: [],
       calmMode: UI.calmDefault(), unlimitedLives: !!GB._unlimitedLives, muted: UI.audioMuted(),
-      bricksRemaining: 0, fps: 0, activeEffects: [], batX: 540,
+      bricksRemaining: 0, fps: 0, activeEffects: [], batX: GEO.CX,
       boss: null, challenge: null, weapons: [], fusion: null, particles: 0,
       rippedOpen: false, musicPlaying: false, shaking: false,
       surge: 0, reserveId: null, highContrast: !!GB._highContrast, trailsOff: !!GB._trailsOff,
@@ -100,6 +100,7 @@
   function PlayScene() { Phaser.Scene.call(this, 'PlayScene'); }
   PlayScene.prototype = Object.create(Phaser.Scene.prototype);
   PlayScene.prototype.constructor = PlayScene;
+  Object.assign(PlayScene.prototype, GB.PlayBalls);
 
   PlayScene.prototype.create = function (data) {
     UI.setupCamera(this);
@@ -115,13 +116,13 @@
     this.trailsOff = GB._trailsOff != null ? !!GB._trailsOff : !!CFG.trailsOff;
     if (data.muted != null) UI.audioSetMuted(!!data.muted);
 
-    this.paused = false; this.guideOpen = false; this.postcardEra = null; this.lastToast = null;
+    this.paused = false; this.pauseMenu = null; this.guideOpen = false; this.postcardEra = null; this.lastToast = null;
     this.eraId = 'ny'; this.stageBeat = 'wall'; this.rippedOpen = false;
     this.score = 0; this.lives = this.blackoutMode ? 3 : CFG.lives; this.share = ERAS.ny.shareStart;
     this.combo = 0; this.bestCombo = 0; this.comboTimer = 0; this.grades = {};
     this.eraTimer = 0; this.eraLivesLost = 0; this.tearing = false; this.ended = false;
     this._pendingWin = false; this._pendingEnd = false; this._endedScene = false;
-    this.fps = 60; this.batX = 540; this.batW = GEO.BAT_W; this.batSquash = 0;
+    this.fps = 60; this.batX = GEO.CX; this.batW = GEO.BAT_W; this.batSquash = 0;
     this.balls = []; this._flashTimes = []; this.aimTimer = 0; this.aimBall = null;
     this.shakeTimer = 0; this.shakeMag = 0; this.hitStopTimer = 0; this.slowMoTimer = 0; this.camPunch = 0;
     this.rocketDropGuaranteed = false;
@@ -130,17 +131,22 @@
     this.stage.applyEra('ny', true);
     // 3 thin border strips instead of a full-screen 1080x1920 transparent frame texture (saves 93% overdraw + 50MB VRAM!)
     this.frameBars = [
-      this.add.rectangle(18, 920, 36, 1456, 0xffffff, 1).setDepth(5),
-      this.add.rectangle(1062, 920, 36, 1456, 0xffffff, 1).setDepth(5),
-      this.add.rectangle(540, 210, 1080, 36, 0xffffff, 1).setDepth(5)
+      this.add.rectangle(GEO.FX0 - 18, 920, 36, 1456, 0xffffff, 1).setDepth(5),
+      this.add.rectangle(GEO.FX1 + 18, 920, 36, 1456, 0xffffff, 1).setDepth(5),
+      this.add.rectangle(GEO.CX, 210, GEO.FX1 - GEO.FX0 + 72, 36, 0xffffff, 1).setDepth(5)
     ];
+    if (GEO.LAND) {
+      // Dark margins beside the field keep the play area readable over a full-width backdrop
+      var sideW = GEO.FX0 - 36;
+      [sideW / 2, GEO.W - sideW / 2].forEach(function (x) { self.add.rectangle(x, 1056, sideW, 1728, 0x05070d, 0.58).setDepth(4); });
+    }
     this.dockImg = null;
     this.hud = GB.Render.createHUD(this);
     this.fireworks = GB.Fireworks.createEngine(this, { depth: 34, lightDepth: 4, calm: this.calmMode });
     this.callouts = GB.Render.createCallouts(this);
     this.aimGfx = this.add.graphics().setDepth(18).setVisible(false);
     this.trailGfx = this.add.graphics().setDepth(42).setVisible(false);
-    this.dimRect = this.add.rectangle(540, 960, GEO.W, GEO.H, 0x000000, 0).setDepth(60).setVisible(false);
+    this.dimRect = this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x000000, 0).setDepth(60).setVisible(false);
     this.bat = this.makeBatSprite('ny', true);
 
     this.weapons = GB.Weapons.createSystem(this, {
@@ -197,7 +203,7 @@
       addBall: function (x, y, vx, vy, opts) { return self.addBall(x, y, vx, vy, opts || {}); },
       getBatX: function () { return self.batX; },
       getBatRect: function () { return { x: self.batX, y: GEO.BAT_Y, w: self.batW, h: GEO.BAT_H }; },
-      addScore: function (n) { self.score += n * (self.world && self.world.effects.gasShock > 0 ? 5 : 1); },
+      addScore: function (n) { self.score += n; },
       addShare: function (d) { self.addShare(d); },
       onBrickBroken: function (brick, pts, opts) { self.onBrickBroken(brick, pts, opts); },
       checkStageClear: function () { self.checkStageClear(); },
@@ -211,8 +217,8 @@
       },
       onSurgeBlast: function () {
         self.triggerShake(0.015, 220);
-        if (self.bosses && self.bosses.isActive()) self.bosses.damage(8, 540, 495);
-        if (self.fireworks) self.fireworks.burst(540, 620, { type: 'finale', color: 0x38e8ff, scale: 1.8 });
+        if (self.bosses && self.bosses.isActive()) self.bosses.damage(8, GEO.CX, 495);
+        if (self.fireworks) self.fireworks.burst(GEO.CX, 620, { type: 'finale', color: 0x38e8ff, scale: 1.8 });
       },
       onDropToast: function (id, text, fam) {
         self.lastToast = text;
@@ -226,12 +232,9 @@
     this.eraBrickTotal = this.world.initialCount || 1;
     UI.musicSet('classic');
 
-    UI.makeButton(this, 'surgebtn', 'SURGE', 175, 1852, 240, 68, function () { self.pressSurgeOrReserve(); }, 0x15803d);
-    this.muteBtn = UI.makeButton(this, 'mutebtn', UI.audioMuted() ? 'MUTED' : 'AUDIO', 540, 1852, 220, 68, function () {
-      UI.audioUnlock(); UI.audioSetMuted(!UI.audioMuted());
-      if (self.muteBtn) self.muteBtn.setLabel(UI.audioMuted() ? 'MUTED' : 'AUDIO');
-    }, 0x162032);
-    UI.makeButton(this, 'guidebtn', 'GUIDE', 905, 1852, 240, 68, function () { self.openGuide(); }, 0x162032);
+    UI.makeButton(this, 'surgebtn', 'SURGE', GEO.ox(175), 1852, 240, 68, function () { self.pressSurgeOrReserve(); }, 0x15803d);
+    this.muteBtn = UI.makeButton(this, 'mutebtn', UI.audioMuted() ? 'MUTED' : 'AUDIO', GEO.CX, 1852, 220, 68, function () { self.toggleMute(); }, 0x162032);
+    UI.makeButton(this, 'guidebtn', 'GUIDE', GEO.ox(905), 1852, 240, 68, function () { self.openGuide(); }, 0x162032);
 
     this.aimBall = this.addBall(this.batX, GEO.BAT_Y - 170, 180, -CFG.ballSpeed, {});
     this.aimTimer = this.aimBall ? 2.0 : 0;
@@ -245,15 +248,14 @@
     this.input.on(Phaser.Input.Events.POINTER_UP, this._onPointerUp);
 
     this._onWinPointerMove = function (e) {
-      if (e.pointerType === 'touch' || self.ended || self.paused || self.guideOpen) return;
+      if (e.pointerType === 'touch' || self.ended || self.paused || self.guideOpen || self.mouseParked(e.clientX)) return;
       var canvas = gameRef && gameRef.canvas;
       if (!canvas) return;
       var rect = canvas.getBoundingClientRect();
       if (!rect || rect.width <= 0) return;
-      var gx = ((e.clientX - rect.left) / rect.width) * GEO.W;
-      if (self.world && self.world.effects.flip > 0) gx = GEO.W - gx;
+      var gx = GEO.CX + ((e.clientX - rect.left) / rect.width - 0.5) * GEO.VW;
       var slick = self.world && self.world.enemies.some(function (en) { return en.type === 'slick'; });
-      gx = 540 + (gx - 540) * (slick ? CFG.slickFriction : 1);
+      gx = GEO.CX + (gx - GEO.CX) * (slick ? CFG.slickFriction : 1);
       self.batX = self.clampBatX(gx);
       if (self.bat) self.bat.x = self.batX;
     };
@@ -264,21 +266,12 @@
     window.addEventListener('pointermove', this._onWinPointerMove);
     window.addEventListener('pointerdown', this._onWinPointerDown);
 
-    this.keyLeft = null; this.keyRight = null; this.keyA = null; this.keyD = null;
-    this.keyP = null; this.keySpace = null; this.keyR = null;
-    try {
-      if (this.input.keyboard) {
-        var KC = Phaser.Input.Keyboard.KeyCodes;
-        this.keyLeft = this.input.keyboard.addKey(KC.LEFT);
-        this.keyRight = this.input.keyboard.addKey(KC.RIGHT);
-        this.keyA = this.input.keyboard.addKey(KC.A);
-        this.keyD = this.input.keyboard.addKey(KC.D);
-        this.keyP = this.input.keyboard.addKey(KC.P);
-        this.keySpace = this.input.keyboard.addKey(KC.SPACE);
-        this.keyR = this.input.keyboard.addKey(KC.R);
-        this.input.keyboard.addCapture([KC.LEFT, KC.RIGHT, KC.SPACE, KC.UP, KC.DOWN]);
-      }
-    } catch (e) {}
+    var KC = Phaser.Input.Keyboard.KeyCodes, kb = this.input.keyboard;
+    this.moveKeys = { left: [kb.addKey(KC.LEFT), kb.addKey(KC.A)], right: [kb.addKey(KC.RIGHT), kb.addKey(KC.D)], slow: kb.addKey(KC.SHIFT) };
+    kb.addCapture([KC.LEFT, KC.RIGHT, KC.SPACE, KC.UP, KC.DOWN, KC.TAB]);
+    this.batV = 0; this.mouseParkX = null;
+    kb.on('keydown', function (e) { self.handleKey(e); });
+    this.keyLegend = GB.Focus.keyLegend(this);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () {
       self.getState();
@@ -329,27 +322,79 @@
     return b;
   };
   PlayScene.prototype.clampBatX = function (x) { return clamp(x, GEO.FX0 + this.batW / 2, GEO.FX1 - this.batW / 2); };
-  PlayScene.prototype.testSetBatX = function (x) { this.batX = this.clampBatX(+x || 540); if (this.bat) this.bat.x = this.batX; return this.batX; };
+  PlayScene.prototype.testSetBatX = function (x) { this.batX = this.clampBatX(+x || GEO.CX); if (this.bat) this.bat.x = this.batX; return this.batX; };
 
   PlayScene.prototype.handlePointerMove = function (p) {
     if (this.ended) return;
     var isTouch = p.pointerType === 'touch' || (p.sourceEvent && p.sourceEvent.pointerType === 'touch');
     var slick = this.world && this.world.enemies.some(function (e) { return e.type === 'slick'; });
     var factor = slick ? CFG.slickFriction : 1;
-    var flip = this.world && this.world.effects.flip > 0;
     var wx = p.worldX != null ? p.worldX : p.x * 2;
     if (isTouch) {
       if (this.pointerDown && this.lastPointerX != null) {
         var dx = wx - this.lastPointerX;
-        if (flip) dx = -dx;
         this.batX = this.clampBatX(this.batX + dx * factor);
       }
       this.lastPointerX = wx;
     } else {
-      var tx = flip ? (GEO.W - wx) : wx;
-      this.batX = this.clampBatX(540 + (tx - 540) * factor);
+      if (this.mouseParked(p.event && p.event.clientX)) return;
+      this.batX = this.clampBatX(GEO.CX + (wx - GEO.CX) * factor);
     }
     if (this.bat) this.bat.x = this.batX;
+  };
+
+  // Keys take the bat from the mouse until the mouse really moves again.
+  PlayScene.prototype.mouseParked = function (clientX) {
+    if (this.mouseParkX == null || clientX == null) return this.mouseParkX != null;
+    if (this.mouseParkX === 'next') this.mouseParkX = clientX;
+    if (Math.abs(clientX - this.mouseParkX) < 24) return true;
+    this.mouseParkX = null;
+    return false;
+  };
+  PlayScene.prototype.moveBatByKeys = function (dt) {
+    function down(keys) { return keys.some(function (k) { return k.isDown; }); }
+    var dir = (down(this.moveKeys.right) ? 1 : 0) - (down(this.moveKeys.left) ? 1 : 0);
+    if (dir) this.mouseParkX = 'next';
+    var slick = this.world && this.world.enemies.some(function (e) { return e.type === 'slick'; });
+    var want = dir * CFG.batSpeed * (this.moveKeys.slow.isDown ? 0.38 : 1) * (slick ? CFG.slickFriction : 1);
+    this.batV += (want - this.batV) * Math.min(1, dt * (dir ? 20 : 34));   // full speed in about 0.1 s, stops faster
+    if (!dir && Math.abs(this.batV) < 20) { this.batV = 0; return; }
+    this.batX = this.clampBatX(this.batX + this.batV * dt);
+  };
+  PlayScene.prototype.handleKey = function (e) {
+    if (e.repeat || this.ended || GB.Focus.eaten(e)) return;
+    var c = e.code;
+    if (c === 'KeyF') { GB.Focus.toggleFullscreen(); return; }
+    if (c === 'KeyM') { this.toggleMute(); return; }
+    if (this.pauseMenu) { if (c === 'KeyP' || c === 'Escape') this.closePause(); return; }
+    if (this.postcardEra || this.guideOpen) return;
+    if (c === 'KeyP' || c === 'Escape') this.openPause();
+    else if (c === 'KeyG') this.openGuide();
+    else if (c === 'Space') this.pressSurgeOrReserve();
+    else if (c === 'KeyR' && this.world && this.world.reserveId) { this.world.releaseReserve(); this.getState(); }
+  };
+  PlayScene.prototype.toggleMute = function () {
+    UI.audioUnlock(); UI.audioSetMuted(!UI.audioMuted());
+    if (this.muteBtn) this.muteBtn.setLabel(UI.audioMuted() ? 'MUTED' : 'AUDIO');
+  };
+  PlayScene.prototype.openPause = function () {
+    if (this.pauseMenu || this.ended || this.guideOpen || this.postcardEra) return;
+    var self = this;
+    this.paused = true;
+    this.pauseMenu = GB.Focus.openPause(this, {
+      resume: function () { self.closePause(); },
+      restart: function () { self.scene.start('PlayScene', { calmMode: self.calmMode, unlimitedLives: self.unlimitedLives, blackoutMode: self.blackoutMode, muted: UI.audioMuted() }); },
+      guide: function () { self.openGuide(); },
+      sound: function () { self.toggleMute(); },
+      calm: function () { applyCalmMode(!self.calmMode); },
+      quit: function () { self.scene.start('TitleScene'); }
+    });
+    this.getState();
+  };
+  PlayScene.prototype.closePause = function () {
+    if (!this.pauseMenu) return;
+    this.pauseMenu.close(); this.pauseMenu = null;
+    this.paused = false; this.getState();
   };
 
   PlayScene.prototype.ripOpen = function () {
@@ -364,9 +409,9 @@
     this.triggerShake(0.016, 280);
     if (!this.calmMode) this.camPunch = 0.04;
     if (this.fireworks) {
-      this.fireworks.burst(540, 620, { type: 'finale', colors: ERAS[this.eraId].fwColors, scale: 1.65 });
-      this.fireworks.burst(280, 480, { type: 'comet', colors: ERAS[this.eraId].fwColors, scale: 1.25 });
-      this.fireworks.burst(800, 480, { type: 'comet', colors: ERAS[this.eraId].fwColors, scale: 1.25 });
+      this.fireworks.burst(GEO.CX, 620, { type: 'finale', colors: ERAS[this.eraId].fwColors, scale: 1.65 });
+      this.fireworks.burst(GEO.fx(280), 480, { type: 'comet', colors: ERAS[this.eraId].fwColors, scale: 1.25 });
+      this.fireworks.burst(GEO.fx(800), 480, { type: 'comet', colors: ERAS[this.eraId].fwColors, scale: 1.25 });
     }
     if (this.world && !this.rocketDropGuaranteed) {
       this.rocketDropGuaranteed = true;
@@ -383,12 +428,12 @@
     if (this.guideOpen) return;
     var self = this;
     this.guideOpen = true; this.paused = true;
-    if (GB.Overlays && GB.Overlays.openGuide) GB.Overlays.openGuide(this, function () { self.paused = false; self.guideOpen = false; self.getState(); });
+    if (GB.Overlays && GB.Overlays.openGuide) GB.Overlays.openGuide(this, function () { self.paused = !!self.pauseMenu; self.guideOpen = false; self.getState(); });
     this.getState();
   };
   PlayScene.prototype.closeGuide = function () {
     if (GB.Overlays) GB.Overlays.closeGuide();
-    this.paused = false; this.guideOpen = false; this.getState();
+    this.paused = !!this.pauseMenu; this.guideOpen = false; this.getState();
   };
   PlayScene.prototype.dismissPostcard = function () {
     if (GB.Overlays) GB.Overlays.dismissPostcard();
@@ -402,69 +447,6 @@
     return r;
   };
 
-  PlayScene.prototype.addBall = function (x, y, vx, vy, opts) {
-    opts = opts || {};
-    var liveCount = 0;
-    for (var i = 0; i < this.balls.length; i++) if (!this.balls[i].dead) liveCount++;
-    if (liveCount >= (CFG.maxBalls || 30)) return null;
-    var disp = opts.beam ? 18 : (opts.huge ? 64 : 36);
-    var sprite = UI.hasTex(this, 'ball')
-      ? this.add.image(x, y, 'ball').setDisplaySize(disp, disp)
-      : this.add.circle(x, y, disp / 2, 0xffffff);
-    sprite.setDepth(45);
-    var ball = {
-      x: x, y: y, vx: vx, vy: vy, sprite: sprite,
-      piercing: !!opts.piercing, huge: !!opts.huge, beam: !!opts.beam,
-      life: opts.beam ? 1.4 : 0, portalCd: 0, turbineCd: 0, batCd: 0, bossHitCd: 0,
-      squash: 0, dead: false, prevX: x, prevY: y
-    };
-    this.balls.push(ball);
-    return ball;
-  };
-  PlayScene.prototype.removeBall = function (b) {
-    b.dead = true;
-    try { if (b.sprite) b.sprite.destroy(); } catch (e) {}
-    var i = this.balls.indexOf(b); if (i >= 0) this.balls.splice(i, 1);
-  };
-  PlayScene.prototype.ballSpeedOf = function (b) { return Math.hypot(b.vx, b.vy) || CFG.ballSpeed; };
-  PlayScene.prototype.spawnServeBall = function () {
-    var b = this.addBall(this.batX, GEO.BAT_Y - 140, (Math.random() < 0.5 ? -1 : 1) * 180, -CFG.ballSpeed, {});
-    this.aimBall = b; this.aimTimer = b ? 1.8 : 0;
-    return b;
-  };
-  PlayScene.prototype.spawnMultiBall = function (target) {
-    var live = this.balls.filter(function (b) { return !b.dead && !b.beam; }).length;
-    for (var i = live; i < target; i++) {
-      var ang = -Math.PI * 0.78 + (i / Math.max(1, target)) * Math.PI * 0.56;
-      this.addBall(this.batX, GEO.BAT_Y - 140, Math.cos(ang) * CFG.ballSpeed, Math.sin(ang) * CFG.ballSpeed, {});
-    }
-  };
-  PlayScene.prototype.hasLiveRealBall = function () {
-    for (var i = 0; i < this.balls.length; i++) if (!this.balls[i].dead && !this.balls[i].beam) return true;
-    return false;
-  };
-
-  PlayScene.prototype.liftLowBalls = function () {
-    for (var i = 0; i < this.balls.length; i++) {
-      var b = this.balls[i];
-      if (!b.dead && !b.beam && !b.parked && (b.y > GEO.BAT_Y - 260 || b.vy > 0)) {
-        b.y = Math.min(b.y, GEO.BAT_Y - 220);
-        b.vy = -Math.abs(b.vy || CFG.ballSpeed);
-      }
-    }
-  };
-  PlayScene.prototype.pruneBallsTo = function (keepN) {
-    var kept = 0;
-    for (var i = this.balls.length - 1; i >= 0; i--) {
-      var b = this.balls[i];
-      if (b.dead || b.beam || kept >= keepN) { this.removeBall(b); continue; }
-      kept++;
-      b.piercing = false; b.huge = false; b.parked = false;
-      b.y = Math.min(b.y, GEO.BAT_Y - 220); b.vy = -Math.abs(b.vy || CFG.ballSpeed);
-      if (b.sprite && b.sprite.setDisplaySize) b.sprite.setDisplaySize(36, 36);
-    }
-    if (!this.hasLiveRealBall()) this.spawnServeBall();
-  };
   PlayScene.prototype.startChallengeBeat = function () {
     if (this.ended) return;
     if (this.eraId === 'ny' && !this.rippedOpen) this.ripOpen();
@@ -495,7 +477,7 @@
     UI.musicSet('boss');
     if (this.callouts && this.callouts.clear) this.callouts.clear();
     if (this.bosses) this.bosses.startBoss(this.eraId);
-    if (this.world) this.world.spawnDrop('rockets', 540, 820, { guaranteed: true });
+    if (this.world) this.world.spawnDrop('rockets', GEO.CX, 820, { guaranteed: true });
     this.getState();
   };
   PlayScene.prototype.gradeForEra = function () {
@@ -524,9 +506,8 @@
   PlayScene.prototype.onBrickBroken = function (brick, pts, opts) {
     opts = opts || {};
     this.bumpCombo();
-    var gas = this.world && this.world.effects.gasShock > 0;
     var comboMul = 1 + Math.min(3, Math.floor(this.combo / 5) * 0.25);
-    this.score += Math.round((pts || 15) * (gas ? 5 : 1) * comboMul);
+    this.score += Math.round((pts || 15) * comboMul);
     var era = ERAS[this.eraId];
     this.addShare(((era.shareEnd - era.shareStart) * 0.65) / Math.max(1, this.eraBrickTotal));
 
@@ -548,23 +529,24 @@
   PlayScene.prototype.checkStageClear = function () {
     if (this.ended || this.tearing || !this.world || this.stageBeat !== 'wall') return;
     var rem = this.world.bricksRemaining();
+    var wallClock = this.eraTimer * (GEO.LAND ? 1.2 : 1);   // the wide wall gets its late-wall help sooner
     if (this.rippedOpen && this.eraTimer >= 8) {
       var noWpn = !this.weapons || this.weapons.getActiveIds().length === 0;
-      var gap = this.eraTimer >= 31 ? 4.0 : 8.5;
-      if ((this.eraTimer >= 31 || noWpn) && this.eraTimer - (this._wallRescueAt || 0) >= gap && this.world.drops.length < 3) {
+      var gap = wallClock >= 31 ? 4.0 : 8.5;
+      if ((wallClock >= 31 || noWpn) && this.eraTimer - (this._wallRescueAt || 0) >= gap && this.world.drops.length < 3) {
         this._wallRescueAt = this.eraTimer;
-        var wPool = this.eraTimer >= 31 ? ['rockets'] : ['rockets', 'solar', 'wind', 'hydro', 'geo', 'link'];
+        var wPool = wallClock >= 31 ? ['rockets'] : ['rockets', 'solar', 'wind', 'hydro', 'geo', 'link'];
         var wid = wPool[(this._wallDropIdx = (this._wallDropIdx || 0) + 1) % wPool.length];
-        if (this.eraTimer >= 32 && this.weapons) { this.weapons.activate('rockets'); this.showCallout('GRID OVERDRIVE!', '#FF4D6D'); }
-        else this.world.spawnDrop(wid, this.batX, this.eraTimer >= 28 ? 1120 : 760, { guaranteed: true });
+        if (wallClock >= 32 && this.weapons) { this.weapons.activate('rockets'); this.showCallout('GRID OVERDRIVE!', '#FF4D6D'); }
+        else this.world.spawnDrop(wid, this.batX, wallClock >= 28 ? 1120 : 760, { guaranteed: true });
       }
     }
-    var clearCut = this.eraTimer >= 32 ? 9 : (this.eraTimer >= 28 ? 6 : Math.min(4, Math.floor(this.eraBrickTotal * 0.08)));
-    if (rem <= clearCut || rem === 0 || (this.eraTimer >= 37 && !this.world.testSkipWaves)) {
+    var clearCut = wallClock >= 32 ? 9 : (wallClock >= 28 ? 6 : Math.min(4, Math.floor(this.eraBrickTotal * 0.08)));
+    if (rem <= clearCut || rem === 0 || (wallClock >= 37 && !this.world.testSkipWaves)) {
       var nextWave = this.eraTimer < 36 && this.world.spawnNextWave && (this.world.spawnNextWave(false) || (this.eraTimer < 21.5 && this.world.spawnNextWave(true)));
       if (nextWave) {
         this.showCallout(this.world.surgeWaves > 0 ? 'SURGE WAVE!' : 'WAVE ' + this.world.waveIndex + ' INCOMING!', '#38E8FF');
-        if (this.fireworks) this.fireworks.burst(540, 420, { type: 'ring', color: 0x38e8ff, scale: 1.5 });
+        if (this.fireworks) this.fireworks.burst(GEO.CX, 420, { type: 'ring', color: 0x38e8ff, scale: 1.5 });
         return;
       }
       this.startChallengeBeat();
@@ -575,7 +557,6 @@
     var mult = 1;
     if (delta > 0 && this.world) {
       if (this.world.effects.brownout > 0) mult *= 2;
-      if (this.world.effects.gasShock > 0) mult *= 2;
     }
     this.share = clamp(this.share + delta * mult, 0, 100);
   };
@@ -706,105 +687,6 @@
     }
   };
 
-  PlayScene.prototype.updateBalls = function (dt) {
-    var r = GEO.BALL / 2, allBricks = this.world ? this.world.bricks : [];
-    var canBreak = !(this.world && this.world.effects.curtail > 0);
-    // Pre-filter alive bricks & Y-band once per frame (skips 100% of brick checks when balls are below wall!)
-    var aliveBricks = [], wallMinY = 1e9, wallMaxY = -1e9;
-    for (var ab = 0; ab < allBricks.length; ab++) {
-      var bk = allBricks[ab];
-      if (!bk.alive) continue;
-      aliveBricks.push(bk);
-      if (bk.y - bk.h * 0.5 < wallMinY) wallMinY = bk.y - bk.h * 0.5;
-      if (bk.y + bk.h * 0.5 > wallMaxY) wallMaxY = bk.y + bk.h * 0.5;
-    }
-    var hasWall = aliveBricks.length > 0;
-    var drawTrails = !this.trailsOff && !this.calmMode && this.rippedOpen && this.balls.length <= 8;
-    this.trailGfx.setVisible(drawTrails);
-    if (drawTrails) this.trailGfx.clear();
-
-    for (var bi = this.balls.length - 1; bi >= 0; bi--) {
-      var b = this.balls[bi];
-      if (b.dead) continue;
-      if (b.beam) { b.life -= dt; if (b.life <= 0) { this.removeBall(b); continue; } }
-      b.batCd = Math.max(0, b.batCd - dt);
-      b.squash = Math.max(0, (b.squash || 0) - dt * 9);
-      b.prevX = b.x; b.prevY = b.y;
-      if (b.parked) { if (b.sprite) b.sprite.setPosition(b.x, b.y); continue; }
-
-      var dist = this.ballSpeedOf(b) * dt;
-      var stepPx = this.balls.length >= 12 ? 24 : 14;
-      var steps = Math.min(this.balls.length >= 12 ? (this._throttled ? 3 : 5) : 16, Math.max(1, Math.ceil(dist / stepPx)));
-      var sdt = dt / steps, br = b.beam ? 8 : (b.huge ? 30 : r);
-      var top = GEO.BAT_Y - GEO.BAT_H / 2, bot = GEO.BAT_Y + GEO.BAT_H / 2;
-
-      for (var s = 0; s < steps && !b.dead; s++) {
-        b.x += b.vx * sdt; b.y += b.vy * sdt;
-        if (b.x - br < GEO.FX0) { b.x = GEO.FX0 + br; b.vx = Math.abs(b.vx); }
-        else if (b.x + br > GEO.FX1) { b.x = GEO.FX1 - br; b.vx = -Math.abs(b.vx); }
-        if (b.y - br < GEO.FY0) { b.y = GEO.FY0 + br; b.vy = Math.abs(b.vy); }
-
-        if (b.vy > 0 && b.batCd <= 0 && !b.beam && b.y + br >= top && b.y - br <= bot) {
-          if (b.x + br > this.batX - this.batW / 2 && b.x - br < this.batX + this.batW / 2) {
-            var off = clamp((b.x - this.batX) / (this.batW / 2), -1, 1);
-            var ang = off * (Math.PI / 3), sp = clamp(this.ballSpeedOf(b) + (CFG.rallySpeedStep || 18), CFG.ballSpeedMin, CFG.ballSpeedMax);
-            b.vx = Math.sin(ang) * sp; b.vy = -Math.cos(ang) * sp;
-            b.y = top - br - 1; b.batCd = 0.08;
-            this.batSquash = 1.0; b.squash = 1.0;
-            UI.audioPlay('hit', this.eraId);
-          }
-        }
-
-        if (hasWall && b.y + br >= wallMinY && b.y - br <= wallMaxY) {
-          var hitDone = false;
-          for (var k = 0; k < aliveBricks.length && !hitDone; k++) {
-            var brick = aliveBricks[k];
-            if (!brick.alive) continue;
-            if (Math.abs(b.x - brick.x) > brick.w * 0.5 + br || Math.abs(b.y - brick.y) > brick.h * 0.5 + br) continue;
-            var nx = clamp(b.x, brick.x - brick.w / 2, brick.x + brick.w / 2);
-            var ny = clamp(b.y, brick.y - brick.h / 2, brick.y + brick.h / 2);
-            var ddx = b.x - nx, ddy = b.y - ny;
-            if (ddx * ddx + ddy * ddy > br * br) continue;
-            var px = (brick.w / 2 + br) - Math.abs(b.x - brick.x), py = (brick.h / 2 + br) - Math.abs(b.y - brick.y);
-            var piercing = (b.piercing || b.beam) && canBreak;
-            if (!piercing) {
-              if (px < py) { b.x += (b.x < brick.x ? -px : px); b.vx = -b.vx; }
-              else { b.y += (b.y < brick.y ? -py : py); b.vy = -b.vy; }
-            }
-            if (canBreak) this.world.hitBrick(brick, b.huge && !b.beam ? 2 : 1, { piercing: piercing });
-            if (b === this.aimBall) this.aimTimer = 0;
-            b.squash = 0.85; hitDone = true;
-          }
-        }
-      }
-
-      if (b.sprite) {
-        b.sprite.setPosition(b.x, b.y);
-        if (!this.calmMode && b.squash > 0.01 && b.sprite.setDisplaySize) {
-          var disp = b.beam ? 18 : (b.huge ? 64 : 36), bsq = b.squash * 0.22;
-          b.sprite.setDisplaySize(disp * (1 + bsq), disp * (1 - bsq * 0.7));
-          b._squashed = true;
-        } else if (b._squashed && b.sprite.setDisplaySize) {
-          var disp0 = b.beam ? 18 : (b.huge ? 64 : 36);
-          b.sprite.setDisplaySize(disp0, disp0);
-          b._squashed = false;
-        }
-      }
-      if (drawTrails) {
-        this.trailGfx.lineStyle(b.huge ? 18 : 9, b.huge ? 0xa3ff33 : 0xffffff, 0.35);
-        this.trailGfx.lineBetween(b.prevX, b.prevY, b.x, b.y);
-      }
-      if (!b.beam && b.y - r > GEO.FY1) {
-        this.removeBall(b);
-        if (!this.hasLiveRealBall()) {
-          var save = this.world.consumeLostBallSave();
-          if (save) { this.spawnServeBall(); UI.audioPlay('dropCatch', this.eraId); }
-          else this.loseLife();
-        }
-      }
-    }
-  };
-
   PlayScene.prototype.update = function (time, delta) {
     if (this._endedScene) return;
     var nowWall = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -818,14 +700,8 @@
     var rawDt = Math.min(realDelta / 1000, realDelta > 26 ? 0.02 : 0.033);
     if (realDelta > 0) this.fps = this.fps ? (this.fps * 0.88 + (1000 / Math.max(8, realDelta)) * 0.12) : 60;
 
-    try { if (this.keyP && Phaser.Input.Keyboard.JustDown(this.keyP)) { if (this.guideOpen) this.closeGuide(); else this.openGuide(); } } catch (e) {}
+    if (this.keyLegend) this.keyLegend.update();
     if (this.paused || this.guideOpen) return;
-
-    try {
-      var postcardJustClosed = this._postcardDoneAt && (Date.now() - this._postcardDoneAt) < 250;
-      if (this.keySpace && Phaser.Input.Keyboard.JustDown(this.keySpace) && !this.postcardEra && !postcardJustClosed) this.pressSurgeOrReserve();
-      if (this.keyR && Phaser.Input.Keyboard.JustDown(this.keyR) && this.world && this.world.reserveId) { this.world.releaseReserve(); this.getState(); }
-    } catch (e) {}
 
     if (this._pendingWin) { this._pendingWin = false; this.doEnd(true); return; }
     if (this._pendingEnd) { this._pendingEnd = false; this.doEnd(false); return; }
@@ -860,17 +736,7 @@
       if (this.world) this.world.spawnDrop('rockets', this.batX, 640, { guaranteed: true });
     }
 
-    var dir = 0;
-    try {
-      if ((this.keyLeft && this.keyLeft.isDown) || (this.keyA && this.keyA.isDown)) dir -= 1;
-      if ((this.keyRight && this.keyRight.isDown) || (this.keyD && this.keyD.isDown)) dir += 1;
-    } catch (e) {}
-    if (dir !== 0) {
-      if (this.world && this.world.effects.flip > 0) dir = -dir;
-      var slick = this.world && this.world.enemies.some(function (e) { return e.type === 'slick'; });
-      this.batX = this.clampBatX(this.batX + dir * CFG.batSpeed * dt * (slick ? CFG.slickFriction : 1));
-    }
-
+    this.moveBatByKeys(dt);
     this.updateBatVisuals(dt);
     if (this.stage) this.stage.update(dt, this.batX, this.calmMode);
     if (this.world) {
@@ -960,14 +826,14 @@
   PlayScene.prototype.testSpawnDrop = function (dropId, catchNow) {
     if (!GB.DROPS[dropId]) dropId = 'rockets';
     if (catchNow) this.world.applyDrop(dropId, { forceImmediate: true });
-    else if (!this.world.spawnDrop(dropId, 540, 640, {})) this.world.spawnDrop(dropId, 540, 640, { guaranteed: true });
+    else if (!this.world.spawnDrop(dropId, GEO.CX, 640, {})) this.world.spawnDrop(dropId, GEO.CX, 640, { guaranteed: true });
     this.getState(); return dropId;
   };
   PlayScene.prototype.testSpawnEnemy = function (enemyId) { var e = this.world.spawnEnemy(enemyId); this.getState(); return e ? e.type : enemyId; };
   PlayScene.prototype.testDamageWall = function (count) { var c = this.world.damageWall(parseInt(count, 10) || 1); this.checkStageClear(); this.getState(); return c; };
   PlayScene.prototype.testDamageBoss = function (n) {
     if (!this.bosses || !this.bosses.isActive()) this.startBossBeat();
-    var r = this.bosses ? this.bosses.damage(+n || 10, 540, 565, { bypassDpsCap: true }) : false;
+    var r = this.bosses ? this.bosses.damage(+n || 10, GEO.CX, 565, { bypassDpsCap: true }) : false;
     this.getState(); return r;
   };
   PlayScene.prototype.testParkBalls = function () {
@@ -988,7 +854,7 @@
   GB._unlimitedLives = !!GB._unlimitedLives;
   try { if (!document.getElementById('game')) { var gd = document.createElement('div'); gd.id = 'game'; document.body.appendChild(gd); } } catch (e) {}
   var gameConfig = {
-    type: Phaser.AUTO, width: GEO.W, height: GEO.H, backgroundColor: '#060812', parent: 'game',
+    type: Phaser.AUTO, width: Math.round(GEO.VW * GEO.SCALE), height: GEO.H * GEO.SCALE, backgroundColor: '#060812', parent: 'game',
     render: { antialias: true, antialiasGL: false, stencil: false, powerPreference: 'high-performance' },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [GB.Scenes.BootScene, GB.Scenes.TitleScene, PlayScene, GB.Scenes.EndScene],
@@ -996,5 +862,6 @@
   };
   gameRef = new Phaser.Game(gameConfig);
   GB._game = gameRef;
+  if (GEO.LAND) window.addEventListener('resize', UI.refitWindow);
   installTestHook();
 })();

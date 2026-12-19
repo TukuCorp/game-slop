@@ -11,8 +11,34 @@
     WALL_Y: 272,
     BAT_Y: 1576, BAT_W: 232, BAT_H: 38,
     BALL: 28,
-    CAP_W: 108, CAP_H: 54
+    CAP_W: 108, CAP_H: 54,
+    LAND: false, CX: 540, VW: 1080, SCALE: 1, LOW_SCALE: 0.5
   };
+
+  // Desktop landscape: same 1920-high world, wider field. The world is as wide as the widest
+  // supported window (2.4:1), so a resize only changes VW (visible width) and nothing moves.
+  var LAND_WIDTH = 4608;
+  function landscapeVW() { return Math.round(1920 * Math.max(1.33, Math.min(2.4, window.innerWidth / Math.max(1, window.innerHeight)))); }
+  function wantsLandscape() {
+    var forced = /[?&]layout=(landscape|portrait)/.exec(window.location.search || '');
+    if (forced) return forced[1] === 'landscape';
+    var fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+    return fine && window.innerHeight >= 600 && window.innerWidth >= window.innerHeight * 1.2;
+  }
+  (function (g) {
+    if (wantsLandscape()) {
+      var cx = LAND_WIDTH / 2;
+      Object.assign(g, {
+        LAND: true, W: LAND_WIDTH, CX: cx, VW: landscapeVW(), SCALE: 0.5625, LOW_SCALE: 0.4,
+        FX0: cx - 1210, FX1: cx + 1210, COLS: 12, BW: 196, BH: 60, WALL_X0: cx - 1176,
+        BAT_W: 540, BALL: 34
+      });
+    }
+    g.SX = (g.FX1 - g.FX0) / 1008;                                        // field width against portrait
+    g.fx = function (x) { return g.FX0 + (x - 36) * g.SX; };              // portrait x, spread over the field
+    g.ox = function (x) { return g.CX + (x - 540); };                     // portrait x, kept beside the centre line
+    g.refitVW = function () { if (g.LAND) g.VW = landscapeVW(); return g.VW; };
+  })(GB.GEO);
 
   GB.CONFIG = {
     lives: 3,
@@ -42,9 +68,6 @@
     slickTouchesToClear: 5,
     smogDurationMs: 6000,
     curtailDurationMs: 5000,
-    flipDurationMs: 8000,
-    gasShockDurationMs: 8000,
-    negPriceDurationMs: 8000,
     brownoutDurationMs: 8000,
     bossRefillMs: 7000,
     bossAttackMs: 4800,
@@ -61,6 +84,11 @@
     comboDecaySec: 3.4,
     frenzySec: 4.5
   };
+  if (GB.GEO.LAND) {
+    GB.CONFIG.batSpeed = 3000;
+    // Longer trips across the wide field: a faster ball keeps a run inside 6 to 8 minutes
+    ['ballSpeed', 'ballSpeedMin', 'ballSpeedMax'].forEach(function (k) { GB.CONFIG[k] = Math.round(GB.CONFIG[k] * 1.18); });
+  }
 
   GB.ERA_ORDER = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'];
 
@@ -182,6 +210,12 @@
     }
   };
 
+  // One look per drop family in every era, toast and guide: green round = catch, red spiked = dodge.
+  GB.FAMILY = {
+    catch: { fill: '#22C55E', dark: '#14803C', rim: '#F0FDF4', toastBg: 0x0c3b1e, label: 'CATCH' },
+    dodge: { fill: '#B91C1C', dark: '#1C0606', rim: '#FF6B5E', toastBg: 0x4a0a0a, label: 'DODGE' }
+  };
+
   GB.DROPS = {
     rockets:  { id: 'rockets',  family: 'catch',  weapon: true, name: 'Firework Rockets', effect: 'HOMING FIREWORK SALVO',    toast: 'ROCKETS - FIREWORK BARRAGE!',     color: '#FF4D6D', glyph: '....#....|...###...|...###...|..#####..|..#.#.#..|.##.#.##.|##..#..##|...###...|..#...#..' },
     solar:    { id: 'solar',    family: 'catch',  weapon: true, name: 'Solar Lances',     effect: 'TWIN BAT LASER LANCES',    toast: 'SOLAR - TWIN LANCES!',            color: '#FFD93D', glyph: '....#....|.#.....#.|...###...|..#####..|#.#####.#|..#####..|...###...|.#.....#.|....#....' },
@@ -193,11 +227,7 @@
     battery:  { id: 'battery',  family: 'catch',  weapon: false, name: 'Battery Core',    effect: 'OVERCHARGES WEAPON',       toast: 'BATTERY - OVERCHARGE READY!',     color: '#FFE066', glyph: '...###...|.#######.|.#.....#.|.#.###.#.|.#.###.#.|.#.###.#.|.#.....#.|.#######.|...###...' },
     brownout: { id: 'brownout', family: 'dodge',  weapon: false, name: 'Brownout',        effect: 'SMALL BAT, 2X SHARE',      toast: 'BROWNOUT - SMALL BAT',            color: '#DC2626', glyph: '..#####..|.#.....#.|.#..#..#.|.#.#.#.#.|..#...#..|...###...|.........|...###...|....#....' },
     curtail:  { id: 'curtail',  family: 'dodge',  weapon: false, name: 'Curtailment',     effect: 'NO BREAKS 5S, FREEZE',     toast: 'CURTAILMENT - NO BREAKS 5S',      color: '#DC2626', glyph: '..#####..|.#.....#.|#.....#.#|#....#..#|#...#...#|#..#....#|#.#.....#|.#.....#.|..#####..' },
-    trip:     { id: 'trip',     family: 'dodge',  weapon: false, name: 'Breaker Trip',    effect: 'LOSE A LIFE',              toast: 'BREAKER TRIP - LIFE LOST',        color: '#EF4444', glyph: '.....##..|....##...|...##....|..######.|.....##..|....##...|...##....|..##.....|..#......' },
-    fusion:   { id: 'fusion',   family: 'gamble', weapon: false, name: 'Fusion Gamble',   effect: '3-ROW NOVA OR TURBO',      toast: 'FUSION - 3-ROW BLAST OR TURBO',   color: '#F59E0B', glyph: '....#....|.#..#..#.|..#.#.#..|....#....|####.####|....#....|..#.#.#..|.#..#..#.|....#....' },
-    gas:      { id: 'gas',      family: 'gamble', weapon: false, name: 'Gas Price Shock', effect: '5X SCORE, WALL DROPS',     toast: 'GAS SHOCK - 5X SCORE!',           color: '#F59E0B', glyph: '....#....|...##....|...###...|..####.#.|.##.####.|.##..###.|.#....##.|.##..##..|..####...' },
-    negative: { id: 'negative', family: 'gamble', weapon: false, name: 'Negative Prices', effect: '1-HIT BRICKS, DRIP',       toast: 'NEGATIVE PRICES - 1-HIT BRICKS',  color: '#F59E0B', glyph: '..#####..|.#######.|#########|#########|##.....##|#########|#########|.#######.|..#####..' },
-    flip:     { id: 'flip',     family: 'gamble', weapon: false, name: 'Polarity Flip',   effect: 'FLIPPED, 1-HIT COAL',      toast: 'POLARITY FLIP - CONTROLS FLIP',   color: '#F59E0B', glyph: '..#......|.###.....|#.#.#....|..#...#..|..#...#..|..#...#..|....#.#.#|.....###.|......#..' }
+    trip:     { id: 'trip',     family: 'dodge',  weapon: false, name: 'Breaker Trip',    effect: 'LOSE A LIFE',              toast: 'BREAKER TRIP - LIFE LOST',        color: '#EF4444', glyph: '.....##..|....##...|...##....|..######.|.....##..|....##...|...##....|..##.....|..#......' }
   };
 
   GB.DROP_IDS = Object.keys(GB.DROPS);
@@ -215,12 +245,14 @@
 
   GB.BOSSES = {
     baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 69,  maxDps: 2.85, w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
-    leviathan: { id: 'leviathan', eraId: 'niagara', name: 'BOILER LEVIATHAN',  maxHp: 70,  maxDps: 2.9,  w: 800, h: 520, weakOffY:  0.09, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
+    leviathan: { id: 'leviathan', eraId: 'niagara', name: 'BOILER LEVIATHAN',  maxHp: 70,  maxDps: 2.9,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
     kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 71,  maxDps: 2.95, w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
     hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 73,  maxDps: 3.0,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
     junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 75,  maxDps: 3.05, w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
     dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 156, maxDps: 3.15, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
   };
+  // The ball meets the boss less often across the wide field, so landscape bosses carry less health
+  if (GB.GEO.LAND) Object.keys(GB.BOSSES).forEach(function (id) { GB.BOSSES[id].maxHp = Math.round(GB.BOSSES[id].maxHp * 0.7); });
 
   GB.CHALLENGES = {
     ny_windows:    { id: 'ny_windows',    eraId: 'ny',      name: 'LIGHT THE WINDOWS',   goal: 8,  duration: 12, color: 0xffd93d },

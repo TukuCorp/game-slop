@@ -1,0 +1,47 @@
+{
+ "task": "local art desktop build",
+ "claims": [
+  {
+   "id": "suite",
+   "claim": "the full game test suite passes",
+   "run": "python -u -X utf8 games/energy-pilot/test_game.py _bbassets/verify-shots > _bbassets/verify-suite.log; code=$?; grep -E '^FAIL|pacing' _bbassets/verify-suite.log; tail -1 _bbassets/verify-suite.log; exit $code",
+   "expect_output": "ALL PASS \\[\\]",
+   "timeout": 1200
+  },
+  {
+   "id": "keys-desktop",
+   "claim": "a real-key-press bot wins a full 18-beat run at 1600x900 in 6 to 8.5 minutes",
+   "run": "! grep -nE \"G \\+ '\\.(set|start|skip|force|give|add|win|kill)\" .verify/checks/gridbreaker_keys.py && python -X utf8 .verify/checks/gridbreaker_keys.py _bbassets/verify-keys",
+   "expect_output": "OK win in (3[6-9]\\d|4\\d\\d|50\\d|510)s, 18 beats, 1600x900",
+   "timeout": 1200
+  },
+  {
+   "id": "phone-run",
+   "claim": "a phone-size bot wins a full run in 6 to 8.5 minutes",
+   "run": "python -X utf8 .verify/checks/gridbreaker_run.py _bbassets/verify-run",
+   "expect_output": "OK win in (3[6-9]\\d|4\\d\\d|50\\d|510)s, 18 beats",
+   "timeout": 1200
+  },
+  {
+   "id": "drops",
+   "claim": "only two drop kinds, 8 catch and 3 dodge, no gamble drops remain",
+   "run": "python -X utf8 .verify/checks/check_drops.py",
+   "expect_output": "DROPS_OK catch=8 dodge=3",
+   "timeout": 300
+  },
+  {
+   "id": "build-match",
+   "claim": "shipped index.html matches src/, is at most 9 MB, every src js at most 1000 lines",
+   "run": "python -X utf8 .verify/checks/check_build_matches.py",
+   "expect_output": "BUILD_MATCH_OK",
+   "timeout": 600
+  },
+  {
+   "id": "local-art",
+   "claim": "built page uses the new local art for title, title-wide, bg-ny, boss-baron",
+   "run": "python -X utf8 .verify/checks/check_local_art.py",
+   "expect_output": "LOCAL_ART_OK",
+   "timeout": 600
+  }
+ ]
+}

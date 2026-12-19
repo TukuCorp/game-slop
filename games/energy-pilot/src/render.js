@@ -55,15 +55,6 @@
     vietnam: { C: '#5A6282', c: '#8A6B7A', G: '#16A8A8', g: '#0E6B74', O: '#E6392E', o: '#9E1818', '*': '#FFD166' },
     asia:    { C: '#7C849C', c: '#50566E', G: '#2EC4B6', g: '#1E7D78', O: '#FF4D1C', o: '#B83214', '*': '#FFB703' }
   };
-  var FAM_COLORS = {
-    ny:      { catch: '#10B981', dodge: '#DC2626', gamble: '#F59E0B' },
-    niagara: { catch: '#00B854', dodge: '#E02800', gamble: '#F09600' },
-    denmark: { catch: '#1FB874', dodge: '#D93636', gamble: '#EA8C1E' },
-    europe:  { catch: '#12B854', dodge: '#D81818', gamble: '#E8A400' },
-    vietnam: { catch: '#0EB878', dodge: '#D41E1E', gamble: '#E0900B' },
-    asia:    { catch: '#10C880', dodge: '#DC2020', gamble: '#E6960B' }
-  };
-  var RIM_COLORS = { ny: '#FFFFFF', niagara: '#E0F7FF', denmark: '#FFFFFF', europe: '#FFFFFF', vietnam: '#FFE4A8', asia: '#FFF0D6' };
   var BRICK_KINDS = ['C', 'c', 'G', 'g', 'O', 'o', '*'];
 
   var LETTERS = {
@@ -231,38 +222,29 @@
     }
   }
 
-  function traceShape(ctx, fam, x, y, w, h) {
-    if (fam === 'catch') { traceRR(ctx, x, y, w, h, h / 2); return; }
+  // Capsule cell is 144x96; inset shrinks the shape. Power-ups are a pill, penalties a spiked burst.
+  var DROP_W = 144, DROP_H = 96;
+  function traceShape(ctx, fam, inset) {
+    var cx = DROP_W / 2, cy = DROP_H / 2;
+    if (fam === 'catch') { var w = 132 - inset * 2, h = 72 - inset * 2; traceRR(ctx, cx - w / 2, cy - h / 2, w, h, h / 2); return; }
     ctx.beginPath();
-    var pts;
-    if (fam === 'gamble') {
-      var k = h * 0.36;
-      pts = [[x + k, y], [x + w - k, y], [x + w, y + k], [x + w, y + h - k], [x + w - k, y + h], [x + k, y + h], [x, y + h - k], [x, y + k]];
-    } else {
-      var n = h * 0.35;
-      pts = [[x, y], [x + w, y], [x + w - n, y + h / 2], [x + w, y + h], [x, y + h], [x + n, y + h / 2]];
+    for (var i = 0; i < 24; i++) {
+      var out = i % 2 === 0, a = -Math.PI / 2 + i * Math.PI / 12;
+      var px = cx + Math.cos(a) * ((out ? 72 : 52) - inset), py = cy + Math.sin(a) * ((out ? 48 : 32) - inset);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
-    for (var i = 0; i < pts.length; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]); }
     ctx.closePath();
   }
   function setHighContrast(flag) { GB._highContrast = !!flag; return GB._highContrast; }
 
-  function drawDrop(ctx, era, id) {
-    var drop = GB.DROPS[id] || GB.DROPS.solar, fam = drop.family;
-    var fill = (id === 'rockets') ? '#FF3864' : ((FAM_COLORS[era] || FAM_COLORS.ny)[fam] || '#10B981');
-    var rim = (id === 'rockets') ? '#FFD93D' : (RIM_COLORS[era] || '#FFFFFF');
-    var W = 108, H = 54;
-    if (fam === 'catch' && !GB._trailsOff) {
-      var aura = (id === 'rockets') ? '#FFD93D' : (GB._highContrast ? '#2BFFB0' : '#22E69A');
-      traceShape(ctx, fam, 0, 0, W, H); ctx.fillStyle = aura; ctx.fill();
-      traceShape(ctx, fam, 3, 3, W - 6, H - 6); ctx.fillStyle = rim; ctx.fill();
-      traceShape(ctx, fam, 7, 7, W - 14, H - 14); ctx.fillStyle = fill; ctx.fill();
-    } else {
-      traceShape(ctx, fam, 0, 0, W, H); ctx.fillStyle = rim; ctx.fill();
-      traceShape(ctx, fam, 4, 4, W - 8, H - 8); ctx.fillStyle = fill; ctx.fill();
-    }
-    var rows = String(drop.glyph).split('|'), cs = 4;
-    var gx = (W - 9 * cs) / 2, gy = (H - rows.length * cs) / 2;
+  function drawDrop(ctx, id) {
+    var drop = GB.DROPS[id] || GB.DROPS.solar, fam = drop.family, look = GB.FAMILY[fam];
+    var fill = look.fill;
+    traceShape(ctx, fam, 0); ctx.fillStyle = look.dark; ctx.fill();
+    traceShape(ctx, fam, 3); ctx.fillStyle = look.rim; ctx.fill();
+    traceShape(ctx, fam, 8); ctx.fillStyle = fill; ctx.fill();
+    var rows = String(drop.glyph).split('|'), cs = 5;
+    var gx = (DROP_W - 9 * cs) / 2, gy = (DROP_H - rows.length * cs) / 2;
     for (var pass = 0; pass < 2; pass++) {
       ctx.fillStyle = pass === 0 ? shade(fill, 0.58) : '#FFFFFF';
       var ox = gx + (pass === 0 ? 2 : 0), oy = gy + (pass === 0 ? 2 : 0);
@@ -284,43 +266,6 @@
     ctx.lineWidth = 2;
     for (var y = 0; y < H; y += 96) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
     for (var x = 0; x < W; x += 96) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  }
-
-  function wallStripes(ctx, vertical, ramp) {
-    var sw = ramp.length ? (36 / ramp.length) : 1;
-    for (var i = 0; i < ramp.length; i++) {
-      if (vertical) {
-        rect(ctx, i * sw, 192, sw, 1456, ramp[i]);
-        rect(ctx, 1044 + i * sw, 192, sw, 1456, ramp[i]);
-      } else {
-        rect(ctx, 0, 192 + i * sw, 1080, sw, ramp[i]);
-      }
-    }
-  }
-  function drawFrame(ctx, era) {
-    if (era === 'ny') {
-      rect(ctx, 0, 192, 36, 1456, '#FFFFFF'); rect(ctx, 1044, 192, 36, 1456, '#FFFFFF'); rect(ctx, 0, 192, 1080, 36, '#FFFFFF');
-    } else if (era === 'niagara') {
-      wallStripes(ctx, true, ['#E0F7FF', '#7CE8FF', '#38B6FF', '#1D4ED8', '#0F2557']);
-      wallStripes(ctx, false, ['#E0F7FF', '#7CE8FF', '#38B6FF', '#1D4ED8', '#0F2557']);
-    } else if (era === 'denmark') {
-      wallStripes(ctx, true, ['#E8F4FF', '#8FD3FF', '#2F9BFF', '#1C4B88', '#102A54']);
-      wallStripes(ctx, false, ['#E8F4FF', '#8FD3FF', '#2F9BFF', '#1C4B88', '#102A54']);
-    } else if (era === 'europe') {
-      var ramp = [];
-      for (var i = 0; i < 12; i++) ramp.push(mixH('#2B3244', '#FFFFFF', Math.max(0, 1 - Math.abs(i - 4) / 6)));
-      wallStripes(ctx, true, ramp); wallStripes(ctx, false, ramp);
-    } else if (era === 'vietnam') {
-      vGrad(ctx, 0, 192, 36, 1456, ['#7A1410', '#2E0A08']); vGrad(ctx, 1044, 192, 36, 1456, ['#7A1410', '#2E0A08']);
-      vGrad(ctx, 0, 192, 1080, 36, ['#7A1410', '#2E0A08']);
-      rect(ctx, 29, 224, 4, 1420, '#F7C948'); rect(ctx, 1047, 224, 4, 1420, '#F7C948');
-      rect(ctx, 32, 224, 1016, 4, '#F7C948');
-    } else {
-      vGrad(ctx, 0, 192, 36, 1456, ['#5A3828', '#221614']); vGrad(ctx, 1044, 192, 36, 1456, ['#5A3828', '#221614']);
-      vGrad(ctx, 0, 192, 1080, 36, ['#6A402A', '#2E1A16']);
-      rect(ctx, 30, 224, 4, 1420, '#FFB703'); rect(ctx, 1046, 224, 4, 1420, '#FFB703');
-      rect(ctx, 32, 224, 1016, 4, '#FFB703');
-    }
   }
 
   function drawSmog(ctx) {
@@ -375,11 +320,14 @@
     Object.keys(art).forEach(function (key) {
       if (!art[key] || typeof art[key] !== 'string') return;
       if (key.indexOf('music-') === 0) return;
-      if (scene.textures.exists(key)) return;
+      // Two compositions per picture: load only the one this layout shows, always under the plain name
+      var wide = /-wide$/.test(key), name = key.replace(/-wide$/, '');
+      if (wide ? !GB.GEO.LAND : (GB.GEO.LAND && art[key + '-wide'])) return;
+      if (scene.textures.exists(name)) return;
       if (atlases[key]) {
         try { scene.load.atlas(key, art[key], atlases[key]); } catch (e) {}
       } else {
-        try { scene.load.image(key, art[key]); } catch (e) {}
+        try { scene.load.image(name, art[key]); } catch (e) {}
       }
     });
   }
@@ -412,11 +360,11 @@
         });
       });
       makeTex(scene, 'bat_' + era, 232, 38, function (ctx) { drawBat(ctx, era); });
-      // Pack all 15 drop capsules per era into ONE atlas ('drops_' + era) -> 1 draw call for all drops!
-      makeTex(scene, 'drops_' + era, dropIds.length * 108, 54, function (ctx, tex) {
+      // Pack all drop capsules per era into ONE atlas ('drops_' + era) -> 1 draw call for all drops!
+      makeTex(scene, 'drops_' + era, dropIds.length * DROP_W, DROP_H, function (ctx, tex) {
         dropIds.forEach(function (d, idx) {
-          ctx.save(); ctx.translate(idx * 108, 0); drawDrop(ctx, era, d); ctx.restore();
-          tex.add(d, 0, idx * 108, 0, 108, 54);
+          ctx.save(); ctx.translate(idx * DROP_W, 0); drawDrop(ctx, d); ctx.restore();
+          tex.add(d, 0, idx * DROP_W, 0, DROP_W, DROP_H);
         });
       });
       makeTex(scene, 'field_' + era, 504, 728, function (ctx) { ctx.save(); ctx.scale(0.5, 0.5); drawField(ctx, era); ctx.restore(); });
@@ -504,10 +452,10 @@
   // ---------- Single-Lane Non-Stacking Callout + In-Place Floating CRIT Pops (V5) ----------
   function createCallouts(scene) {
     var LANE_Y = 1356; // Dedicated clear lane below bricks/boss/challenges and above bat
-    var bg = scene.add.rectangle(540, LANE_Y, 420, 66, 0x060810, 0.88).setDepth(76).setVisible(false);
+    var bg = scene.add.rectangle(GB.GEO.CX, LANE_Y, 420, 66, 0x060810, 0.88).setDepth(76).setVisible(false);
     bg.setStrokeStyle(4, 0xffd93d, 0.96);
     makeTextTexture(scene, 'gb_callout_0', 'GO', '#FFFFFF', 4, 'D57', '#000000');
-    var img = scene.add.image(540, LANE_Y, 'gb_callout_0').setDepth(77).setVisible(false);
+    var img = scene.add.image(GB.GEO.CX, LANE_Y, 'gb_callout_0').setDepth(77).setVisible(false);
     var main = { bg: bg, img: img, key: 'gb_callout_0', alive: false, life: 0, maxLife: 1.0, y: LANE_Y };
 
     // Small pooled in-place pops (e.g. CRIT! right at boss weak-spot hit point)
@@ -530,8 +478,8 @@
       main.life = 1.05;
       main.maxLife = 1.05;
       main.alive = true;
-      main.bg.setPosition(540, main.y).setScale(1.18).setAlpha(0.92).setVisible(true);
-      main.img.setPosition(540, main.y).setScale(1.18).setAlpha(1).setVisible(true);
+      main.bg.setPosition(GB.GEO.CX, main.y).setScale(1.18).setAlpha(0.92).setVisible(true);
+      main.img.setPosition(GB.GEO.CX, main.y).setScale(1.18).setAlpha(1).setVisible(true);
     }
 
     function showPop(text, x, y, color) {
@@ -540,7 +488,7 @@
       var txt = String(text || 'CRIT!').toUpperCase().slice(0, 12);
       makeTextTexture(scene, p.key, txt, color || '#FFD93D', 3, 'D57', '#000000');
       p.img.setTexture(p.key);
-      p.x = Math.max(100, Math.min(980, x != null ? x : 540));
+      p.x = Math.max(GB.GEO.FX0 + 64, Math.min(GB.GEO.FX1 - 64, x != null ? x : GB.GEO.CX));
       p.y = Math.max(280, Math.min(1480, y != null ? y : 560));
       p.life = 0.52;
       p.maxLife = 0.52;
@@ -557,8 +505,8 @@
           var t = 1 - main.life / main.maxLife;
           var sc = t < 0.14 ? (1.18 - (t / 0.14) * 0.18) : 1.0;
           var al = t > 0.72 ? (1 - (t - 0.72) / 0.28) : 1.0;
-          main.bg.setPosition(540, main.y).setScale(sc).setAlpha(al * 0.9);
-          main.img.setPosition(540, main.y).setScale(sc).setAlpha(al);
+          main.bg.setPosition(GB.GEO.CX, main.y).setScale(sc).setAlpha(al * 0.9);
+          main.img.setPosition(GB.GEO.CX, main.y).setScale(sc).setAlpha(al);
         }
       }
       for (var i = 0; i < POP_SLOTS; i++) {
@@ -587,7 +535,7 @@
 
   // ---------- HUD (throttled to ~8Hz during heavy barrages to avoid per-frame WebGL texture uploads) ----------
   function createHUD(scene) {
-    var key = 'gb_hud', W = 1080, H = 192;
+    var key = 'gb_hud', W = GB.GEO.W, H = 192, L = GB.GEO.FX0, R = GB.GEO.FX1;
     var tex = scene.textures.exists(key) ? scene.textures.get(key) : scene.textures.createCanvas(key, W / 2, H / 2);
     if (tex.canvas && (tex.canvas.width !== W / 2 || tex.canvas.height !== H / 2)) { tex.canvas.width = W / 2; tex.canvas.height = H / 2; }
     var ctx = ctxOf(tex);
@@ -628,9 +576,9 @@
       rect(ctx, 0, H - 5, W, 5, fg);
 
       // Score top-left
-      drawBitmapText(ctx, 'SCORE', 36, 14, fg, 'D57', 3, null);
+      drawBitmapText(ctx, 'SCORE', L, 14, fg, 'D57', 3, null);
       var scoreStr = String(Math.max(0, Math.floor(state.score || 0)));
-      drawBitmapText(ctx, scoreStr, 36, 48, '#FFFFFF', font, font === 'D35' ? 7 : 5, null);
+      drawBitmapText(ctx, scoreStr, L, 48, '#FFFFFF', font, font === 'D35' ? 7 : 5, null);
 
       // 20-lamp clean-share meter top-centre
       var share = Math.max(0, Math.min(100, state.share || 0));
@@ -638,7 +586,7 @@
       var label = 'CLEAN SHARE';
       drawBitmapText(ctx, label, (W - textWidth(label, 'D57', 3)) / 2, 14, fg, 'D57', 3, null);
       var lampW = 20, gap = 5, totalW = 20 * lampW + 19 * gap, lx0 = (W - totalW) / 2;
-      var onCol = (FAM_COLORS[eraId] || FAM_COLORS.ny).catch, offCol = mixH(bg, '#FFFFFF', 0.16);
+      var onCol = GB.FAMILY.catch.fill, offCol = mixH(bg, '#FFFFFF', 0.16);
       for (var i = 0; i < 20; i++) {
         var lx = lx0 + i * (lampW + gap), on = i < lit;
         rect(ctx, lx, 48, lampW, 24, on ? onCol : offCol);
@@ -664,14 +612,14 @@
 
       // Lives top-right
       var livesLabel = 'LIVES';
-      drawBitmapText(ctx, livesLabel, 1044 - textWidth(livesLabel, 'D57', 3), 14, fg, 'D57', 3, null);
+      drawBitmapText(ctx, livesLabel, R - textWidth(livesLabel, 'D57', 3), 14, fg, 'D57', 3, null);
       if (state.unlimitedLives) {
-        drawBitmapText(ctx, 'INF', 1044 - textWidth('INF', 'D57', 5), 48, onCol, 'D57', 5, null);
+        drawBitmapText(ctx, 'INF', R - textWidth('INF', 'D57', 5), 48, onCol, 'D57', 5, null);
       } else {
         var lives = Math.max(0, Math.min(8, Math.floor(state.lives || 0)));
         var batW = 54, batGap = 10, bw = lives ? lives * batW + (lives - 1) * batGap : 0;
         for (var b = 0; b < lives; b++) {
-          var bx = 1044 - bw + b * (batW + batGap);
+          var bx = R - bw + b * (batW + batGap);
           rect(ctx, bx, 52, batW, 14, fg);
           rect(ctx, bx, 52, batW, 4, '#FFFFFF');
         }
@@ -679,27 +627,27 @@
 
       // Surge pips bottom-left
       var surgeFull = surge >= surgeMax;
-      drawBitmapText(ctx, 'SURGE', 36, 98, surgeFull ? '#FFD93D' : fg, 'D57', 2, null);
+      drawBitmapText(ctx, 'SURGE', L, 98, surgeFull ? '#FFD93D' : fg, 'D57', 2, null);
       var pipW = 28, pipH = 14, pipGap = 7;
       for (var p = 0; p < surgeMax; p++) {
-        var px = 36 + p * (pipW + pipGap), litPip = p < surge;
+        var px = L + p * (pipW + pipGap), litPip = p < surge;
         rect(ctx, px, 118, pipW, pipH, litPip ? (surgeFull ? '#FFD93D' : '#F59E0B') : mixH(bg, '#FFFFFF', 0.16));
       }
       if (state.reserveId) {
         var rTxt = 'RES:' + String(state.reserveId).toUpperCase().slice(0, 6);
-        drawBitmapText(ctx, rTxt, 36, 146, '#FFD93D', 'D57', 2, null);
+        drawBitmapText(ctx, rTxt, L, 146, '#FFD93D', 'D57', 2, null);
       } else if (state.muted) {
-        drawBitmapText(ctx, 'MUTED', 36, 146, '#F87171', 'D57', 2, null);
+        drawBitmapText(ctx, 'MUTED', L, 146, '#F87171', 'D57', 2, null);
       }
 
       // Stage beat & Calm badge bottom-right
       var bTag = beat === 'boss' ? 'BOSS' : (beat === 'challenge' ? 'CHALLENGE' : 'STAGE ' + ((era.index || 0) + 1));
       var bCol = beat === 'boss' ? '#FF4D6D' : (beat === 'challenge' ? '#FFD93D' : light(fg, 0.2));
-      drawBitmapText(ctx, bTag, 1044 - textWidth(bTag, 'D57', 3), 100, bCol, 'D57', 3, null);
+      drawBitmapText(ctx, bTag, R - textWidth(bTag, 'D57', 3), 100, bCol, 'D57', 3, null);
       if (state.calm) {
-        drawBitmapText(ctx, 'CALM', 1044 - textWidth('CALM', 'D57', 2), 146, onCol, 'D57', 2, null);
+        drawBitmapText(ctx, 'CALM', R - textWidth('CALM', 'D57', 2), 146, onCol, 'D57', 2, null);
       } else if (state.blackoutMode) {
-        drawBitmapText(ctx, 'BLK', 1044 - textWidth('BLK', 'D57', 2), 146, '#FFD93D', 'D57', 2, null);
+        drawBitmapText(ctx, 'BLK', R - textWidth('BLK', 'D57', 2), 146, '#FFD93D', 'D57', 2, null);
       }
 
       ctx.restore();

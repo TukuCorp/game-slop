@@ -15,9 +15,9 @@
   function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
 
   function createStageRenderer(scene) {
-    var bgBase = scene.add.rectangle(540, 960, GEO.W, GEO.H, 0x000000, 1).setDepth(0);
+    var bgBase = scene.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x000000, 1).setDepth(0);
     var bgImg = null;
-    var pulseRect = scene.add.rectangle(540, 920, GEO.W, GEO.H, 0xffffff, 0).setDepth(3).setVisible(false);
+    var pulseRect = scene.add.rectangle(GEO.CX, 920, GEO.W, GEO.H, 0xffffff, 0).setDepth(3).setVisible(false);
     var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
     if (pulseRect.setBlendMode) pulseRect.setBlendMode(ADD);
 
@@ -25,13 +25,13 @@
     var classicMode = true;
     var pulseAlpha = 0;
     var time = 0;
-    var baseScaleX = 1, baseScaleY = 1;
+    var baseScaleX = 1, baseScaleY = 1, fittedVW = 0;
 
     function fitBackdrop(img) {
       if (!img || !img.width || !img.height) return;
       // Cover the entire 1080x1920 canvas with a 6% overscan margin for smooth parallax
-      var s = Math.max((GEO.W * 1.07) / img.width, (GEO.H * 1.07) / img.height);
-      baseScaleX = s; baseScaleY = s;
+      var s = Math.max((GEO.VW * 1.07) / img.width, (GEO.H * 1.07) / img.height);
+      baseScaleX = s; baseScaleY = s; fittedVW = GEO.VW;
       img.setScale(s);
     }
 
@@ -43,7 +43,7 @@
 
       var key = hasTex(scene, 'bg-' + eraId) ? ('bg-' + eraId) : (hasTex(scene, 'field_' + eraId) ? ('field_' + eraId) : null);
       if (!bgImg && key) {
-        bgImg = scene.add.image(540, 960, key).setDepth(1);
+        bgImg = scene.add.image(GEO.CX, 960, key).setDepth(1);
       } else if (bgImg && key) {
         bgImg.setTexture(key);
       }
@@ -73,10 +73,11 @@
         else pulseRect.setAlpha(calm ? pulseAlpha * 0.35 : pulseAlpha);
       }
       if (bgImg && bgImg.visible) {
-        var parX = calm ? 0 : ((batX - 540) / 540) * -22;
+        if (fittedVW !== GEO.VW) fitBackdrop(bgImg);
+        var parX = calm ? 0 : ((batX - GEO.CX) / (GEO.FX1 - GEO.CX)) * -22;
         var parY = calm ? 0 : Math.sin(time * 0.55) * 14;
         var zoom = calm ? 1 : (1 + pulseAlpha * 0.14);
-        bgImg.setPosition(540 + parX, 960 + parY);
+        bgImg.setPosition(GEO.CX + parX, 960 + parY);
         bgImg.setScale(baseScaleX * zoom, baseScaleY * zoom);
       }
     }
@@ -119,7 +120,7 @@
         tx = b.baseX + Math.sin(time * 1.55) * 46 * dir * amp;
         ty = b.baseY + Math.cos(time * 2.2 + b.col * 0.35) * 5 * amp;
       } else if (motion === 'orbit') {
-        var cx = 540, cy = GEO.WALL_Y + 190;
+        var cx = GEO.CX, cy = GEO.WALL_Y + 190;
         var dx = b.baseX - cx, dy = b.baseY - cy;
         var dist = Math.hypot(dx, dy);
         var ang = Math.sin(time * 0.9) * (dist > 220 ? 0.14 : -0.09) * amp;
@@ -128,7 +129,7 @@
         ty = cy + dx * sa + dy * ca;
       } else if (motion === 'breathe') {
         var sc = 1 + Math.sin(time * 1.8) * 0.065 * amp;
-        tx = 540 + (b.baseX - 540) * sc;
+        tx = GEO.CX + (b.baseX - GEO.CX) * sc;
         ty = (GEO.WALL_Y + 185) + (b.baseY - (GEO.WALL_Y + 185)) * sc;
       } else if (motion === 'rebuild') {
         tx = b.baseX + Math.sin(time * 1.9 + b.row * 0.65) * 28 * amp;
@@ -167,9 +168,9 @@
     var cols = (to.fwColors && to.fwColors.length) ? to.fwColors : [0x38e8ff, 0xffd93d, 0xff4d6d];
 
     if (fireworks && !calmMode) {
-      fireworks.burst(540, 560, { type: 'finale', colors: cols, scale: 1.35 });
-      fireworks.burst(280, 760, { type: 'peony', colors: cols, scale: 1.05 });
-      fireworks.burst(800, 760, { type: 'peony', colors: cols, scale: 1.05 });
+      fireworks.burst(GEO.CX, 560, { type: 'finale', colors: cols, scale: 1.35 });
+      fireworks.burst(GEO.fx(280), 760, { type: 'peony', colors: cols, scale: 1.05 });
+      fireworks.burst(GEO.fx(800), 760, { type: 'peony', colors: cols, scale: 1.05 });
     }
 
     function finish() {
@@ -191,12 +192,12 @@
       }
       // Twin prism energy ribbons sweeping outward from center line without blinding the live ball
       var ease = 1 - Math.pow(1 - p, 2);
-      var spread = ease * 520;
+      var spread = ease * 520 * GEO.SX;
       var alpha = Math.sin(Math.PI * p);
       var bandW = 54 * (1 - p * 0.55);
 
       [-1, 1].forEach(function (side) {
-        var x = 540 + side * spread;
+        var x = GEO.CX + side * spread;
         g.fillStyle(cols[0], alpha * 0.65);
         g.fillRect(x - bandW, GEO.FY0, bandW * 2, GEO.FY1 - GEO.FY0);
         g.fillStyle(cols[1 % cols.length], alpha * 0.85);
@@ -208,8 +209,8 @@
       var rad = 60 + ease * 580;
       g.lineStyle(8, cols[2 % cols.length], alpha * 0.9);
       g.beginPath();
-      g.moveTo(540, 860 - rad); g.lineTo(540 + rad * 0.72, 860);
-      g.lineTo(540, 860 + rad); g.lineTo(540 - rad * 0.72, 860);
+      g.moveTo(GEO.CX, 860 - rad); g.lineTo(GEO.CX + rad * 0.72, 860);
+      g.lineTo(GEO.CX, 860 + rad); g.lineTo(GEO.CX - rad * 0.72, 860);
       g.closePath(); g.strokePath();
     }
 
