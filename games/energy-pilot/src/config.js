@@ -121,7 +121,7 @@
       fwColors: [0x38e8ff, 0x8b5cf6, 0xffd93d, 0x4dffb8, 0xff6b4a],
       backdropDim: 0.28,
       font: 'D57', twist: 'sine', wallMotion: 'march', ruleCue: 'SINE WAVE',
-      bossId: 'leviathan', challengeId: 'niagara_wave', hpTier: 1, waves: 2,
+      bossId: 'sturgeon', challengeId: 'niagara_wave', hpTier: 1, waves: 2,
       layout: [
         '.CC....CC.',
         'CCC*..*CCC',
@@ -245,11 +245,11 @@
 
   GB.BOSSES = {
     baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 69,  maxDps: 2.85, w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
-    leviathan: { id: 'leviathan', eraId: 'niagara', name: 'BOILER LEVIATHAN',  maxHp: 70,  maxDps: 2.9,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
+    sturgeon:  { id: 'sturgeon',  eraId: 'niagara', name: 'BOILER STURGEON',   maxHp: 70,  maxDps: 2.9,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
     kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 71,  maxDps: 2.95, w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
     hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 73,  maxDps: 3.0,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
     junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 75,  maxDps: 3.05, w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
-    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 156, maxDps: 3.15, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
+    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 142, maxDps: 3.15, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
   };
   // The ball meets the boss less often across the wide field, so landscape bosses carry less health
   if (GB.GEO.LAND) Object.keys(GB.BOSSES).forEach(function (id) { GB.BOSSES[id].maxHp = Math.round(GB.BOSSES[id].maxHp * 0.7); });

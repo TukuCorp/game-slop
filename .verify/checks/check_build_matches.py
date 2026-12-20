@@ -26,5 +26,6 @@ for f in sorted(glob.glob(os.path.join(GAME, 'src', '*.js'))):
     print(f'{os.path.basename(f)} lines={n}')
 size = os.path.getsize(shipped_path)
 print(f'size_bytes={size} full_byte_identical={shipped == fresh}')
+assert shipped == fresh, 'shipped index.html is not what build.py produces now'
 assert size <= 9 * 1024 * 1024, 'index.html over 9 MB'
 print('BUILD_MATCH_OK')

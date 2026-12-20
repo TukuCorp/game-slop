@@ -14,7 +14,7 @@ DROPS = ['rockets', 'solar', 'wind', 'hydro', 'nuclear', 'geo', 'battery', 'link
 WEAPONS = ['rockets', 'solar', 'wind', 'hydro', 'nuclear', 'geo', 'link']
 ENEMIES = [('smog', 'wind'), ('train', 'nuclear'), ('slick', 'hydro'), ('chain', 'link')]
 ERAS = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia']
-BOSS_IDS = ['baron', 'leviathan', 'kraken', 'hydra', 'junk', 'dragon']
+BOSS_IDS = ['baron', 'sturgeon', 'kraken', 'hydra', 'junk', 'dragon']
 VIEWPORTS = [('phone', (393, 852), True, True), ('desktop', (1440, 900), False, False)]
 ALLOW_STANDINS = '--allow-standins' in sys.argv
 bad = []
@@ -523,7 +523,7 @@ def check_layout_numbers():
             continue
         for n, line in enumerate(f.read_text(encoding='utf-8').splitlines(), 1):
             code = line.split('//')[0]
-            if re.search(r'\b1080\b|(?:add\.(?:image|rectangle|circle)|burst)\(\s*\d{2,}\s*,|\bx: 540\b|\(540,', code):
+            if re.search(r'\b1080\b|(?:add\.(?:image|rectangle|circle)|burst)\(\s*\d{2,}\s*[,+]|\bx: 540\b|\(540,', code):
                 hits.append(f'{f.name}:{n} {code.strip()[:80]}')
     ok('layout: no fixed horizontal positions outside config.js', not hits, hits[:8])
 

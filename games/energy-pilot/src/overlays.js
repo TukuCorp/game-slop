@@ -107,8 +107,8 @@
     activeGuide = handle;
     if (!scene || !scene.add) return handle;
 
-    var DEPTH = 90;
-    makeRect(scene, objects, GEO.CX, 960, GEO.W, GEO.H, 0x090b12, 0.96, DEPTH);
+    var DEPTH = 110;   // above the pause menu (90 to 98)
+    makeRect(scene, objects, GEO.CX, 960, GEO.W, GEO.H, 0x090b12, 0.96, DEPTH).setInteractive();   // stops clicks reaching what is below
     var cols = GEO.LAND ? 4 : 2, cellW = GEO.LAND ? 620 : 490;
     makeText(scene, objects, 'guide_title', 'WEAPONS AND POWER-UPS', '#FFD93D', 4, GEO.CX, 82, DEPTH + 1);
 

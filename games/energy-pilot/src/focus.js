@@ -40,7 +40,10 @@
       if (e.preventDefault) e.preventDefault();
       eat(e);
     }
-    function destroy() { try { scene.input.keyboard.off('keydown', onKey); ring.destroy(); } catch (err) {} }
+    function destroy() {
+      scene.events.off(Phaser.Scenes.Events.SHUTDOWN, destroy);
+      try { scene.input.keyboard.off('keydown', onKey); ring.destroy(); } catch (err) {}
+    }
     scene.input.keyboard.on('keydown', onKey);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, destroy);
     place();
@@ -69,9 +72,7 @@
     add('p_resume', 'RESUME', 640, actions.resume, 0x15803d);
     add('p_restart', 'RESTART RUN', 760, actions.restart);
     add('p_guide', 'GUIDE', 880, actions.guide);
-    var sound = add('p_sound', UI.audioMuted() ? 'SOUND: OFF' : 'SOUND: ON', 1000, function () {
-      actions.sound(); sound.setLabel(UI.audioMuted() ? 'SOUND: OFF' : 'SOUND: ON');
-    });
+    var sound = add('p_sound', UI.audioMuted() ? 'SOUND: OFF' : 'SOUND: ON', 1000, actions.sound);
     var calm = add('p_calm', scene.calmMode ? 'CALM: ON' : 'CALM: OFF', 1120, function () {
       actions.calm(); calm.setLabel(scene.calmMode ? 'CALM: ON' : 'CALM: OFF');
     });
@@ -79,6 +80,7 @@
     objects.push(UI.textImage(scene, 'pausehint', 'ARROWS AND ENTER, P RESUMES', '#BCBCBC', 2, cx, 1390, 'D57').setDepth(D + 2));
     var focus = attach(scene, items, function () { return !scene.guideOpen; });
     return {
+      refreshSound: function () { sound.setLabel(UI.audioMuted() ? 'SOUND: OFF' : 'SOUND: ON'); },
       close: function () {
         focus.destroy();
         items.forEach(function (it) { it.btn.destroy(); });

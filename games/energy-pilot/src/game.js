@@ -325,7 +325,8 @@
   PlayScene.prototype.testSetBatX = function (x) { this.batX = this.clampBatX(+x || GEO.CX); if (this.bat) this.bat.x = this.batX; return this.batX; };
 
   PlayScene.prototype.handlePointerMove = function (p) {
-    if (this.ended) return;
+    if (this.paused || this.guideOpen) this.lastPointerX = null;   // a drag held across resume must not jump the bat
+    if (this.ended || this.paused || this.guideOpen) return;
     var isTouch = p.pointerType === 'touch' || (p.sourceEvent && p.sourceEvent.pointerType === 'touch');
     var slick = this.world && this.world.enemies.some(function (e) { return e.type === 'slick'; });
     var factor = slick ? CFG.slickFriction : 1;
@@ -376,6 +377,7 @@
   PlayScene.prototype.toggleMute = function () {
     UI.audioUnlock(); UI.audioSetMuted(!UI.audioMuted());
     if (this.muteBtn) this.muteBtn.setLabel(UI.audioMuted() ? 'MUTED' : 'AUDIO');
+    if (this.pauseMenu) this.pauseMenu.refreshSound();
   };
   PlayScene.prototype.openPause = function () {
     if (this.pauseMenu || this.ended || this.guideOpen || this.postcardEra) return;
@@ -818,7 +820,7 @@
       highContrast: !!this.highContrast, trailsOff: !!this.trailsOff,
       blackoutMode: !!this.blackoutMode, blackoutUnlocked: UI.blackoutUnlockedGet(),
       clearedEras: UI.clearedErasGet(), lastToast: this.lastToast || null,
-      guideOpen: !!this.guideOpen, postcardEra: this.postcardEra || null
+      paused: !!this.paused, guideOpen: !!this.guideOpen, postcardEra: this.postcardEra || null
     };
   };
 

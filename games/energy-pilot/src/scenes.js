@@ -66,16 +66,30 @@
     return img;
   }
   // Landscape window resize or full screen: show more or less of the sides, never move the field.
+  var titleRefit = null;
+  function relayoutTitle() {
+    var title = GB._game.scene.getScene('TitleScene');
+    if (!GB._game.scene.isActive('TitleScene')) return;
+    if (title.guideOpen) titleRefit = setTimeout(relayoutTitle, 150);   // a restart would close the guide: wait for the player
+    else title.scene.restart();
+  }
   function refitWindow() {
     var game = GB._game;
     if (!game || !game.scale) return;
+    var oldVW = GEO.VW;
     GEO.refitVW();
     game.scale.setGameSize(Math.round(GEO.VW * GB._resScale), GEO.H * GB._resScale);
     game.scene.getScenes(true).forEach(function (scene) {
       setupCamera(scene);
       var img = scene.coverImg;
       if (img && img.active) img.setScale(Math.max(GEO.VW / img.width, GEO.H / img.height));
+      if (scene.stage && scene.stage.refit) scene.stage.refit();   // also while paused, when update() does not run
     });
+    // The title's lettering and buttons hang off the left edge: lay it out again once the window settles.
+    if (GEO.VW !== oldVW) {
+      clearTimeout(titleRefit);
+      titleRefit = setTimeout(relayoutTitle, 150);
+    }
   }
   function checkResolutionFallback(scene, wallMs) {
     if (GB._resScale <= GEO.LOW_SCALE) return false;
@@ -151,11 +165,12 @@
     this.titleFw = GB.Fireworks && !ink ? GB.Fireworks.createEngine(this, { depth: 8, lightDepth: 3, calm: calm }) : null;
     this.fwCd = 0.2;
 
-    // Top dark sky band: title, subtitle, best score, era badges (leaves center Coal Dragon 100% unobstructed!)
-    textImage(this, 'title', 'GRIDBREAKER', C.title, ink ? 9 : 7, ux(540), 152, 'D57', C.shadow);
-    textImage(this, 'subtitle', 'CLEAN POWER FIREWORKS FEVER', C.sub, 3, ux(540), 242, 'D57', C.shadow);
-    textImage(this, 'best', 'BEST ' + bestGet(), C.best, 3, ux(540), 308, 'D57', C.shadow);
-    try { if (GB.Overlays && GB.Overlays.drawBadges) GB.Overlays.drawBadges(this, clearedErasGet(), ux(540), 384); } catch (e) {}
+    // Title, subtitle, best score, era badges. The portrait ink picture has the dragon's coil at top left, so they sit right of it.
+    var tx = ink && !GEO.LAND ? 700 : ux(540);
+    textImage(this, 'title', 'GRIDBREAKER', C.title, ink ? 9 : 7, tx, 152, 'D57', C.shadow);
+    textImage(this, 'subtitle', 'CLEAN POWER FIREWORKS FEVER', C.sub, 3, tx, 242, 'D57', C.shadow);
+    textImage(this, 'best', 'BEST ' + bestGet(), C.best, 3, tx, 308, 'D57', C.shadow);
+    try { if (GB.Overlays && GB.Overlays.drawBadges) GB.Overlays.drawBadges(this, clearedErasGet(), tx, 384); } catch (e) {}
 
     // Lower-middle calm dark band (y=1160..1620): Start Run + 2-column option grid
     makeButton(this, 'start', 'START RUN', ux(540), 1216, 680, 98, function () {
@@ -304,22 +319,7 @@
       blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), guideOpen: false, postcardEra: null
     });
 
-    var endStarted = false;
-    function detachEnd() {
-      try { self.input.keyboard.off('keydown-ENTER', onEndKey); } catch (e) {}
-      try { self.input.keyboard.off('keydown-SPACE', onEndKey); } catch (e) {}
-      try { if (self.endFw) self.endFw.destroy(); } catch (e) {}
-    }
-    function onEndKey() {
-      if (endStarted) return;
-      endStarted = true; detachEnd(); audioUnlock();
-      self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, muted: audioMuted() });
-    }
-    try {
-      this.input.keyboard.on('keydown-ENTER', onEndKey);
-      this.input.keyboard.on('keydown-SPACE', onEndKey);
-      this.events.once(Phaser.Scenes.Events.SHUTDOWN, detachEnd);
-    } catch (e) {}
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () { try { if (self.endFw) self.endFw.destroy(); } catch (e) {} });
   };
   EndScene.prototype.update = function (time, delta) {
     var dt = Math.min((delta || 16) / 1000, 0.033);
@@ -330,7 +330,7 @@
         this.fwCd = this.endWin ? (GB._calmMode ? 0.85 : 0.22) : 1.0;
         var cols = [0xff4d6d, 0xffd93d, 0x38e8ff, 0x52ffb8, 0xc77dff, 0xff7b29];
         var types = this.endWin ? ['finale', 'peony', 'willow', 'crackle', 'ring', 'palm'] : ['peony', 'willow'];
-        this.endFw.burst(110 + Math.random() * 860, 110 + Math.random() * 1250, {
+        this.endFw.burst(GEO.fx(110 + Math.random() * 860), 110 + Math.random() * 1250, {
           type: types[Math.floor(Math.random() * types.length)],
           color: cols[Math.floor(Math.random() * cols.length)],
           scale: this.endWin ? (1.2 + Math.random() * 0.7) : 0.85

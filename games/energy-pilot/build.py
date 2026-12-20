@@ -18,7 +18,7 @@ PHASER_JS = os.path.join(ROOT, 'node_modules', 'phaser', 'dist', 'phaser.min.js'
 OUT_HTML = os.path.join(GAME_DIR, 'index.html')
 
 ERA_IDS = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia']
-BOSS_IDS = ['baron', 'leviathan', 'kraken', 'hydra', 'junk', 'dragon']
+BOSS_IDS = ['baron', 'sturgeon', 'kraken', 'hydra', 'junk', 'dragon']
 LEGACY_LOOK2 = {
     'dock-ny':      (480, 120, 68),
     'dock-niagara': (480, 120, 68),

@@ -1,5 +1,5 @@
 // Gridbreaker Bosses: GB.Bosses.
-// 6 large animated era bosses (baron, leviathan, kraken, hydra, junk, dragon),
+// 6 large animated era bosses (baron, sturgeon, kraken, hydra, junk, dragon),
 // breathing/recoil/damage states, glowing weak spots (2.5x CRIT), health bar,
 // two telegraphed attacks each, two-phase Coal Dragon finale, and full firework death shows.
 (function () {
@@ -47,7 +47,7 @@
         ctx.fillRect(6, 56, 36, 112); ctx.fillRect(w - 42, 56, 36, 112);
         ctx.fillStyle = '#FFD93D';
         for (var y = 68; y < 160; y += 18) { ctx.fillRect(10, y, 28, 7); ctx.fillRect(w - 38, y, 28, 7); }
-      } else if (id === 'leviathan') {
+      } else if (id === 'sturgeon') {
         // Twin smokestacks & iron jaw plates
         ctx.fillRect(80, 4, 42, 42); ctx.fillRect(w - 122, 4, 42, 42);
         ctx.fillStyle = '#E0F2FE';
@@ -277,7 +277,7 @@
           if (f) f.burst(lx, active.y + active.h * 0.34, { type: 'ring', color: 0xff3b30, scale: 1.1 });
         });
       } else {
-        var enemyMap = { baron: 'slick', leviathan: 'smog', kraken: 'slick', hydra: 'chain', junk: 'smog', dragon: 'train' };
+        var enemyMap = { baron: 'slick', sturgeon: 'smog', kraken: 'slick', hydra: 'chain', junk: 'smog', dragon: 'train' };
         var en = enemyMap[active.id] || 'smog';
         if (hooks.spawnBossEnemy) hooks.spawnBossEnemy(en);
         if (f) f.burst(active.x, active.y + 80, { type: 'palm', color: active.def.color, scale: 1.35 });

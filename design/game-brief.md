@@ -13,7 +13,7 @@ Status: the working base. Fever Dream build of 18 Dec 2026, set as the base by t
 | Era | History | Wall Motion & Twist | Mid-Stage Challenge | Animated Boss |
 |---|---|---|---|---|
 | 1. New York, 1882 | Pearl Street opens [4 Sep 1882](https://ethw.org/Milestones:Pearl_Street_Station,_1882) | 15s 1976 classic -> neon pulse | Light the Windows | Dynamo Baron (DC dynamo golem) |
-| 2. Niagara, 1896 | AC reaches Buffalo [16 Nov 1896](https://www.pbs.org/tesla/ll/ll_niagara.html) | Marching rows + sine-wave ball | Ride the Wave | Boiler Leviathan (iron steam whale) |
+| 2. Niagara, 1896 | AC reaches Buffalo [16 Nov 1896](https://www.pbs.org/tesla/ll/ll_niagara.html) | Marching rows + sine-wave ball | Ride the Wave | Boiler Sturgeon (iron-plated lake sturgeon; dried sturgeon once fired Great Lakes steamboats) |
 | 3. Denmark, 1991 | First offshore wind farm ([Vindeby](https://orsted.com/en/media/news/2017/03/the-worlds-first-offshore-wind-farm-is-retiring)) | Orbiting wind ring + gusts & blades | Thread the Rings | Oil Kraken (offshore rig horror) |
 | 4. Europe, Open Grid | EU wind + solar beat fossil in 2025 ([30% vs 29%](https://ember-energy.org/latest-insights/european-electricity-review-2026/)) | Breathing supergrid + ring portals | Keep 8 Balls Alive | Gas Hydra (3-headed pipeline serpent) |
 | 5. Vietnam, 2020 | Solar boom [86 MW -> 16,500 MW](https://www.iseas.edu.sg/articles-commentaries/iseas-perspective/2021-28-vietnams-solar-power-boom-policy-implications-for-other-asean-member-states-by-thang-nam-do-and-paul-j-burke/) | Wave + rebuilding coal barges + solar split | Defuse the Chain | Smog Junk (haunted coal ship) |

@@ -90,6 +90,7 @@
       applyEra: applyEra,
       pulse: pulse,
       update: update,
+      refit: function () { fitBackdrop(bgImg); },
       destroy: destroy,
       isClassic: function () { return classicMode; }
     };

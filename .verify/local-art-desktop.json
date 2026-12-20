@@ -49,6 +49,20 @@
    "run": "python -X utf8 .verify/checks/check_deploy_copy.py",
    "expect_output": "DEPLOY_COPY_OK",
    "timeout": 60
+  },
+  {
+   "id": "title-clear",
+   "claim": "title lettering sits on clear paper in both layouts",
+   "run": "python -X utf8 .verify/checks/check_title_clear.py",
+   "expect_output": "TITLE_CLEAR_OK",
+   "timeout": 120
+  },
+  {
+   "id": "menus",
+   "claim": "title, pause, guide and end menus work by key and click, and survive a window resize",
+   "run": "python -X utf8 .verify/checks/check_menus.py",
+   "expect_output": "MENUS_OK",
+   "timeout": 300
   }
  ]
 }

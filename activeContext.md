@@ -47,4 +47,6 @@ Owner: ink-wash title of renewables against a black coal dragon; drops hard to t
 - [x] S4 New art in the build, title screens (20 of 20 local pictures, 8.21 MB)
 - [x] S5 Tests and brief updated
 - [x] Verify with all 20 pictures (2026-12-20)
-- [ ] Second-agent review, commit, push, deploy to `docs/gridbreaker/`
+- [x] Commit, push, deploy to `docs/gridbreaker/` (41ebec7, live page identical to the tested build). Keyboard bot won 4 of 5 runs on this build; the loss was at the Denmark boss
+- [x] Second-agent review (Gemini Helium, 2 rounds): seven menu and resize bugs fixed, each with a failing test first in `.verify/checks/check_menus.py`; phone title lettering moved off the dragon. Coal Dragon health 156 to 142 (owner asked for a trim, 2026-12-20; 133 left its fight at 44.8 s, under the 45 s floor) so runs stay under 8 minutes. Left as is: the drop catch area is smaller than the drawn capsule (balance choice)
+- [x] Only one dragon (owner, 2026-12-20: "bosses should be native to the backdrop culture, history, myth"). Niagara's boiler serpent became the Boiler Sturgeon, a lake fish that was once dried and burned in Great Lakes steamboats. The Vietnam coal junk lost its gold dragon sails for Dong Son drum suns and Lac birds. Both 0 credits
