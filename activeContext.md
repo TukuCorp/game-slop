@@ -40,10 +40,11 @@ Owner: this build is the base to work from; show the latest process and what was
 Owner: ink-wash title of renewables against a black coal dragon; drops hard to tell apart; era backdrops and bosses generic, redo in each place and time's own art; true full-screen desktop version with keys. Run length stays 6-8 minutes.
 
 ### Plan
-- [ ] Art lane `gbart`: 20 images in `docs/pilot/art/local/` (2 titles, 12 backdrops, 6 bosses), 0 credits
+- [x] Art lane `gbart`: 20 images in `docs/pilot/art/local/` (2 titles, 12 backdrops, 6 bosses), 0 credits
 - [x] S1 Split game.js; green round power-ups, red spiked penalties, gambles removed
 - [x] S2 Landscape layout, 12-column wall, art edge to edge
 - [x] S3 Keyboard play, pause menu and menu focus
-- [ ] S4 New art in the build, title screens (loader and both titles done; a rebuild picks up each new file from `local/`)
+- [x] S4 New art in the build, title screens (20 of 20 local pictures, 8.21 MB)
 - [x] S5 Tests and brief updated
-- [ ] Review, verify, commit, push, deploy
+- [x] Verify with all 20 pictures (2026-12-20)
+- [ ] Second-agent review, commit, push, deploy to `docs/gridbreaker/`

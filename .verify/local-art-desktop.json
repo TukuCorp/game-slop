@@ -38,10 +38,17 @@
   },
   {
    "id": "local-art",
-   "claim": "built page uses the new local art for title, title-wide, bg-ny, boss-baron",
+   "claim": "built page uses all 20 local pictures (2 titles, 12 backdrops, 6 bosses) with weak spots on the painted glow",
    "run": "python -X utf8 .verify/checks/check_local_art.py",
    "expect_output": "LOCAL_ART_OK",
    "timeout": 600
+  },
+  {
+   "id": "deploy-copy",
+   "claim": "the GitHub Pages copy is byte-identical to the tested build",
+   "run": "python -X utf8 .verify/checks/check_deploy_copy.py",
+   "expect_output": "DEPLOY_COPY_OK",
+   "timeout": 60
   }
  ]
 }

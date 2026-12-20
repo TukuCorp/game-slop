@@ -5,22 +5,146 @@
       "w": 1080,
       "h": 1920,
       "alpha": false,
-      "note": "Pilot portrait title, Chinese ink wash on warm rice paper with manhua-cover energy: black splashed-ink coal dragon coiling from the upper left, jaws open on one glowing ember, against coloured renewables (teal wind turbines cutting the smoke, vermilion-gold sun throwing spear rays over blue solar panels, rearing azurite hydro wave, lightning down a power line and pylon). Action sits in roughly 22-63% down; top 22% is calm paper and mist; the 60-85% band is mostly plain paper (its top 4% still catches the wave/ink splash at left and centre); bold teal turbine/wave/ink foreground flourish in the bottom 12%. Opaque RGB. Tries: 2 images (plus one 700 s Flow wait timeout with no image while the 24 h Nano Banana 3 quota was at 0 and resetting; try 1 rejected because the action filled the 60-85% button band, try 2 kept). Flow sparkle mark sits on plain paper bottom-right clear of subjects."
+      "note": "Portrait title, Chinese ink wash on warm rice paper, same brushwork/palette as the approved pilot title (used as style --ref). Colossal coal dragon: horned head about a third of the picture width looming over the renewables, thick splashed-ink coils running off the left edge and off the TOP edge at upper left; teal giant wind turbine, vermilion-gold sun with spear rays over blue solar panels, azurite hydro wave and lightning/pylon surge up from the right and bottom. Clash fills ~18-68% down; below 68% is plain paper with light mist (no bottom mini turbine/wave); top-right calm paper. Opaque RGB. Tries: 4 images (3 fresh + 1 --continue edit that added the coil leaving the top edge). Flow sparkle mark on plain paper bottom-right untouched."
+    },
+    {
+      "name": "title-wide.png",
+      "w": 1920,
+      "h": 1080,
+      "alpha": false,
+      "note": "Wide landscape title, same Chinese ink wash style/palette as title.png (used as --ref). Enormous coal dragon on the right with head about 30% of picture width, coils leaving the TOP edge at upper middle; giant teal turbine, vermilion-gold sun over solar panels, azurite wave and lightning/pylon at the same scale; left ~30-35% is paper and faint mist for lettering/buttons. Opaque RGB. Tries: 4 images (3 fresh + 1 --continue edit; the edit barely changed the layout). Weak: the clash runs down to ~87% of height on the right rather than stopping at 68%; ink specks sit around x 29-38% on the left."
     },
     {
       "name": "bg-ny.png",
       "w": 1080,
       "h": 1920,
       "alpha": false,
-      "note": "Pilot portrait backdrop, New York 1882 as an 1880s illustrated-weekly newspaper wood engraving: black line hatching and cross-hatching on warm newsprint with gaslight-amber and brick-red spot inks. Top 20%: light, crisp Brooklyn Bridge (two Gothic stone towers, cables, deck) over a river of tall ship masts. Middle 60%: dark, calm night canyon of four-storey Pearl Street brick fronts with blank black windows, a few faint amber early-electric windows and tiny gas lamps (luma mean 48, centre 29 +/- 24). Bottom 20%: bright busy street with horse-drawn streetcar, gas lamps, cobblestones and small period pedestrians. Middle centre stays quiet for bricks and ball. Thin printed plate border and 3-4% paper margin from Flow were kept. Opaque RGB. Tries: 3 images (1 modern flat-colour poster look, 2 evenly lit daytime engraving; 3 kept). Flow sparkle mark sits on bottom-right cobblestones (about 82% across, 90% down) clear of figures."
+      "note": "Portrait backdrop, New York 1882, 1880s illustrated-weekly newspaper wood engraving with black hatching on warm newsprint and restrained gaslight-amber and brick-red spot inks. Full-bleed to all four edges (pilot's border and paper margin removed by editing the pilot image). Top 20%: light night sky, Brooklyn Bridge towers/cables and East River ship masts. Middle 60%: dark, calm night canyon of Pearl Street brick fronts with blank windows and a few tiny amber early-electric windows (luma 38 +/- 39; centre 28 +/- 25). Bottom 20%: bright busy street with horse-drawn streetcar, gas lamps, cobblestones and small period pedestrians. Opaque RGB. Tries: 3 pilot images + 1 edit."
+    },
+    {
+      "name": "bg-ny-wide.png",
+      "w": 1920,
+      "h": 1080,
+      "alpha": false,
+      "note": "Wide landscape backdrop, same 1882 New York wood-engraving style and place as bg-ny.png (used as --ref), newly composed for 1920x1080, full-bleed to all four edges. Brooklyn Bridge with both Gothic towers across the upper right/centre, East River masts below it, brick fronts at left and right edges, gas lamps and horse-drawn streetcar along the bottom, dark calm hatched centre (luma 43 +/- 47; centre 40 +/- 44). Opaque RGB. Tries: 1 image."
+    },
+    {
+      "name": "bg-niagara.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait backdrop, Horseshoe Falls 1896 as an 1890s Art Nouveau lithograph poster: flat muted inks, whiplash contour lines, lithographic grain. Top 20%: Horseshoe crest, hair-like mist curls, iris/fern ornaments. Middle 60%: calm dark slate-teal gorge of quiet whiplash bands (luma 87 +/- 49; centre 75 +/- 47). Bottom 20%: stone powerhouse with Romanesque arches at the churning base, transmission poles/wires, iris and fern ornament. Full-bleed to all four edges. Opaque RGB. Tries: 1 image."
+    },
+    {
+      "name": "bg-niagara-wide.png",
+      "w": 1920,
+      "h": 1080,
+      "alpha": false,
+      "note": "Wide landscape backdrop, same Art Nouveau lithograph style and Niagara 1896 place as bg-niagara.png (used as --ref), newly composed for 1920x1080, full-bleed to all four edges. Falls crest and hair-like mist in the upper band, dark slate-teal gorge across the middle (luma 83 +/- 56; centre 66 +/- 49), ornate powerhouse arches at lower right, transmission poles at left, iris/fern ornament in the corners. Opaque RGB. Tries: 2 fresh images + 1 --continue edit that shortened the falls and enlarged the dark gorge (first two had mid luma 107-113)."
+    },
+    {
+      "name": "bg-denmark.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait backdrop, North Sea off Lolland 1991 in late-19th-century Skagen-style oil painting: thick visible impasto brushwork, pale blue-hour dusk, wide low horizon. Top 20%: lighter pearl-blue dusk sky. Middle 60%: calm mid-dark slate-blue sky and sea (luma 103 +/- 37; centre 108 +/- 32) with eleven small slim white three-blade turbines in a row on the horizon and a whitewashed church with half-timbered farm on the far shore. Bottom 20%: dark dune beach grass and two wooden fishing boats. Full-bleed. Opaque RGB. Tries: 2 fresh images + 1 --continue edit that added the eleventh turbine (try 1 rejected as too pale/daylit; try 2 had ten turbines)."
+    },
+    {
+      "name": "bg-denmark-wide.png",
+      "w": 1920,
+      "h": 1080,
+      "alpha": false,
+      "note": "Wide landscape backdrop, same Skagen oil style and Lolland 1991 place as bg-denmark.png (used as --ref), newly composed for 1920x1080, full-bleed. Low horizon ~62% down, eleven small white three-blade turbines along the horizon, whitewashed church and half-timbered farm on the right shore, wooden boats at left, impasto dune grass and wet sand along the bottom; calm pale blue-hour middle (luma 114 +/- 31; centre 122 +/- 29). Opaque RGB. Tries: 1 image."
+    },
+    {
+      "name": "bg-europe.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait backdrop, one sweep of Europe as a 1930s modernist travel poster: bold flat geometry, airbrushed gradients, strong diagonals, few colours (navy, midnight teal, cream, vermilion, mustard gold, slate). Top 20%: Alpine peaks with curved concrete dam and vermilion spillway. Middle 60%: calm dark navy-teal valley (luma 64 +/- 44; centre 58 +/- 32) crossed by a strict-perspective line of pylons, three white offshore turbines at right and a sleek night train with lit gold windows on a viaduct. Bottom 20%: bright Spanish solar-field grid converging on a striped glowing sun tower. Full-bleed. Opaque RGB. Tries: 1 image."
+    },
+    {
+      "name": "bg-europe-wide.png",
+      "w": 1920,
+      "h": 1080,
+      "alpha": false,
+      "note": "Wide landscape backdrop, same 1930s modernist travel-poster style and Europe sweep as bg-europe.png (used as --ref), newly composed for 1920x1080, full-bleed. Alpine dam and peaks at left, three North Sea turbines at right, night train on a viaduct along the lower left, Spanish solar-field grid with striped sun tower at lower right, pylons and wires in strict perspective across a calm dark navy-teal middle (luma 67 +/- 46; centre 60 +/- 40). Opaque RGB. Tries: 1 image."
+    },
+    {
+      "name": "bg-vietnam.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait backdrop, Ninh Thuan 2020 as a Dong Ho woodblock print over a dark son mai lacquer ground with gold leaf and eggshell inlay: bold black outlines, flat mineral red/ochre/indigo/green and pearly shell white. Top 20%: red-brick Cham towers on a hill under a gold-leaf sun and cloud curls. Middle 60%: very dark, calm lacquer field with sparse gold flecks and quiet indigo salt-grid lines (luma 45 +/- 50; centre 27 +/- 23). Bottom 20%: blue solar rows beside white salt fields with conical-hat farmers, dragon-fruit cactus rows, round basket boats on the indigo coast. Full-bleed. Opaque RGB. Tries: 1 image."
+    },
+    {
+      "name": "bg-vietnam-wide.png",
+      "w": 1920,
+      "h": 1080,
+      "alpha": false,
+      "note": "Wide landscape backdrop, same Dong Ho / son mai lacquer style and Ninh Thuan 2020 place as bg-vietnam.png (used as --ref), newly composed for 1920x1080, full-bleed. Cham towers on a hill at upper left, gold-leaf sun and Dong Ho cloud curls, indigo sea horizon, a large calm dark lacquer middle with gold flecks (luma 33 +/- 36; centre 26 +/- 22), and the busy bottom band of blue solar rows, white salt fields with conical-hat farmers, dragon-fruit cactus rows and round basket boats on the coast. Opaque RGB. Tries: 1 image."
+    },
+    {
+      "name": "bg-asia.png",
+      "w": 1080,
+      "h": 1920,
+      "alpha": false,
+      "note": "Portrait backdrop, Shanxi coal country as a Chinese ink shan-shui landscape on warm rice paper with small mineral blue-green and cinnabar-red touches. Top 20%: pale loess peaks, pines, tall cooling towers and mine headframes rising out of white mist. Middle 60%: calm, low-contrast, mid-dark charcoal-grey ink-wash valley (luma 85 +/- 47; centre 80 +/- 39). Bottom 20%: dark loess terraces, pines, headframes, cooling towers, small dwellings with tiny red lanterns, blue-green terrace pools, and a coal train as one long dark dry-brush stroke. Full-bleed; no text, no seal, no writing. Opaque RGB. Tries: 2 images on Nano Banana 2.1 (Nano Banana 3 daily quota was exhausted; try 1 rejected for written seal characters and a pale paper middle; raw 2.1 size 768x1376 upscaled to 1080x1920)."
+    },
+    {
+      "name": "bg-asia-wide.png",
+      "w": 1920,
+      "h": 1080,
+      "alpha": false,
+      "note": "Wide landscape backdrop, same Chinese ink shan-shui style and Shanxi coal-country place as bg-asia.png (used as --ref), newly composed for 1920x1080, full-bleed. Peaks with cooling towers and mine headframes rising from mist at upper left, loess terraces and cliffs at right, calm mid-dark charcoal ink mountains across the middle (luma 89 +/- 49; centre 77 +/- 48), pines, tiny dwellings with cinnabar-red lanterns, blue-green terrace pools, and a coal train drawn as a long sweeping dry-brush stroke along the lower foreground; no text, no seal. Opaque RGB. Tries: 1 image on Nano Banana 2.1 (raw 1376x768 upscaled to 1920x1080)."
     },
     {
       "name": "boss-baron.png",
       "w": 1400,
       "h": 1000,
       "alpha": true,
-      "weak": [0.5004, 0.5958],
-      "note": "Pilot boss 1 (NY): 1880s political-cartoon robber baron in the bg-ny engraving style (used as style-only reference): top hat as a riveted iron smokestack with brick-red band, invented jowly face with mutton-chop whiskers, newsprint-cream waistcoat and watch chain, huge belly as an open belt-driven 1880s dynamo (cast-iron housing, copper coil windings, leather drive belt on a pulley, hands on belt and housing); glowing white-gold armature at the belly centre is the weak spot. One Flow image, then locally cleaned and scaled 0.80 about the canvas centre with premultiplied-alpha LANCZOS on the same 1400x1000 transparent canvas because the raw output filled 97.7% of the height; stray alpha 1-3/255 background speckle (2,085 px) dropped. Final visible figure bbox x 450-949, y 109-895 (35.7% x 78.7%, centred, inside the central 80%). Transparent RGBA, 84.1% transparent (alpha<10), corners clear, no halo; Flow sparkle mark component left untouched at its original pixels (2,077 px, x 1190-1260, y 815-885) clear of the figure. Pivot centre (0.5, 0.5). weak [x,y] is the weak-spot centre as a fraction of the visible alpha-cropped figure bbox; the weak-spot pixel is (699.7, 577.3), which is (0.4998, 0.5773) of the full 1400x1000 canvas. Tries: 1 image."
+      "weak": [0.5006, 0.6112],
+      "note": "Boss 1 (NY), redone: 1880s political-cartoon robber baron in the bg-ny wood-engraving style (used as --ref): cruel scowling brow and snarling fanged mouth, invented jowly face with mutton chops, top hat as a riveted iron smokestack with black smoke curls and amber sparks, black tailcoat and cream waistcoat, arms flung wide with copper cables whipping out to both sides, huge open belt-driven 1880s dynamo belly (cast-iron housing, copper coils, gear teeth, pulley and leather belt); white-gold glowing armature at the belly centre is the weak spot. One Flow image (1400x1000 raw, N3), locally cleaned and scaled 0.788 about centre onto the same 1400x1000 transparent canvas so the figure sits inside the central 80% (raw filled the full height). Final visible figure bbox x 265-1134, y 106-893 (62.1% x 78.8%), 75.8% transparent, corners clear, no halo; Flow sparkle mark (2078 px, bbox 1190-1260 x 815-885) untouched and clear of the figure. Pivot centre (0.5, 0.5). weak [x,y] is the weak-spot centre as a fraction of the visible alpha-cropped figure bbox; weak-spot pixel (700, 587) = (0.500, 0.587) of the full canvas. Tries: 1 image."
+    },
+    {
+      "name": "boss-leviathan.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "weak": [0.4953, 0.6341],
+      "note": "Boss 2 (Niagara): riveted steam-boiler sea serpent in the 1890s Art Nouveau lithograph style of bg-niagara.png (used as --ref): heavy riveted iron boiler body looping in whiplash S-curves to both sides, horned fanged head with glaring pale eyes, ornamental cream/dusty-rose steam scrolls around brass vents, thick deep-indigo outline; the round glowing firebox grate at chest centre (warm cream-gold and ember-orange) is the weak spot. Raw 4:3 Flow output cleaned and fitted with premultiplied LANCZOS to fill the central 80%: figure bbox x 167-1233, y 106-893 (76.2% x 78.8%), 67.2% transparent, corners clear, no halo; Flow sparkle mark (2102 px, bbox 1190-1260 x 815-887) untouched and clear of the figure. Pivot centre (0.5, 0.5). weak [x,y] is the fraction of the visible alpha-cropped figure bbox; weak-spot pixel (695, 605) = (0.496, 0.605) of the full canvas. Tries: 2 images on Nano Banana 3 (try 1 rejected because the Flow mark merged into the right tail; try 2 kept)."
+    },
+    {
+      "name": "boss-kraken.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "weak": [0.4961, 0.4201],
+      "note": "Boss 3 (Denmark): tar-black oil kraken in the thick-impasto Skagen oil style of bg-denmark.png (used as --ref) under cold pale blue-hour light: glaring amber eyes, beak, eight suckers-lined tentacles lashing wide to both sides with oil drips, slate-blue and pearl sheen, wearing an offshore drilling platform (lattice derrick, crane, rust tanks, flare boom, lit portholes) as a crown; bright warm burning flare at the forehead centre is the weak spot. Raw 4:3 Flow output cleaned and fitted with premultiplied LANCZOS: figure bbox x 245-1154, y 106-894 (65.0% x 78.9%), 76.2% transparent, corners clear, no halo; Flow sparkle mark (2083 px, bbox 1190-1260 x 815-885) untouched and clear of the figure. Pivot centre (0.5, 0.5). weak [x,y] is the fraction of the visible alpha-cropped figure bbox; weak-spot pixel (696, 437) = (0.497, 0.437) of the full canvas. Tries: 3 images on Nano Banana 3 (try 1 rejected because the Flow mark overlapped the right tentacle; try 2 rejected for a left tentacle clipped at the canvas edge; try 3 kept clean)."
+    },
+    {
+      "name": "boss-hydra.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "weak": [0.4882, 0.6777],
+      "note": "Boss 4 (Europe): three-headed gas-pipeline hydra in the 1930s modernist travel-poster geometry of bg-europe.png (used as --ref): three long flanged pipeline necks ending in angular metal-jawed heads with glowing gold eyes and red valve-wheel crests, red valve wheels at the joints, squat riveted boiler body, two pipe arms with clawed flange hands, airbrushed shading and thick navy outlines; the large round pressure gauge in the chest (cream dial with plain black tick marks and no numerals, glowing warm cream/amber) is the weak spot. Raw 4:3 Flow output cleaned and fitted with premultiplied LANCZOS: figure bbox x 169-1232, y 106-894 (76.0% x 78.9%), 67.4% transparent, corners clear, no halo. Flow sparkle mark is not visible/separate in this output (one alpha component only; nothing was removed locally). Pivot centre (0.5, 0.5). weak [x,y] is the fraction of the visible alpha-cropped figure bbox; weak-spot pixel (688, 640) = (0.491, 0.640) of the full canvas. Tries: 1 image on Nano Banana 3."
+    },
+    {
+      "name": "boss-junk.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "weak": [0.5009, 0.7796],
+      "note": "Boss 5 (Vietnam): living Quang Ninh coal barge in the Dong Ho woodblock / son mai lacquer style of bg-vietnam.png (used as --ref), bow-on: dark lacquered plank hull with gold-leaf flecks, two enormous ribbed red batwing junk sails with gold dragon-scale motifs spread wide, heaped black coal blocks, thick cream Dong Ho smoke cloud curls with black outlines, two glaring prow eyes with mineral-red flame brows, and at the bow centre the open round iron furnace door blazing with warm orange and cream-gold fire (the weak spot). Raw 4:3 Flow output cleaned and fitted with premultiplied LANCZOS: figure bbox x 148-1250, y 108-893 (78.8% x 78.6%), 66.8% transparent, corners clear, no halo; Flow sparkle mark (2077 px, bbox 1190-1260 x 815-885) untouched and clear of the figure. Pivot centre (0.5, 0.5). weak [x,y] is the fraction of the visible alpha-cropped figure bbox; weak-spot pixel (700, 720) = (0.500, 0.720) of the full canvas. Tries: 2 images on Nano Banana 3 (try 1 rejected because the smoke cloud was clipped at the top edge; try 2 kept; its download did not arrive through banana.py so the generated file was fetched directly from the Flow project and processed like the other 4:3 outputs)."
+    },
+    {
+      "name": "boss-dragon.png",
+      "w": 1400,
+      "h": 1000,
+      "alpha": true,
+      "weak": [0.5114, 0.6498],
+      "note": "Boss 6 (Asia, finale): colossal Eastern coal dragon in the Chinese ink shan-shui style of bg-asia.png (used as --ref): horned mane-framed head with frowning brow, glaring pale-gold eyes, fanged open jaws and long single-stroke ink whiskers; massive body of jagged black coal blocks coiled wide to both sides, clawed forelegs, dark spines with mineral blue-green wash, wet ink bloom and dry-brush smoke; blazing cracked ember heart at chest centre (vermilion/orange/gold, weak spot). Generated with Nano Banana 2.1 (N3 quota exhausted) as an opaque rice-paper image; paper background removed locally by border-median colour-distance keying with key-colour unpremultiplication, only the main ink component plus the keyed Flow sparkle mark kept, detached ink splatter/paper smudges dropped; fitted with premultiplied LANCZOS: figure bbox x 174-1226, y 104-895 (75.2% x 79.2%), 65.5% transparent, corners clear, two alpha components (figure 497,883 px + mark 1,211 px at bbox 1096-1153 x 777-834, clear of the figure). Pivot centre (0.5, 0.5). weak [x,y] is the fraction of the visible alpha-cropped figure bbox; weak-spot pixel (712, 618) = (0.509, 0.618) of the full canvas. Tries: 1 image on Nano Banana 2.1 (raw 1200x896 upscaled to 1400x1000)."
     }
   ]
 }

@@ -1,4 +1,4 @@
-"""The shipped page must embed the new art from docs/pilot/art/local for title, title-wide, bg-ny, boss-baron."""
+"""The shipped page must embed all 20 pictures from docs/pilot/art/local, with weak spots on the painted glow."""
 import json, os, sys
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -16,18 +16,29 @@ L = build.LOCAL_DIR; F = build.FEVER_DIR
 spec = {
     'title': ('title.png', dict(max_w=900, max_h=1600, q=78, rgba=False)),
     'title-wide': ('title-wide.png', dict(max_w=1600, max_h=900, q=76, rgba=False)),
-    'bg-ny': ('bg-ny.png', dict(max_w=900, max_h=1600, q=72, rgba=False)),
-    'boss-baron': ('boss-baron.png', dict(max_w=840, max_h=840, q=80, rgba=True, clean_boss=True)),
 }
+for era in build.ERA_IDS:
+    spec[f'bg-{era}'] = (f'bg-{era}.png', dict(max_w=900, max_h=1600, q=72, rgba=False))
+    spec[f'bg-{era}-wide'] = (f'bg-{era}-wide.png', dict(max_w=1600, max_h=900, q=70, rgba=False))
+for bid in build.BOSS_IDS:
+    spec[f'boss-{bid}'] = (f'boss-{bid}.png', dict(max_w=840, max_h=840, q=80, rgba=True, clean_boss=True))
+assert len(spec) == 20
+wrong = []
 for key, (fn, kw) in spec.items():
-    assert key in local['used'], f'{key} not in LOCAL_ART.used: {local["used"]}'
-    assert key in art, f'{key} not in ART'
-    expect = build.encode_img(os.path.join(L, fn), **kw)
-    assert art[key] == expect, f'embedded {key} is not the encoding of local/{fn}'
+    if key not in local['used'] or art.get(key) != build.encode_img(os.path.join(L, fn), **kw):
+        wrong.append(key)
+        continue
     fp = os.path.join(F, fn)
-    if os.path.exists(fp) and key != 'title-wide':
-        old = build.encode_img(fp, **kw)
-        assert art[key] != old, f'{key} equals the old fever picture'
-    print(f'{key}: embedded == local/{fn}')
+    assert not os.path.exists(fp) or art[key] != build.encode_img(fp, **kw), f'{key} equals the old fever picture'
+assert not wrong, f'not the local picture: {wrong}'
+# Each weak spot must land on a bright warm patch of the figure as the game crops it.
+for bid in build.BOSS_IDS:
+    im = build.clean_boss_rgba(build.Image.open(os.path.join(L, f'boss-{bid}.png')))
+    x, y = local['weak'][bid]
+    cx, cy = int(x * im.width), int(y * im.height)
+    patch = im.crop((cx - 45, cy - 45, cx + 45, cy + 45)).resize((1, 1), build.Image.BOX)   # mean: a grate bar or needle may sit on the exact point
+    r, g, b, alpha = patch.getpixel((0, 0))
+    print(f'boss-{bid}: crop {im.size} weak patch {(r, g, b, alpha)}')
+    assert alpha > 200 and r > 130 and r > b * 1.3, f'boss-{bid} weak spot is off the glow'
 print('used=' + ','.join(local['used']))
 print('LOCAL_ART_OK')
