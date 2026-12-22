@@ -104,6 +104,8 @@
     return t0;
   }
 
+  var SCALE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24];
+
   var lastPlayAt = {};
   var lastGlobalAt = 0;
 
@@ -121,14 +123,14 @@
     if (c.state === 'suspended') { unlock(); return; }
     var era = ERAS[eraId] ? eraId : 'ny';
     var cfg = ERAS[era], base = cfg.base, t0 = c.currentTime + 0.01;
-    var pitchStep = Math.min(18, Math.floor((combo || 0) * 0.6));
+    var run = combo || 0, pitchStep = SCALE[Math.min(SCALE.length - 1, run)];   // every hit of a volley climbs the scale
     try {
       if (event === 'hit') {
         note(era, semi(base, 12), t0, 0.06, 0.16);
       } else if (event === 'brick' || event === 'brickBreak') {
         var f = semi(base, 7 + pitchStep);
         note(era, f, t0, 0.1, 0.18);
-        noise(t0, 0.08, 0.14, 1500 + pitchStep * 90, 1.1, 'bandpass');
+        if (era !== 'ny') noise(t0, 0.08, 0.14, 1500 + pitchStep * 90, 1.1, 'bandpass');   // 1976 had beeps, not noise
         if ((combo || 0) >= 6) tone(f * 1.5, t0 + 0.02, 0.11, 'sine', 0.1, null);
       } else if (event === 'brickHit') {
         note(era, semi(base, 2), t0, 0.05, 0.12);
@@ -194,6 +196,25 @@
       } else if (event === 'surge') {
         seq(era, [0, 4, 7, 12], 0.055, 0.26, 0.2);
         noise(t0, 0.28, 0.14, 1800, 0.7, 'bandpass');
+      } else if (event === 'tick') {
+        note(era, semi(base, 7 + run), t0, 0.04, 0.09);
+      } else if (event === 'cardFire') {
+        note(era, semi(base, 12 + run), t0, 0.12, 0.15);
+        if (era !== 'ny') noise(t0, 0.04, 0.1, 5200, 2, 'highpass');
+      } else if (event === 'bank') {   // run is the size of the payout, 0 to 3
+        seq(era, [0, 4, 7, 12, 16, 19, 24].slice(0, 2 + run * 2 - (run === 3 ? 1 : 0)), 0.05, 0.16 + run * 0.06, 0.14 + run * 0.03);
+        if (run >= 2) tone(98, t0, 0.4, 'sine', 0.26, 40);
+      } else if (event === 'demandMet') {
+        seq(era, [0, 7, 12, 16, 19, 24], 0.075, 0.34, 0.2);
+      } else if (event === 'demandMiss') {
+        seq(era, [7, 3, 0, -5], 0.16, 0.3, 0.2, 'sawtooth');
+      } else if (event === 'sweep') {
+        seq(era, [12, 7, 12, 7], 0.09, 0.09, 0.17);
+      } else if (event === 'cards') {
+        for (var s = 0; s < 3; s++) noise(t0 + s * 0.07, 0.05, 0.16, 2600 + s * 700, 1.4, 'bandpass');
+      } else if (event === 'cardTake') {
+        noise(t0, 0.05, 0.16, 3000, 1.4, 'bandpass');
+        seq(era, [0, 7, 12], 0.05, 0.2, 0.18);
       } else if (event === 'reserve') {
         tone(semi(base, 7), t0, 0.14, 'sine', 0.16, null);
         tone(semi(base, 12), t0 + 0.08, 0.2, 'sine', 0.16, null);

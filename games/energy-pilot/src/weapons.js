@@ -66,12 +66,17 @@
     hooks = hooks || {};
     var gfx = scene.add.graphics().setDepth(35);
     var batGfx = gfx; // Share one Graphics object to save a WebGL batch flush every frame!
+    var wkey = 'weapons';   // the weapon pictures of the current era
+    function setEra(era) {
+      wkey = GB.Look.aged(scene, 'weapons', era, 64);
+      [cannonL, cannonR, lanceL, lanceR, boltSp].forEach(function (s) { if (s) s.setTexture(wkey, s.frame.name); });
+    }
     function hasWpnFrame(name) { try { return hasTex(scene, 'weapons') && scene.textures.get('weapons').has(name); } catch (e) { return false; } }
-    var cannonL = hasWpnFrame('cannon-left') ? scene.add.image(0, 0, 'weapons', 'cannon-left').setDisplaySize(54, 60).setDepth(36).setVisible(false) : null;
-    var cannonR = hasWpnFrame('cannon-right') ? scene.add.image(0, 0, 'weapons', 'cannon-right').setDisplaySize(54, 60).setDepth(36).setVisible(false) : null;
-    var lanceL = hasWpnFrame('lance') ? scene.add.image(0, 0, 'weapons', 'lance').setDisplaySize(44, 52).setDepth(36).setVisible(false) : null;
-    var lanceR = hasWpnFrame('lance') ? scene.add.image(0, 0, 'weapons', 'lance').setDisplaySize(44, 52).setDepth(36).setVisible(false) : null;
-    var boltSp = hasWpnFrame('bolt') ? scene.add.image(0, 0, 'weapons', 'bolt').setDisplaySize(64, 72).setDepth(36).setVisible(false) : null;
+    var cannonL = hasWpnFrame('cannon-left') ? scene.add.image(0, 0, wkey, 'cannon-left').setDisplaySize(54, 60).setDepth(36).setVisible(false) : null;
+    var cannonR = hasWpnFrame('cannon-right') ? scene.add.image(0, 0, wkey, 'cannon-right').setDisplaySize(54, 60).setDepth(36).setVisible(false) : null;
+    var lanceL = hasWpnFrame('lance') ? scene.add.image(0, 0, wkey, 'lance').setDisplaySize(44, 52).setDepth(36).setVisible(false) : null;
+    var lanceR = hasWpnFrame('lance') ? scene.add.image(0, 0, wkey, 'lance').setDisplaySize(44, 52).setDepth(36).setVisible(false) : null;
+    var boltSp = hasWpnFrame('bolt') ? scene.add.image(0, 0, wkey, 'bolt').setDisplaySize(64, 72).setDepth(36).setVisible(false) : null;
     var boltFlashTimer = 0;
     var shells = [];
     var SHELL_FRAMES = ['shell-peony', 'shell-willow', 'shell-ring', 'shell-crackle', 'shell-comet'];
@@ -156,7 +161,7 @@
 
     function rocketSprite(x, y, powered) {
       var frame = (powered && hasWpnFrame('rocket-big')) ? 'rocket-big' : (hasWpnFrame('rocket') ? 'rocket' : null);
-      var sp = frame ? scene.add.image(x, y, 'weapons', frame) : scene.add.image(x, y, 'wpn_rocket');
+      var sp = frame ? scene.add.image(x, y, wkey, frame) : scene.add.image(x, y, 'wpn_rocket');
       if (frame) { sp.setDisplaySize(powered ? 74 : 60, powered ? 84 : 68); sp._atlasTilted = true; }
       else { sp.setDisplaySize(34, 68); sp._atlasTilted = false; }
       sp.setDepth(36);
@@ -174,7 +179,7 @@
       // V9: brief rising painted firework shell mortar orb from bat center
       var sf = SHELL_FRAMES[Math.floor(Math.random() * SHELL_FRAMES.length)];
       if (shells.length < 4 && hasWpnFrame(sf)) {
-        var ssp = scene.add.image(br.x, br.y - 36, 'weapons', sf).setDisplaySize(46, 52).setDepth(36);
+        var ssp = scene.add.image(br.x, br.y - 36, wkey, sf).setDisplaySize(46, 52).setDepth(36);
         shells.push({ x: br.x, y: br.y - 36, vx: rand(-60, 60), vy: -640, life: 0.42, sprite: ssp, shell: sf.replace('shell-', ''), color: cols[Math.floor(Math.random() * cols.length)] });
       }
       for (var i = 0; i < count; i++) {
@@ -241,7 +246,7 @@
       var br = bat();
       audio('windCyclone');
       var tx = clamp(br.x, GEO.FX0 + 80, GEO.FX1 - 80);
-      var tsp = hasWpnFrame('tornado') ? scene.add.image(tx, br.y - 60, 'weapons', 'tornado').setDisplaySize(powered ? 168 : 138, powered ? 188 : 154).setDepth(36) : null;
+      var tsp = hasWpnFrame('tornado') ? scene.add.image(tx, br.y - 60, wkey, 'tornado').setDisplaySize(powered ? 168 : 138, powered ? 188 : 154).setDepth(36) : null;
       tornadoes.push({
         x: tx, y: br.y - 60, vx: (Math.random() < 0.5 ? 1 : -1) * 190, vy: -1020,
         r: powered ? 105 : 88, sprite: tsp, hitSet: new Set(),
@@ -255,7 +260,7 @@
       var wSprites = [];
       if (hasWpnFrame('wave')) {
         for (var wx = GEO.FX0 + 174; wx < GEO.FX1; wx += 330) {
-          wSprites.push(scene.add.image(wx, GEO.BAT_Y - 16, 'weapons', 'wave').setDisplaySize(220, 110).setDepth(36).setAlpha(0.9));
+          wSprites.push(scene.add.image(wx, GEO.BAT_Y - 16, wkey, 'wave').setDisplaySize(220, 110).setDepth(36).setAlpha(0.9));
         }
       }
       waves.push({
@@ -277,7 +282,7 @@
       if (hooks.clearEnemies) hooks.clearEnemies('train');
       if (hooks.boostBallsNuclear) hooks.boostBallsNuclear(powered);
       var px = clamp(br.x, GEO.FX0 + 60, GEO.FX1 - 60);
-      var sp = hasWpnFrame('plasma') ? scene.add.image(px, br.y - 52, 'weapons', 'plasma').setDepth(36) : scene.add.image(px, br.y - 52, 'wpn_plasma').setDepth(36);
+      var sp = hasWpnFrame('plasma') ? scene.add.image(px, br.y - 52, wkey, 'plasma').setDepth(36) : scene.add.image(px, br.y - 52, 'wpn_plasma').setDepth(36);
       sp.setDisplaySize(powered ? 106 : 86, powered ? 116 : 94);
       plasmas.push({
         x: px, y: br.y - 52, vx: rand(-50, 50), vy: -1380, r: powered ? 46 : 38,
@@ -297,7 +302,7 @@
         else if (bs.length) gx = bs[Math.floor((i / cols) * bs.length)].x;
         else gx = GEO.FX0 + 180 + (i * (GEO.FX1 - GEO.FX0 - 360) / Math.max(1, cols - 1));
         gx = clamp(gx, GEO.FX0 + 60, GEO.FX1 - 60);
-        var vsp = hasWpnFrame('vent') ? scene.add.image(gx, GEO.FY1 - 36, 'weapons', 'vent').setDisplaySize(powered ? 96 : 78, powered ? 104 : 84).setDepth(36) : null;
+        var vsp = hasWpnFrame('vent') ? scene.add.image(gx, GEO.FY1 - 36, wkey, 'vent').setDisplaySize(powered ? 96 : 78, powered ? 104 : 84).setDepth(36) : null;
         geysers.push({
           x: gx, w: powered ? 86 : 64, h: 0, maxH: GEO.FY1 - GEO.FY0 - 30,
           state: 'telegraph', timer: 0.22, maxTimer: 0.22,
@@ -940,6 +945,7 @@
 
     return {
       activate: activate,
+      setEra: setEra,
       startFrenzy: startFrenzy,
       update: update,
       clearProjectiles: clearProjectiles,

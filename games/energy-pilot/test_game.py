@@ -68,8 +68,8 @@ def wait_gb(page, expr, timeout=5000):
 
 def reload_start(page):
     try:
-        page.reload(wait_until='load', timeout=15000)
-        page.wait_for_function("() => !!window.__GB_TEST__", timeout=8000)
+        page.reload(wait_until='load', timeout=120000)
+        page.wait_for_function("() => window.__GB_TEST__ && GB._game && GB._game.scene.isActive('TitleScene')", timeout=120000)
     except Exception:
         pass
     page.wait_for_timeout(450)
@@ -90,6 +90,23 @@ def ensure_play(page, era=None):
         call(page, 'jumpEra', era)
         wait_gb(page, f"s.era === '{era}' && s.stageBeat === 'wall'", 4000)
     return state(page)
+
+
+def meet_demand(page):
+    """The era's demand counts as supplied, so beating its boss costs no life."""
+    ev(page, "() => { const p = GB._playScene; p.banked = p.demand; }")
+
+
+def take_card(page):
+    """Waits for the card pick between beats and takes the first card with the keyboard."""
+    wait_gb(page, "s.cardPick && GB._playScene.pickReady()", 9000)
+    offers = len((state(page).get('cardPick') or {}).get('offers') or [])
+    for _ in range(3):
+        if not state(page).get('cardPick'):
+            break
+        page.keyboard.press('1')
+        page.wait_for_timeout(500)
+    return offers
 
 
 def measure_raf_fps(page, duration_ms=1100):
@@ -122,8 +139,8 @@ def run_viewport(browser, name, size, touch, mobile, out_dir, url):
     page.on('pageerror', lambda e: err.append(str(e)))
     page.on('console', on_console)
     try:
-        page.goto(url, wait_until='load', timeout=30000)
-        page.wait_for_function("() => !!window.__GB_TEST__", timeout=10000)
+        page.goto(url, wait_until='load', timeout=120000)
+        page.wait_for_function("() => window.__GB_TEST__ && GB._game && GB._game.scene.isActive('TitleScene')", timeout=120000)
         page.wait_for_timeout(600)
 
         ok(f'{name} no errors (boot)', not err, err)
@@ -264,8 +281,8 @@ def run_slices_and_acceptance(browser, out_dir, url):
     page.on('console', lambda m: err.append(m.text) if m.type == 'error' and 'favicon' not in m.text else None)
 
     try:
-        page.goto(url, wait_until='load', timeout=30000)
-        page.wait_for_function("() => !!window.__GB_TEST__", timeout=10000)
+        page.goto(url, wait_until='load', timeout=120000)
+        page.wait_for_function("() => window.__GB_TEST__ && GB._game && GB._game.scene.isActive('TitleScene')", timeout=120000)
         page.wait_for_timeout(500)
         call(page, 'startGame')
         wait_gb(page, "s.scene === 'PlayScene'", 5000)
@@ -331,12 +348,16 @@ def run_slices_and_acceptance(browser, out_dir, url):
         # S3 3-beat transition test (replaces old Denmark wall->europe direct jump test)
         ensure_play(page, 'denmark')
         call(page, 'damageWall', 500)
+        ok('cards: three to pick from after the wall', take_card(page) == 3 and len(state(page).get('cards') or []) == 1, state(page).get('cards'))
         wait_gb(page, "s.stageBeat === 'challenge'", 4000)
         ok('S3 Denmark wall clear advances to challenge beat', state(page).get('stageBeat') == 'challenge', state(page).get('stageBeat'))
         call(page, 'startBoss')
         wait_gb(page, "s.stageBeat === 'boss' && s.boss && s.boss.id === 'kraken'", 4000)
+        lives = state(page).get('lives')
         call(page, 'damageBoss', 999)
+        take_card(page)
         wait_gb(page, "s.era === 'europe'", 5000)
+        ok('demand: a boss beaten short of the demand costs one life', state(page).get('lives') == lives - 1, (lives, state(page).get('lives')))
         ok('S4 Denmark boss defeat advances to europe', state(page).get('era') == 'europe', state(page).get('era'))
 
         # S4 Boss frame burst during fight + S8 damageBoss + setCombo
@@ -427,81 +448,17 @@ def run_slices_and_acceptance(browser, out_dir, url):
             wait_gb(page, f"s.era === '{era}'", 4000)
             call(page, 'startBoss')
             wait_gb(page, "s.stageBeat === 'boss' && !!s.boss", 4000)
+            meet_demand(page)
             call(page, 'damageBoss', 999)
             if era == 'asia':
-                wait_gb(page, "s.scene === 'EndScene'", 6000)
+                wait_gb(page, "s.scene === 'EndScene'", 9000)
             else:
+                take_card(page)
                 next_era = ERAS[ERAS.index(era) + 1]
                 wait_gb(page, f"s.era === '{next_era}'", 6000)
         st_win = state(page)
         ok('A7 killing all 6 bosses reaches win EndScene at 100%',
            st_win.get('scene') == 'EndScene' and st_win.get('share') == 100, st_win)
-
-        # V1/A7: Full natural-run pacing test with bat-only bot (prints seconds per beat & asserts V1 bands)
-        if '--skip-pacing' not in sys.argv:
-            ctx_bot = browser.new_context(
-                viewport={'width': 393, 'height': 852},
-                device_scale_factor=2,
-                has_touch=True,
-                is_mobile=True,
-            )
-            bot_page = ctx_bot.new_page()
-            bot_err = []
-            bot_page.on('pageerror', lambda e: bot_err.append(str(e)))
-            bot_page.on('console', lambda m: bot_err.append(m.text) if m.type == 'error' and 'favicon' not in m.text else None)
-            try:
-                bot_page.goto(url, wait_until='load', timeout=30000)
-                bot_page.wait_for_function("() => !!window.__GB_TEST__", timeout=15000)
-                bot_page.wait_for_timeout(1200)
-                call(bot_page, 'startGame')
-                t0 = time.time()
-                log, last, rip_t = [], None, None
-                while time.time() - t0 < 600:
-                    bot_page.evaluate(
-                        """()=>{const g=window.__GB_TEST__;const b=g.getBalls().filter(q=>q.vy>0).sort((a,c)=>c.y-a.y)[0]||g.getBalls()[0]; if(b) g.setBatX(b.x+((Date.now()/300|0)%3-1)*70);}"""
-                    )
-                    sb = state(bot_page)
-                    el = time.time() - t0
-                    if sb.get('era') == 'ny' and sb.get('rippedOpen') and rip_t is None:
-                        rip_t = round(el, 2)
-                    k = (sb.get('scene'), sb.get('era'), sb.get('stageBeat'))
-                    if k != last:
-                        log.append((round(el, 1),) + k + (sb.get('lives'), sb.get('score')))
-                        last = k
-                    if sb.get('scene') != 'PlayScene':
-                        break
-                    bot_page.wait_for_timeout(45)
-                tot = round(time.time() - t0, 1)
-                end_b = state(bot_page)
-                print(f'== V1 natural-run pacing: total={tot}s rip={rip_t}s scene={end_b.get("scene")} share={end_b.get("share")} lives={end_b.get("lives")} grades={end_b.get("grades")} ==')
-                p_issues = []
-                if not (300 <= tot <= 480):
-                    p_issues.append(f'total={tot}s')
-                if rip_t is None or not (12.0 <= rip_t <= 16.0):
-                    p_issues.append(f'rip={rip_t}s')
-                if end_b.get('scene') != 'EndScene' or end_b.get('share') != 100:
-                    p_issues.append(f'end={end_b.get("scene")}/{end_b.get("share")}')
-                gvals = list((end_b.get('grades') or {}).values())
-                if not gvals or all(g == 'S' for g in gvals):
-                    p_issues.append(f'grades={end_b.get("grades")}')
-                for idx, entry in enumerate(log):
-                    ts, sc, era_k, beat_k, lv, sc_val = entry
-                    if sc != 'PlayScene':
-                        continue
-                    te = log[idx + 1][0] if idx + 1 < len(log) else tot
-                    dur = round(te - ts, 1)
-                    print(f'  pacing {era_k:8s} {beat_k:9s}: {dur:5.1f}s (lives={lv}, score={sc_val})')
-                    if beat_k == 'wall' and not (20 <= dur <= 45):
-                        p_issues.append(f'{era_k}/wall={dur}s')
-                    elif beat_k == 'challenge' and not (6 <= dur <= 20):
-                        p_issues.append(f'{era_k}/challenge={dur}s')
-                    elif beat_k == 'boss':
-                        lo, hi = (45, 75) if era_k == 'asia' else (25, 50)
-                        if not (lo <= dur <= hi):
-                            p_issues.append(f'{era_k}/boss={dur}s')
-                ok('V1/A7 natural-run pacing within all bands (0 errors)', not p_issues and not bot_err, {'issues': p_issues, 'err': bot_err, 'total': tot, 'rip': rip_t, 'grades': end_b.get('grades')})
-            finally:
-                ctx_bot.close()
 
         ok('deep checks zero console/page errors', not err, err)
     except Exception as exc:
@@ -547,8 +504,8 @@ def run_landscape(browser, out_dir, url):
         return ev(page, f'() => {{ const p = window.GB._playScene; return {expr}; }}')
 
     try:
-        page.goto(url, wait_until='load', timeout=30000)
-        page.wait_for_function("() => !!window.__GB_TEST__", timeout=10000)
+        page.goto(url, wait_until='load', timeout=120000)
+        page.wait_for_function("() => window.__GB_TEST__ && GB._game && GB._game.scene.isActive('TitleScene')", timeout=120000)
         page.wait_for_timeout(900)
         ok('landscape picked for a desktop window', ev(page, '() => window.GB.GEO.LAND') is True)
         ok('landscape canvas covers the window', rect() == [0, 0, 1600, 900], rect())
@@ -588,6 +545,7 @@ def run_landscape(browser, out_dir, url):
         call(page, 'jumpEra', 'asia'); wait_gb(page, "s.era === 'asia'", 4000)
         call(page, 'startBoss'); wait_gb(page, "!!s.boss", 4000); page.wait_for_timeout(1500)
         page.screenshot(path=str(out_dir / 'landscape-boss.png'))
+        meet_demand(page)
         call(page, 'damageBoss', 999); wait_gb(page, "s.scene === 'EndScene'", 8000); page.wait_for_timeout(800)
         page.screenshot(path=str(out_dir / 'landscape-win.png'))
         key('Enter', 900)

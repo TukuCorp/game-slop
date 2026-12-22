@@ -1,0 +1,82 @@
+{
+ "task": "Gridbreaker: ball fixes, a look per era, scoring and cards",
+ "claims": [
+  {
+   "id": "ball-edges",
+   "claim": "no ball stays level, leaves the field, gets stuck in a boss or stays out of play in 23 edge cases per layout",
+   "run": "python -X utf8 .verify/checks/check_ball_edges.py",
+   "expect_output": "BALL_EDGES_OK",
+   "timeout": 600
+  },
+  {
+   "id": "scoring",
+   "claim": "volleys, demand, sweep, cards and picks follow the brief in both layouts",
+   "run": "python -X utf8 .verify/checks/check_scoring.py",
+   "expect_output": "SCORING_OK",
+   "timeout": 600
+  },
+  {
+   "id": "suite",
+   "claim": "the full game test suite passes",
+   "run": "python -u -X utf8 games/energy-pilot/test_game.py _bbassets/verify-shots > _bbassets/verify-suite.log; code=$?; grep -E \"^FAIL\" _bbassets/verify-suite.log; tail -1 _bbassets/verify-suite.log; exit $code",
+   "expect_output": "ALL PASS \\[\\]",
+   "timeout": 1200
+  },
+  {
+   "id": "phone-run",
+   "claim": "a phone-size bot that taps its cards wins a full 18-beat run with 11 picks",
+   "run": "python -X utf8 .verify/checks/gridbreaker_run.py _bbassets/verify-run",
+   "expect_output": "OK win in \\d+s, 18 beats, 11 cards",
+   "timeout": 3600
+  },
+  {
+   "id": "keys-desktop",
+   "claim": "real key presses alone play a run and take every card on desktop",
+   "run": "python -X utf8 .verify/checks/gridbreaker_keys.py _bbassets/verify-keys",
+   "expect_output": "OK (win|blackout) in \\d+s",
+   "timeout": 1500
+  },
+  {
+   "id": "menus",
+   "claim": "title, pause, guide and end menus work by key and click, and survive a window resize",
+   "run": "python -X utf8 .verify/checks/check_menus.py",
+   "expect_output": "MENUS_OK",
+   "timeout": 600
+  },
+  {
+   "id": "drops",
+   "claim": "only two drop kinds, 8 catch and 3 dodge",
+   "run": "python -X utf8 .verify/checks/check_drops.py",
+   "expect_output": "DROPS_OK catch=8 dodge=3",
+   "timeout": 300
+  },
+  {
+   "id": "title-clear",
+   "claim": "title lettering sits on clear paper in both layouts",
+   "run": "python -X utf8 .verify/checks/check_title_clear.py",
+   "expect_output": "TITLE_CLEAR_OK",
+   "timeout": 300
+  },
+  {
+   "id": "local-art",
+   "claim": "backdrops and bosses are the same 20 pictures as before",
+   "run": "python -X utf8 .verify/checks/check_local_art.py",
+   "expect_output": "LOCAL_ART_OK",
+   "timeout": 600
+  },
+  {
+   "id": "build-match",
+   "claim": "shipped index.html matches src/, is at most 9 MB, every src js at most 1000 lines",
+   "run": "python -X utf8 .verify/checks/check_build_matches.py",
+   "expect_output": "BUILD_MATCH_OK",
+   "timeout": 600
+  },
+  {
+   "id": "deploy-copy",
+   "claim": "the GitHub Pages copy is byte-identical to the tested build",
+   "run": "python -X utf8 .verify/checks/check_deploy_copy.py",
+   "expect_output": "DEPLOY_COPY_OK",
+   "timeout": 60
+  }
+ ]
+}

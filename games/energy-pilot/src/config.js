@@ -78,10 +78,8 @@
     trailsOff: false,
     aimPreview: true,
     surgeNeed: 3,
-    stuckPulseSec: 12,
     toastMs: 1200,
     postcardMs: 1600,
-    comboDecaySec: 3.4,
     frenzySec: 4.5
   };
   if (GB.GEO.LAND) {
@@ -89,6 +87,9 @@
     // Longer trips across the wide field: a faster ball keeps a run inside 6 to 8 minutes
     ['ballSpeed', 'ballSpeedMin', 'ballSpeedMax'].forEach(function (k) { GB.CONFIG[k] = Math.round(GB.CONFIG[k] * 1.18); });
   }
+
+  // MW x MULT each era has to bank before its boss falls. Tuned from bot runs in both layouts.
+  GB.DEMAND = { ny: 6000, niagara: 20000, denmark: 40000, europe: 55000, vietnam: 100000, asia: 150000 };
 
   GB.ERA_ORDER = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'];
 
@@ -225,7 +226,7 @@
     geo:      { id: 'geo',      family: 'catch',  weapon: true, name: 'Geothermal',       effect: 'FLOOR MAGMA ERUPTIONS',    toast: 'GEO - MAGMA ERUPTION!',           color: '#FF7B29', glyph: '..#...#..|.#...#...|..#...#..|...#...#.|..#...#..|.........|#########|.#######.|...###...' },
     link:     { id: 'link',     family: 'catch',  weapon: true, name: 'Interconnector',   effect: 'CHAIN LIGHTNING + X3',     toast: 'LINK - CHAIN LIGHTNING!',         color: '#7CE8FF', glyph: '......###|......###|....##...|###.#....|#########|###.#....|....##...|......###|......###' },
     battery:  { id: 'battery',  family: 'catch',  weapon: false, name: 'Battery Core',    effect: 'OVERCHARGES WEAPON',       toast: 'BATTERY - OVERCHARGE READY!',     color: '#FFE066', glyph: '...###...|.#######.|.#.....#.|.#.###.#.|.#.###.#.|.#.###.#.|.#.....#.|.#######.|...###...' },
-    brownout: { id: 'brownout', family: 'dodge',  weapon: false, name: 'Brownout',        effect: 'SMALL BAT, 2X SHARE',      toast: 'BROWNOUT - SMALL BAT',            color: '#DC2626', glyph: '..#####..|.#.....#.|.#..#..#.|.#.#.#.#.|..#...#..|...###...|.........|...###...|....#....' },
+    brownout: { id: 'brownout', family: 'dodge',  weapon: false, name: 'Brownout',        effect: 'SMALL BAT FOR 8S',         toast: 'BROWNOUT - SMALL BAT',            color: '#DC2626', glyph: '..#####..|.#.....#.|.#..#..#.|.#.#.#.#.|..#...#..|...###...|.........|...###...|....#....' },
     curtail:  { id: 'curtail',  family: 'dodge',  weapon: false, name: 'Curtailment',     effect: 'NO BREAKS 5S, FREEZE',     toast: 'CURTAILMENT - NO BREAKS 5S',      color: '#DC2626', glyph: '..#####..|.#.....#.|#.....#.#|#....#..#|#...#...#|#..#....#|#.#.....#|.#.....#.|..#####..' },
     trip:     { id: 'trip',     family: 'dodge',  weapon: false, name: 'Breaker Trip',    effect: 'LOSE A LIFE',              toast: 'BREAKER TRIP - LIFE LOST',        color: '#EF4444', glyph: '.....##..|....##...|...##....|..######.|.....##..|....##...|...##....|..##.....|..#......' }
   };
@@ -244,21 +245,21 @@
   };
 
   GB.BOSSES = {
-    baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 69,  maxDps: 2.85, w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
-    sturgeon:  { id: 'sturgeon',  eraId: 'niagara', name: 'BOILER STURGEON',   maxHp: 70,  maxDps: 2.9,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
-    kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 71,  maxDps: 2.95, w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
-    hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 73,  maxDps: 3.0,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
-    junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 75,  maxDps: 3.05, w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
-    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 142, maxDps: 3.15, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
+    baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 143,  w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
+    sturgeon:  { id: 'sturgeon',  eraId: 'niagara', name: 'BOILER STURGEON',   maxHp: 133,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
+    kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 135,  w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
+    hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 138,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
+    junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 130,  w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
+    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 261, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
   };
   // The ball meets the boss less often across the wide field, so landscape bosses carry less health
-  if (GB.GEO.LAND) Object.keys(GB.BOSSES).forEach(function (id) { GB.BOSSES[id].maxHp = Math.round(GB.BOSSES[id].maxHp * 0.7); });
+  if (GB.GEO.LAND) Object.keys(GB.BOSSES).forEach(function (id) { GB.BOSSES[id].maxHp = Math.round(GB.BOSSES[id].maxHp * 0.41); });
 
   GB.CHALLENGES = {
     ny_windows:    { id: 'ny_windows',    eraId: 'ny',      name: 'LIGHT THE WINDOWS',   goal: 8,  duration: 12, color: 0xffd93d },
     niagara_wave:  { id: 'niagara_wave',  eraId: 'niagara', name: 'RIDE THE WAVE',       goal: 10, duration: 12, color: 0x38e8ff },
     denmark_rings: { id: 'denmark_rings', eraId: 'denmark', name: 'THREAD THE RINGS',    goal: 10, duration: 12, color: 0x52ffb8 },
-    europe_storm:  { id: 'europe_storm',  eraId: 'europe',  name: 'KEEP 8 BALLS ALIVE',  goal: 16, duration: 12, color: 0x9d4edd },
+    europe_storm:  { id: 'europe_storm',  eraId: 'europe',  name: 'HIT THE STORM CELLS',  goal: 16, duration: 12, color: 0x9d4edd },
     vietnam_chain: { id: 'vietnam_chain', eraId: 'vietnam', name: 'DEFUSE THE CHAIN',    goal: 7,  duration: 12, color: 0xf7c948 },
     asia_train:    { id: 'asia_train',    eraId: 'asia',    name: 'RACE THE COAL TRAIN', goal: 6,  duration: 13, color: 0xff4d1c }
   };

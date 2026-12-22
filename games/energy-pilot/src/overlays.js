@@ -110,7 +110,7 @@
     var DEPTH = 110;   // above the pause menu (90 to 98)
     makeRect(scene, objects, GEO.CX, 960, GEO.W, GEO.H, 0x090b12, 0.96, DEPTH).setInteractive();   // stops clicks reaching what is below
     var cols = GEO.LAND ? 4 : 2, cellW = GEO.LAND ? 620 : 490;
-    makeText(scene, objects, 'guide_title', 'WEAPONS AND POWER-UPS', '#FFD93D', 4, GEO.CX, 82, DEPTH + 1);
+    makeText(scene, objects, 'guide_title', 'FIELD GUIDE', '#FFD93D', 4, GEO.CX, 82, DEPTH + 1);
 
     // Two groups, same capsules as on the field: catch the green round ones, dodge the red spiked ones.
     var y = 190;
@@ -126,6 +126,11 @@
         makeText(scene, objects, 'fx_' + id, String(drop.effect).slice(0, 24), fam === 'catch' ? '#86EFAC' : '#FCA5A5', GEO.LAND ? 3 : 2, cellX + 72, cellY + 22, DEPTH + 3);
       });
       y += 138 + Math.ceil(ids.length / cols) * 164;
+    });
+    makeRect(scene, objects, GEO.CX, y, cols * (cellW + 10) - 10, 60, 0x2f6bff, 1, DEPTH + 1, 0xffffff, 3);
+    makeText(scene, objects, 'how_title', 'SCORE - MW X MULT', '#FFFFFF', 4, GEO.CX, y, DEPTH + 3);
+    ['BRICKS ADD MW - BALL HITS ADD MULT', 'THE BAT BANKS MW X MULT TOWARD DEMAND', 'MISS THE DEMAND OF AN ERA AND LOSE A LIFE', 'PICK A CARD AGAIN TO LEVEL IT UP'].forEach(function (line, i) {
+      makeText(scene, objects, 'how_' + i, line, '#E2E8F0', 3, GEO.CX, y + 62 + i * 44, DEPTH + 3);
     });
 
     var btn = makeRect(scene, objects, GEO.CX, 1730, 360, 84, 0x10b981, 1, DEPTH + 2, 0xffffff, 3);
@@ -189,8 +194,8 @@
     var look = GB.FAMILY[family], border = look ? famInt(family) : 0xffd93d;
     var t = String(text == null ? '' : text).toUpperCase().slice(0, 32);
     var w = Math.max(260, Math.min(920, t.length * 14 + 54));
-    makeRect(scene, objects, GEO.CX, 1718, w, 46, look ? look.toastBg : 0x090b12, 0.94, DEPTH, border, 4);
-    makeText(scene, objects, 'toast', t, '#FFFFFF', 2, GEO.CX, 1718, DEPTH + 1);
+    makeRect(scene, objects, GEO.CX, 1632, w, 46, look ? look.toastBg : 0x090b12, 0.94, DEPTH, border, 4);
+    makeText(scene, objects, 'toast', t, '#FFFFFF', 2, GEO.CX, 1632, DEPTH + 1);
     shutRec = onShutdown(scene, cleanupOnly);
     var ms = (GB.CONFIG && GB.CONFIG.toastMs) || 1200;
     if (scene.time && scene.time.delayedCall) timer = safe(function () { return scene.time.delayedCall(ms, cleanupOnly); });

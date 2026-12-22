@@ -50,3 +50,32 @@ Owner: ink-wash title of renewables against a black coal dragon; drops hard to t
 - [x] Commit, push, deploy to `docs/gridbreaker/` (41ebec7, live page identical to the tested build). Keyboard bot won 4 of 5 runs on this build; the loss was at the Denmark boss
 - [x] Second-agent review (Gemini Helium, 2 rounds): seven menu and resize bugs fixed, each with a failing test first in `.verify/checks/check_menus.py`; phone title lettering moved off the dragon. Coal Dragon health 156 to 142 (owner asked for a trim, 2026-12-20; 133 left its fight at 44.8 s, under the 45 s floor) so runs stay under 8 minutes. Left as is: the drop catch area is smaller than the drawn capsule (balance choice)
 - [x] Only one dragon (owner, 2026-12-20: "bosses should be native to the backdrop culture, history, myth"). Niagara's boiler serpent became the Boiler Sturgeon, a lake fish that was once dried and burned in Great Lakes steamboats. The Vietnam coal junk lost its gold dragon sails for Dong Son drum suns and Lac birds. Both 0 credits
+
+## 2026-12-22 Ball fixes, graphics that evolve, a scoring engine worth replaying
+
+Owner: check edge cases like the ball hitting the side near perpendicular and breaking the game; graphics are impressive but do not reflect the visual evolution of games (backdrops can stay); gameplay lacks the satisfying pull of newer titles like Balatro. Then deploy.
+
+### Found before planning (built game, 1440x900)
+- A flat ball never comes back: with vy = 0 it stayed level for the full 8 s probe in all six eras. Side walls only flip vx (`balls.js`), wind and sine twists add sideways speed, and the 12 s rescue in `entities.js` is reset by any weapon hit.
+- All six eras share one painted brick set, one ball, one HUD and one set of effects. Only backdrop, bat colours and frame colour change.
+- Skill hardly matters: bosses cap damage per second (`bosses.js`), and walls end at about 37 s however you play (`game.js` checkStageClear).
+
+### Plan (owner's go-ahead 2026-12-22: "1 yes 2 yes 3 10-12 is fine")
+Answers: visual evolution means the history of game graphics, one step per era; full scoring and card system, a missed demand costs a life; runs of 10 to 12 minutes.
+- [x] S1 Ball: failing test first in `.verify/checks/check_ball_edges.py`. Minimum climb angle after every bounce and twist, plus a rescue that watches the ball itself. Cases: flat, near-flat, along the ceiling, straight up and down, portal loop, turbine loop, wedged between a moving brick and the wall, inside a boss, bat edge, 30 balls, slow frames
+- [x] S2 Look: bricks, ball, bat, drops, effects, HUD, lettering and sounds step through game history, one step per era; backdrops and bosses stay
+- [x] S3 Scoring: each volley (bat to bat) builds MW x MULT and banks with a count-up when the ball returns; each era has a demand target on screen
+- [x] S4 Cards: pick 1 of 3 rule-changing grid cards between beats, 5 slots, built to combine; boss damage cap and hidden wall timer removed, then retuned
+- [x] S5 Bots updated for card picks; full runs on phone and desktop; screenshots of every era; a different agent plays and reviews it
+- [ ] S6 Commit, push, deploy to `docs/gridbreaker/`, check the live page
+
+Limits kept: one-control bat, 9 MB single file, 1000 lines per source file, free tools only, calm mode, green round = catch and red spiked = dodge.
+
+### Results
+- **Ball:** every bounce and twist now keeps a minimum climb angle, and a rescue watches the ball itself. `check_ball_edges.py` plays 23 cases per layout.
+- **Look:** `eralook.js` draws bricks, ball, bat, drops, score bar and lettering per era; Asia uses real-time lights. The light shader compiles in the background and the bricks stay unlit until it is ready.
+- **Scoring and cards:** `scoring.js`, `cards.js`, `hud.js`. `check_scoring.py` covers the rules in both layouts.
+- **Run length:** with a human-like bat (`gridbreaker_sim.py`, 8 runs per layout) the median is 11.9 min on desktop and 10.5 min on phone. Bots that hardly miss finish in 8 to 9.5 min.
+- **Code review** found 7 bugs, all fixed with tests that failed first (a won beat spent a save, DIGITAL TWIN counted twice or grew without limit with two cards, 50 HERTZ skipped weapon breaks, phone swap cards overlapped, lit windows stayed dark).
+- **Play review** found 10 points. Fixed: the swap screen shows the new card and every rule, a missed demand is spelled out on the card screen, boss and challenge names are twice as large on phones, "Keep 8 Balls Alive" is now "Hit the Storm Cells" (what it always asked for), split balls no longer fly as one, the bar holds the last payout, a lost run ends on its own era's backdrop, Asia is brighter.
+- **Left alone:** the image generator's small sparkle at the lower right of some backdrops and the title (owner said backdrops stay; needs a decision). Drops can bunch up on phones. Sound and feel need a human ear and hand; a real phone has not been tried.

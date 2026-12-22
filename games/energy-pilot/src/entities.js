@@ -18,33 +18,9 @@
     if (type === 'gas') return eraId === 'ny' ? 1 : 2;
     return 1;
   }
-  function pointsFor(type) { return type === 'coal' ? 50 : type === 'furnace' ? 120 : type === 'gas' ? 25 : 15; }
   function typeColor(type) { return type === 'coal' ? 0x566078 : type === 'gas' ? 0xf97316 : type === 'furnace' ? 0xffb703 : 0x8b5cf6; }
   function familyColor(fam) { return parseInt(GB.FAMILY[fam].fill.slice(1), 16); }
   function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
-
-  function pickBrickTexture(scene, eraId, ch, classic, hp, locked) {
-    if (classic && eraId === 'ny' && hasTex(scene, 'bricks_ny_classic')) {
-      return { key: 'bricks_ny_classic', frame: ch };
-    }
-    var atlasKey = hasTex(scene, 'bricks_lit') ? 'bricks_lit' : (hasTex(scene, 'bricks') ? 'bricks' : null);
-    if (atlasKey) {
-      var tex = scene.textures.get(atlasKey);
-      if (tex && tex.has && tex.has('coal')) {
-        var type = typeFor(ch);
-        var f = 'coal';
-        if (locked) f = 'locked';
-        else if (ch === 'c' || ch === 'g') f = 'gold';
-        else if (type === 'furnace') f = 'furnace';
-        else if (type === 'oil') f = 'oil';
-        else if (type === 'gas') f = 'gas';
-        else f = (hp <= 1) ? 'coal-broken' : (hp <= 2 ? 'coal-cracked' : 'coal');
-        if (tex.has(f)) return { key: atlasKey, frame: f };
-      }
-    }
-    var ak = 'bricks_' + eraId;
-    return hasTex(scene, ak) ? { key: ak, frame: ch } : null;
-  }
 
   function addSprite(scene, key, frame, x, y, dw, dh, fallbackColor, fallbackAlpha) {
     var s = null;
@@ -64,9 +40,9 @@
       drops: [], enemies: [], effects: {}, armed: {}, twist: null,
       specs: [], initialCount: 0, time: 0, eraBricksBroken: 0, firstCounterDone: {},
       smogCd: 0, twistGfx: null,
-      surge: 0, reserveId: null, sinceBrickHit: 0, rocketsGiven: false
+      surge: 0, reserveId: null, rocketsGiven: false
     };
-    W.resetRunState = function () { W.surge = 0; W.reserveId = null; W.sinceBrickHit = 0; W.rocketsGiven = false; };
+    W.resetRunState = function () { W.surge = 0; W.reserveId = null; W.rocketsGiven = false; };
     function balls() { return (W.hooks.getBalls && W.hooks.getBalls()) || []; }
     function audio(ev) { try { if (W.hooks.playAudio) W.hooks.playAudio(ev); } catch (e) {} }
     function toast(dropId, text, family) { try { if (W.hooks.onDropToast) W.hooks.onDropToast(dropId, text, family); } catch (e) {} }
@@ -91,26 +67,18 @@
         x: x, y: y, baseX: x, baseY: y, w: GEO.BW, h: GEO.BH,
         alive: true, locked: false, hitBounce: 0, sprite: null
       };
-      var texInfo = pickBrickTexture(scene, W.eraId, spec.ch, isClassic(), brick.hp, brick.locked);
-      brick.sprite = addSprite(scene, texInfo ? texInfo.key : null, texInfo ? texInfo.frame : null, x, y, GEO.BW - 2, GEO.BH - 2, typeColor(type), 1);
-      if (brick.sprite.setDepth) brick.sprite.setDepth(10);
+      var pad = GB.Look.brickPad(W.eraId) * 2 - 2;
+      brick.sprite = addSprite(scene, 'bricks_' + W.eraId, GB.Look.brickFrame(W.eraId, brick), x, y, GEO.BW + pad, GEO.BH + pad, typeColor(type), 1);
+      brick.sprite.setDepth(10);
+      if (GB.Look.lit(scene, W.eraId)) brick.sprite.setLighting(true);
       W.bricks.push(brick);
       W.brickMap.set(spec.row + ',' + spec.col, brick);
       return brick;
     }
 
-    W.upgradeBrickTextures = function () {
-      for (var i = 0; i < W.bricks.length; i++) {
-        var b = W.bricks[i];
-        if (!b.alive || !b.sprite || !b.sprite.setTexture) continue;
-        var ti = pickBrickTexture(scene, W.eraId, b.ch, false, b.hp, b.locked);
-        if (ti) {
-          if (ti.frame) b.sprite.setTexture(ti.key, ti.frame);
-          else b.sprite.setTexture(ti.key);
-          b.sprite.setDisplaySize(GEO.BW - 2, GEO.BH - 2);
-        }
-      }
-    };
+    // Shows a brick's damage or its lock in the art of the era
+    function dress(b) { if (b.alive && b.sprite && b.sprite.setFrame) b.sprite.setFrame(GB.Look.brickFrame(W.eraId, b), false, false); }
+    function lockRow(row, on) { W.bricks.forEach(function (b) { if (b.alive && (row == null || b.row === row) && b.locked !== on) { b.locked = on; dress(b); } }); }
 
     function makeTwist(eraId) {
       var t = GB.ERAS[eraId] ? GB.ERAS[eraId].twist : 'classic';
@@ -128,13 +96,12 @@
       W.destroyAll();
       W.eraId = eraId; W.effects = {}; W.armed = {}; W.drops = []; W.enemies = [];
       W.bricks = []; W.brickMap = new Map(); W.specs = []; W.time = 0; W.eraBricksBroken = 0;
-      W.smogCd = 0; W.firstCounterDone = {}; W.sinceBrickHit = 0;
+      W.smogCd = 0; W.firstCounterDone = {};
       W.twist = makeTwist(eraId);
       if (!W.twistGfx) { W.twistGfx = scene.add.graphics(); if (W.twistGfx.setDepth) W.twistGfx.setDepth(6); }
       var eraDef = GB.ERAS[eraId] || GB.ERAS.ny;
       W.waveIndex = 1;
       W.maxWaves = eraDef.waves || 1;
-      W.surgeWaves = 0;
       W.testSkipWaves = false;
       var layout = eraDef.layout;
       layout.forEach(function (rowStr, row) {
@@ -149,16 +116,11 @@
       W.initialCount = W.bricks.length;
       return W.bricks;
     };
-    W.spawnNextWave = function (extraBonus) {
-      if (W.testSkipWaves) return false;
-      if (extraBonus) {
-        W.surgeWaves++;
-      } else {
-        if (W.waveIndex >= (W.maxWaves || 1)) return false;
-        W.waveIndex++;
-      }
+    W.spawnNextWave = function () {
+      if (W.testSkipWaves || W.waveIndex >= (W.maxWaves || 1)) return false;
+      W.waveIndex++;
       var spawned = 0;
-      var maxRow = extraBonus ? 3 : (W.eraId === 'ny' ? 2 : 4);
+      var maxRow = W.eraId === 'ny' ? 2 : 4;
       for (var i = 0; i < W.specs.length; i++) {
         var sp = W.specs[i];
         if (sp.row > maxRow) continue;
@@ -216,7 +178,6 @@
 
     function breakBrick(brick, opts) {
       opts = opts || {};
-      W.sinceBrickHit = 0;
       brick.alive = false;
       destroyObj(brick);
       audio('brickBreak');
@@ -231,7 +192,7 @@
       if (!inClassic && brick.type === 'oil' && Math.random() < 0.22 && !W.enemies.some(function (e) { return e.type === 'slick'; })) W.spawnEnemy('slick');
       if (!inClassic && brick.type === 'coal' && Math.random() < 0.28) leakSmog(brick.x, brick.y, false);
 
-      if (W.hooks.onBrickBroken) W.hooks.onBrickBroken(brick, pointsFor(brick.type), opts);
+      if (W.hooks.onBrickBroken) W.hooks.onBrickBroken(brick, opts);
 
       W.eraBricksBroken = (W.eraBricksBroken || 0) + 1;
       if (!opts.noDrop && !inClassic) {
@@ -253,16 +214,8 @@
       if (dmg >= brick.hp) { breakBrick(brick, opts); return true; }
       brick.hp -= dmg;
       brick.hitBounce = 1.0;
-      W.sinceBrickHit = 0;
       audio('brickHit');
-      if (brick.sprite) {
-        var ti2 = pickBrickTexture(scene, W.eraId, brick.ch, isClassic(), brick.hp, brick.locked);
-        if (ti2 && (ti2.key === 'bricks' || ti2.key === 'bricks_lit') && brick.sprite.setFrame) {
-          try { brick.sprite.setFrame(ti2.frame); brick.sprite.setDisplaySize(GEO.BW - 2, GEO.BH - 2); } catch (e) {}
-        } else if (brick.sprite.setTint) {
-          try { brick.sprite.setTint(brick.hp === 1 ? 0xffaa88 : 0xd8d8e8); } catch (e) {}
-        }
-      }
+      dress(brick);
       return false;
     };
 
@@ -323,6 +276,7 @@
         var angs = uncapped ? [-0.42, 0.42] : [0.36];
         angs.forEach(function (ang) {
           if (balls().length >= cap || !W.hooks.addBall) return;
+          ang += (Math.random() - 0.5) * 0.2;   // two splits of one ball must not fly as one
           var c = Math.cos(ang), s = Math.sin(ang);
           W.hooks.addBall(b0.x, b0.y, b0.vx * c - b0.vy * s, b0.vx * s + b0.vy * c, { piercing: b0.piercing, huge: b0.huge });
         });
@@ -379,7 +333,7 @@
       W.surge = 0;
       W.clearEnemies('smog');
       W.clearEnemies('chain');
-      W.bricks.forEach(function (b) { b.locked = false; });
+      lockRow(null, false);
       var targets = W.bricks.filter(function (b) { return b.alive; }).sort(function (a, b) { return b.y - a.y; }).slice(0, 6);
       targets.forEach(function (b) { if (b.alive) W.hitBrick(b, 3, { force: true, ignoreLock: true, ignoreCurtail: true, shell: 'finale' }); });
       if (W.hooks.onSurgeBlast) W.hooks.onSurgeBlast();
@@ -414,7 +368,7 @@
       var sizes = { smog: [340, 170], train: [420, 86], slick: [GEO.LAND ? 1000 : 560, 68], chain: [980 * GEO.SX, 42] };
       var cols = { smog: 0x555555, train: 0x8a5a2a, slick: 0x222222, chain: 0xd9a441 };
       var sz = sizes[type] || [200, 120];
-      var s = addSprite(scene, 'enemy_' + type, null, x, y, sz[0], sz[1], cols[type], type === 'smog' ? 0.52 : 0.95);
+      var s = addSprite(scene, GB.Look.aged(scene, 'enemy_' + type, W.eraId, sz[0]), null, x, y, sz[0], sz[1], cols[type], type === 'smog' ? 0.52 : 0.95);
       if (s.setDepth) s.setDepth(16);
       return s;
     }
@@ -432,7 +386,7 @@
         W.bricks.forEach(function (b) { if (b.alive) counts[b.row] = (counts[b.row] || 0) + 1; });
         Object.keys(counts).forEach(function (r) { if (counts[r] > bestCount) { bestCount = counts[r]; bestRow = +r; } });
         e.row = bestRow; e.y = GEO.WALL_Y + bestRow * GEO.BH + GEO.BH / 2;
-        W.bricks.forEach(function (b) { if (b.alive && b.row === bestRow) b.locked = true; });
+        lockRow(bestRow, true);
       }
       e.sprite = enemySprite(enemyId, e.x, e.y);
       W.enemies.push(e);
@@ -445,7 +399,7 @@
     };
     function removeEnemyAt(i) {
       var e = W.enemies[i];
-      if (e.type === 'chain') W.bricks.forEach(function (b) { if (b.row === e.row) b.locked = false; });
+      if (e.type === 'chain') lockRow(e.row, false);
       destroyObj(e); W.enemies.splice(i, 1);
     }
     W.clearEnemies = function (type) {
@@ -581,8 +535,9 @@
         d.y += d.vy * dt;
         if (d.sprite) { d.sprite.y = d.y; d.sprite.rotation = GB.DROPS[d.id].family === 'dodge' && !GB._calmMode ? Math.sin(W.time * 24) * 0.13 : 0; }
         var caught = rect && Math.abs(d.x - rect.x) < (GEO.CAP_W / 2 + rect.w / 2) && Math.abs(d.y - rect.y) < (GEO.CAP_H / 2 + rect.h / 2);
-        if (caught) { removeDrop(d); W.applyDrop(d.id); if (W.eraId !== startEra) break; }
-        else if (d.y > GEO.FY1 + 60) removeDrop(d);
+        var family = GB.DROPS[d.id].family;
+        if (caught) { removeDrop(d); if (W.hooks.onDropCaught) W.hooks.onDropCaught(family); W.applyDrop(d.id); if (W.eraId !== startEra) break; }
+        else if (d.y > GEO.FY1 + 60) { removeDrop(d); if (family === 'dodge' && W.hooks.onDropDodged) W.hooks.onDropDodged(); }
       }
     }
     function updateEnemies(dt) {
@@ -609,29 +564,10 @@
         }
       }
     }
-    function updateStuckPulse(dt) {
-      W.sinceBrickHit = (W.sinceBrickHit || 0) + dt;
-      if (W.sinceBrickHit < (CFG.stuckPulseSec || 12)) return;
-      var live = balls().filter(function (b) { return !b.beam; });
-      if (!live.length) return;
-      W.sinceBrickHit = 0;
-      live.forEach(function (b) {
-        var sp = speedOf(b);
-        if (Math.abs(b.vy) < 180) {
-          b.vy = (b.vy < 0 ? -1 : 1) * 180;
-          b.vx = (b.vx < 0 ? -1 : 1) * Math.sqrt(Math.max(sp * sp - 180 * 180, 1));
-        }
-        var ang = (Math.random() < 0.5 ? -1 : 1) * 0.08;
-        var c = Math.cos(ang), s = Math.sin(ang), vx = b.vx, vy = b.vy;
-        b.vx = vx * c - vy * s; b.vy = vx * s + vy * c;
-        renormalize(b, sp);
-      });
-    }
-
     W.update = function (dt) {
       if (!dt || dt <= 0) return;
       W.time += dt;
-      updateEffects(dt); updateDrops(dt); updateEnemies(dt); updateTwist(dt); updateStuckPulse(dt);
+      updateEffects(dt); updateDrops(dt); updateEnemies(dt); updateTwist(dt);
     };
     W.isFrozenRefills = function () { return (W.effects.curtail > 0) || (W.effects.bossRefillPaused > 0); };
     W.getActiveEffects = function () {
@@ -644,5 +580,5 @@
     return W;
   }
 
-  GB.Entities = { createWorld: createWorld, pointsFor: pointsFor, typeFor: typeFor };
+  GB.Entities = { createWorld: createWorld, typeFor: typeFor };
 })();

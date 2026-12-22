@@ -4,9 +4,19 @@ Status: the working base. Fever Dream build of 18 Dec 2026, set as the base by t
 
 **Pitch.** One bat, one self-contained HTML file (Phaser 4.3, <= 9 MB), two layouts: portrait for phones and a full-window landscape field for desktop browsers. Clean power drops turn the bat into a firework-launching weapon platform; the brick wall is the fossil fleet in [merit order](https://www.cleanenergywire.org/factsheets/setting-power-price-merit-order-effect) (oil, gas, coal, furnace eyes). Every brick break is a firework burst; every era escalates through **wall -> mid-stage challenge -> animated boss** until you shatter the two-phase Asia Coal Dragon at 100% clean share.
 
-**Opening & Escalation.** The first 15 seconds of New York, 1882 play as a plain 1976 Breakout on black. Then the screen **rips open** into a backdrop in that place and time's own art, chunky material bricks, music, and firework rockets — and the colour never goes back. Total run: ~6 to 9 minutes across 6 eras.
+**Opening & Escalation.** The first 15 seconds of New York, 1882 play as a plain 1976 Breakout on black. Then the screen **rips open** into a backdrop in that place and time's own art, chunky material bricks, music, and firework rockets — and the colour never goes back. Total run: 10 to 12 minutes across 6 eras.
 
-**Controls & Fairness.** **One control all run**: move the bat (thumb drag on phone; arrows, A-D or mouse on desktop, whichever moved last). Shift slows the bat. Space fires Surge or Reserve, R releases the reserve, P or Esc opens the pause menu, G guide, M sound, F full screen. Every menu works with arrows and Enter. **3 lives** (plus Unlimited Lives & post-win Blackout Run options). No untelegraphed ways to lose a life.
+**Controls & Fairness.** **One control all run**: move the bat (thumb drag on phone; arrows, A-D or mouse on desktop, whichever moved last). Shift slows the bat. Space fires Surge or Reserve, R releases the reserve, P or Esc opens the pause menu, G guide, M sound, F full screen. Every menu works with arrows and Enter; cards are taken with 1, 2, 3, arrows and Enter, or a tap. **3 lives** (plus Unlimited Lives & post-win Blackout Run options). No untelegraphed ways to lose a life.
+
+## Scoring and cards (owner's go-ahead 2026-12-22)
+
+**A volley pays like a hand of cards.** From bat to bat, bricks and boss hits add **MW**, ball hits add **MULT**, and the bat banks **MW x MULT** with a count-up. Letting the last ball fall loses the volley. The last bricks of a wall pay triple against an 8-second countdown; clearing them all adds 10 MULT.
+
+**Demand.** Each era asks for a total (`GB.DEMAND` in `config.js`), shown at the top all the time. Meeting it gives a life back, up to 3. **Beating the boss short of it costs a life.** Grades come from supply against demand (S 3x, A 1.7x, B 1x), one step lower if a life was lost.
+
+**Cards.** After each wall and each boss, pick 1 of 3 (11 picks a run, play is paused). Five slots, 21 cards, three levels by picking the same card again; a sixth card means a swap. Cards act from left to right, so order matters. They change what pays (coal, side walls, bat edge, dodged drops), never the controls.
+
+**Tuning.** `.verify/checks/gridbreaker_sim.py` plays full runs in seconds with a late, slightly inaccurate bat. Aim: median run 10 to 12 minutes, median supply about twice the demand, a missed demand now and then.
 
 ## Six eras: wall -> challenge -> boss
 
@@ -15,13 +25,13 @@ Status: the working base. Fever Dream build of 18 Dec 2026, set as the base by t
 | 1. New York, 1882 | Pearl Street opens [4 Sep 1882](https://ethw.org/Milestones:Pearl_Street_Station,_1882) | 15s 1976 classic -> neon pulse | Light the Windows | Dynamo Baron (DC dynamo golem) |
 | 2. Niagara, 1896 | AC reaches Buffalo [16 Nov 1896](https://www.pbs.org/tesla/ll/ll_niagara.html) | Marching rows + sine-wave ball | Ride the Wave | Boiler Sturgeon (iron-plated lake sturgeon; dried sturgeon once fired Great Lakes steamboats) |
 | 3. Denmark, 1991 | First offshore wind farm ([Vindeby](https://orsted.com/en/media/news/2017/03/the-worlds-first-offshore-wind-farm-is-retiring)) | Orbiting wind ring + gusts & blades | Thread the Rings | Oil Kraken (offshore rig horror) |
-| 4. Europe, Open Grid | EU wind + solar beat fossil in 2025 ([30% vs 29%](https://ember-energy.org/latest-insights/european-electricity-review-2026/)) | Breathing supergrid + ring portals | Keep 8 Balls Alive | Gas Hydra (3-headed pipeline serpent) |
+| 4. Europe, Open Grid | EU wind + solar beat fossil in 2025 ([30% vs 29%](https://ember-energy.org/latest-insights/european-electricity-review-2026/)) | Breathing supergrid + ring portals | Hit the Storm Cells | Gas Hydra (3-headed pipeline serpent) |
 | 5. Vietnam, 2020 | Solar boom [86 MW -> 16,500 MW](https://www.iseas.edu.sg/articles-commentaries/iseas-perspective/2021-28-vietnams-solar-power-boom-policy-implications-for-other-asean-member-states-by-thang-nam-do-and-paul-j-burke/) | Wave + rebuilding coal barges + solar split | Defuse the Chain | Smog Junk (haunted coal ship) |
 | 6. Asia, Coal Belt | Asia made [82% of world coal power in 2025](https://ember-energy.org/latest-insights/global-electricity-review-2026/) | Fortress phalanx + furnace eyes | Race the Coal Train | Coal Dragon (2-phase molten finale) |
 
 **Challenges & Frenzy.** Each era's mid-stage challenge lasts 12–15 s with a clear progress bar, zero punishment for failing, and awards **FRENZY** (all weapons firing together) on completion.
 
-**Bosses.** Large generated sprites animated in code (breathing, patrol sway, recoil, progressive damage states), a glowing weak spot (2.5x CRIT), full health bar, two telegraphed attacks each, and a slow-motion firework show on death with stage grades (`S / A / B / C`).
+**Bosses.** Large generated sprites animated in code (breathing, patrol sway, recoil, progressive damage states), a glowing weak spot, full health bar, no cap on damage (a strong hand of cards may melt one), two telegraphed attacks each, and a slow-motion firework show on death with stage grades.
 
 ## Fireworks & 11 Drops, two kinds
 
@@ -43,7 +53,8 @@ Status: the working base. Fever Dream build of 18 Dec 2026, set as the base by t
 
 ## Visual & Accessibility Rules
 
-- **Art & Readability:** One style per era, shared by its backdrop and boss (`docs/pilot/art/local/`, each backdrop in portrait and wide): New York newspaper wood engraving; Niagara Art Nouveau; Denmark Skagen sea painting; Europe modernist travel poster; Vietnam Dong Ho woodblock and lacquer; Asia Chinese ink landscape. The title is ink wash: a black coal dragon against wind, sun, water and lightning, the only colour. Weapon and brick atlases and music stay in `docs/pilot/art/fever/`. Backdrops have parallax, subtle contrast veil, and hit-reaction glow.
+- **The look steps through game history, one step per era.** Bricks, ball, bat, drops, sparks, score bar and lettering are drawn per era in `eralook.js`: 1976 blocks (New York), 8-bit (Niagara), 16-bit (Denmark), early 3D (Europe), HD glow (Vietnam), real-time light (Asia, where the ball and blasts light the bricks). Early eras have faint scan lines. Backdrops and bosses keep their painted art.
+- **Art & Readability:** One style per era, shared by its backdrop and boss (`docs/pilot/art/local/`, each backdrop in portrait and wide): New York newspaper wood engraving; Niagara Art Nouveau; Denmark Skagen sea painting; Europe modernist travel poster; Vietnam Dong Ho woodblock and lacquer; Asia Chinese ink landscape. The title is ink wash: a black coal dragon against wind, sun, water and lightning, the only colour. The weapon atlas and music stay in `docs/pilot/art/fever/`. Backdrops have parallax, subtle contrast veil, and hit-reaction glow.
 - **Ball Always Easy to See:** Drawn at top gameplay depth with a crisp pure-white core and dark outer halo over every backdrop, firework, and transition.
 - **Transitions:** Sub-1-second Prism Warp curtains that never hide the live ball.
 - **Comfort & Caps:** Max 30 balls, 12 drops, and 3 full-screen flashes/s. **Calm mode** disables screen shake, slow motion, hit-stop, and flashes, and halves particles. **Mute** silences both music and synth effects.

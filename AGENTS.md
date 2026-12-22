@@ -32,7 +32,7 @@ Small games, playable prototypes, and game-dev agent workflows, split out from `
 - **Catalog**: `docs/game-skills-and-tools.md` — full inventory from GitHub `tukumalu` star lists and X `@tukumalu91` bookmarks.
 
 ## Current game
-- **Gridbreaker** (`games/energy-pilot/`): the fever-dream build of 2026-12-18 is the base for all further work. Brief: `design/game-brief.md`. Desktop windows open in landscape, phones in portrait; `?layout=portrait|landscape` forces one, and horizontal positions come from `GB.GEO` (CX, fx, ox), never fixed numbers. How it was made: `docs/pilot/first-game-workflow.html`, with the run records in `docs/pilot/fever-dream-run/`.
+- **Gridbreaker** (`games/energy-pilot/`): the fever-dream build of 2026-12-18 is the base for all further work. Brief: `design/game-brief.md`. Desktop windows open in landscape, phones in portrait; `?layout=portrait|landscape` forces one, and horizontal positions come from `GB.GEO` (CX, fx, ox), never fixed numbers. Since 2026-12-22 the look steps through game history per era (`eralook.js`), and volleys score MW x MULT with cards (`scoring.js`, `cards.js`); tune pacing with `.verify/checks/gridbreaker_sim.py`. How it was made: `docs/pilot/first-game-workflow.html`, with the run records in `docs/pilot/fever-dream-run/`.
 - `docs/archive/` holds superseded plans and briefs. Do not build from them.
 
 ## Default Prototype Workflow

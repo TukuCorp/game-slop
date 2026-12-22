@@ -5,7 +5,35 @@
   var GEO = GB.GEO, CFG = GB.CONFIG, ERAS = GB.ERAS, UI = GB.UI;
   var P = (GB.PlayBalls = {});
 
+  var MIN_CLIMB = 0.34;     // |vy| is never under this share of the speed (20 degrees), so no ball can stay level
+  var IDLE_RESCUE = 5.5;    // seconds without touching the bat or doing damage before a ball is sent home
+
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  // Runs once a frame, after wind, sine, portals, turbines and bosses have had their say.
+  P.keepClimbing = function (b) {
+    var sp = Math.hypot(b.vx, b.vy);
+    if (!isFinite(b.x + b.y + sp)) { b.x = this.batX; b.y = GEO.BAT_Y - 220; b.vx = 0; b.vy = 0; sp = 0; }
+    if (sp < 100) { sp = CFG.ballSpeed; b.vx = (b.x < GEO.CX ? 1 : -1) * sp * 0.3; b.vy = sp; }
+    if (Math.abs(b.vy) >= MIN_CLIMB * sp) return;
+    b.vy = (b.vy < 0 ? -1 : 1) * MIN_CLIMB * sp;
+    b.vx = (b.vx < 0 ? -1 : 1) * Math.sqrt(sp * sp - b.vy * b.vy);
+  };
+  // A ball that has done nothing for a while flies back to where the bat is now, through anything in its way.
+  P.watchIdleBall = function (b, dt) {
+    b.idle = (b.idle || 0) + dt;
+    if (b.homeX == null) {
+      var coming = b.vy > 0.45 * this.ballSpeedOf(b) && b.y > 900;
+      if (b.idle < IDLE_RESCUE || coming) return;
+      b.homeX = this.batX;
+      if (this.fireworks) this.fireworks.burst(b.x, b.y, { type: 'ring', color: 0xffffff, scale: 0.9 });
+    }
+    var dx = b.homeX - b.x, dy = GEO.BAT_Y - b.y;
+    if (dy < 20) { b.homeX = null; return; }
+    var d = Math.hypot(dx, dy), sp = this.ballSpeedOf(b);
+    b.vx = dx / d * sp; b.vy = dy / d * sp;
+    b.portalCd = b.turbineCd = 0.5;
+  };
 
   P.addBall = function (x, y, vx, vy, opts) {
     opts = opts || {};
@@ -13,10 +41,7 @@
     for (var i = 0; i < this.balls.length; i++) if (!this.balls[i].dead) liveCount++;
     if (liveCount >= (CFG.maxBalls || 30)) return null;
     var disp = opts.beam ? 18 : (opts.huge ? 64 : 36);
-    var sprite = UI.hasTex(this, 'ball')
-      ? this.add.image(x, y, 'ball').setDisplaySize(disp, disp)
-      : this.add.circle(x, y, disp / 2, 0xffffff);
-    sprite.setDepth(45);
+    var sprite = this.add.image(x, y, 'ball_' + this.eraId).setDisplaySize(disp, disp).setDepth(45);
     var ball = {
       x: x, y: y, vx: vx, vy: vy, sprite: sprite,
       piercing: !!opts.piercing, huge: !!opts.huge, beam: !!opts.beam,
@@ -95,6 +120,7 @@
       b.squash = Math.max(0, (b.squash || 0) - dt * 9);
       b.prevX = b.x; b.prevY = b.y;
       if (b.parked) { if (b.sprite) b.sprite.setPosition(b.x, b.y); continue; }
+      if (!b.beam) { this.watchIdleBall(b, dt); this.keepClimbing(b); }
 
       var dist = this.ballSpeedOf(b) * dt;
       var stepPx = this.balls.length >= 12 ? 24 : 14;
@@ -104,40 +130,50 @@
 
       for (var s = 0; s < steps && !b.dead; s++) {
         b.x += b.vx * sdt; b.y += b.vy * sdt;
-        if (b.x - br < GEO.FX0) { b.x = GEO.FX0 + br; b.vx = Math.abs(b.vx); }
-        else if (b.x + br > GEO.FX1) { b.x = GEO.FX1 - br; b.vx = -Math.abs(b.vx); }
+        var atWall = b.x - br < GEO.FX0 ? 1 : b.x + br > GEO.FX1 ? -1 : 0;
+        if (atWall) { b.x = atWall > 0 ? GEO.FX0 + br : GEO.FX1 - br; b.vx = atWall * Math.abs(b.vx); if (!b.beam) this.onWallBounce(); }
         if (b.y - br < GEO.FY0) { b.y = GEO.FY0 + br; b.vy = Math.abs(b.vy); }
 
         if (b.vy > 0 && b.batCd <= 0 && !b.beam && b.y + br >= top && b.y - br <= bot) {
           if (b.x + br > this.batX - this.batW / 2 && b.x - br < this.batX + this.batW / 2) {
             var off = clamp((b.x - this.batX) / (this.batW / 2), -1, 1);
+            this.bankVolley(off);
+            if (Math.abs(off) < 0.05) off = (b.vx < 0 ? -1 : 1) * 0.05;   // never a dead straight ball that repeats itself
             var ang = off * (Math.PI / 3), sp = clamp(this.ballSpeedOf(b) + (CFG.rallySpeedStep || 18), CFG.ballSpeedMin, CFG.ballSpeedMax);
             b.vx = Math.sin(ang) * sp; b.vy = -Math.cos(ang) * sp;
-            b.y = top - br - 1; b.batCd = 0.08;
+            b.y = top - br - 1; b.batCd = 0.08; b.idle = 0; b.homeX = null;
             this.batSquash = 1.0; b.squash = 1.0;
             UI.audioPlay('hit', this.eraId);
           }
         }
 
-        if (hasWall && b.y + br >= wallMinY && b.y - br <= wallMaxY) {
-          var hitDone = false;
-          for (var k = 0; k < aliveBricks.length && !hitDone; k++) {
-            var brick = aliveBricks[k];
-            if (!brick.alive) continue;
-            if (Math.abs(b.x - brick.x) > brick.w * 0.5 + br || Math.abs(b.y - brick.y) > brick.h * 0.5 + br) continue;
-            var nx = clamp(b.x, brick.x - brick.w / 2, brick.x + brick.w / 2);
-            var ny = clamp(b.y, brick.y - brick.h / 2, brick.y + brick.h / 2);
-            var ddx = b.x - nx, ddy = b.y - ny;
-            if (ddx * ddx + ddy * ddy > br * br) continue;
+        if (hasWall && b.homeX == null && b.y + br >= wallMinY && b.y - br <= wallMaxY) {
+          var brick = null, best = br * br;
+          for (var k = 0; k < aliveBricks.length; k++) {   // of all the bricks it touches, the nearest one takes the hit
+            var cand = aliveBricks[k];
+            if (!cand.alive) continue;
+            if (Math.abs(b.x - cand.x) > cand.w * 0.5 + br || Math.abs(b.y - cand.y) > cand.h * 0.5 + br) continue;
+            var ddx = b.x - clamp(b.x, cand.x - cand.w / 2, cand.x + cand.w / 2);
+            var ddy = b.y - clamp(b.y, cand.y - cand.h / 2, cand.y + cand.h / 2);
+            if (ddx * ddx + ddy * ddy <= best) { best = ddx * ddx + ddy * ddy; brick = cand; }
+          }
+          if (brick) {
             var px = (brick.w / 2 + br) - Math.abs(b.x - brick.x), py = (brick.h / 2 + br) - Math.abs(b.y - brick.y);
             var piercing = (b.piercing || b.beam) && canBreak;
             if (!piercing) {
-              if (px < py) { b.x += (b.x < brick.x ? -px : px); b.vx = -b.vx; }
-              else { b.y += (b.y < brick.y ? -py : py); b.vy = -b.vy; }
+              var side = b.x < brick.x ? -1 : 1, face = b.y < brick.y ? -1 : 1, outX = b.x + side * px;
+              var beside = this.world.brickAt(brick.row, brick.col + side);
+              // A side that is covered by the next brick, or by the field wall, cannot be the side that was hit
+              if (px < py && !(beside && beside.alive) && outX - br >= GEO.FX0 && outX + br <= GEO.FX1) { b.x = outX; b.vx = side * Math.abs(b.vx); }
+              else { b.y += face * py; b.vy = face * Math.abs(b.vy); }
             }
-            if (canBreak) this.world.hitBrick(brick, b.huge && !b.beam ? 2 : 1, { piercing: piercing });
+            if (canBreak) {
+              var hpWas = brick.hp;
+              this.world.hitBrick(brick, b.huge && !b.beam ? 2 : 1, { piercing: piercing, ball: b });
+              if (!brick.alive || brick.hp < hpWas) b.idle = 0;
+            }
             if (b === this.aimBall) this.aimTimer = 0;
-            b.squash = 0.85; hitDone = true;
+            b.squash = 0.85;
           }
         }
       }
@@ -161,7 +197,7 @@
       if (!b.beam && b.y - r > GEO.FY1) {
         this.removeBall(b);
         if (!this.hasLiveRealBall()) {
-          var save = this.world.consumeLostBallSave();
+          var save = !this.beatWon() && (this.world.consumeLostBallSave() || this.useBlackStart());
           if (save) { this.spawnServeBall(); UI.audioPlay('dropCatch', this.eraId); }
           else this.loseLife();
         }

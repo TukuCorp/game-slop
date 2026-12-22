@@ -16,13 +16,14 @@ with sync_playwright() as pw:
     try:
         b = pw.chromium.launch()
     except Exception:
-        b = pw.chromium.launch(channel='chrome')
+        b = pw.chromium.launch(channel='chrome', args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio'])
 
     def open_page(w=1600, h=900):
         page = b.new_context(viewport={'width': w, 'height': h}).new_page()
+        page.set_default_timeout(240000)   # on a busy PC the graphics card can take over 30 s to load the art
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.goto(URL)
-        page.wait_for_function("() => window.GB && GB._game && GB._game.scene.isActive('TitleScene')")
+        page.wait_for_function("() => window.GB && GB._game && GB._game.scene.isActive('TitleScene')", timeout=240000)
         page.wait_for_timeout(400)
         return page
 
@@ -114,6 +115,33 @@ with sync_playwright() as pw:
         else:
             ok('end: Enter on TITLE goes to the title', got == 'TitleScene', got)
         p.context.close()
+
+    # Buttons work by click, the title guide by key, and the end screen after a resize
+    p = open_page()
+    T0 = "GB._game.scene.getScene('TitleScene')"
+    at = lambda i: p.evaluate("(i) => { const r = " + T0 + ".menuItems[i].btn.rect; return [r.x, r.y]; }", i)
+    key(p, 'ArrowDown'); key(p, 'Enter')
+    ok('title: arrows and Enter open the guide', p.evaluate(T0 + '.guideOpen') is True)
+    key(p, 'Escape', 500)
+    click(p, *at(1))
+    ok('title: a click opens the guide', p.evaluate(T0 + '.guideOpen') is True)
+    key(p, 'Escape', 500)
+    click(p, *at(0)); p.wait_for_timeout(900)
+    ok('title: a click on START RUN starts', active(p) == 'PlayScene', active(p))
+    cx = p.evaluate('GB.GEO.CX')
+    key(p, 'p'); click(p, cx, 880)
+    ok('pause: a click opens the guide', p.evaluate(S + '.guideOpen') is True)
+    key(p, 'Escape', 500)
+    click(p, cx, 640)
+    ok('pause: a click on RESUME resumes', p.evaluate('__GB_TEST__.getState().paused') is False)
+    p.evaluate('() => __GB_TEST__.winBoss()')
+    p.wait_for_function("() => GB._game.scene.isActive('EndScene')"); p.wait_for_timeout(500)
+    p.set_viewport_size({'width': 1100, 'height': 900}); p.wait_for_timeout(900)
+    cut = p.evaluate("() => { const g = GB.GEO; return GB._game.scene.getScene('EndScene').menuItems.filter(i => { const r = i.btn.rect; return r.x - r.width / 2 < g.CX - g.VW / 2 || r.x + r.width / 2 > g.CX + g.VW / 2; }).length; }")
+    ok('end: every button stays in a narrowed window', cut == 0, cut)
+    click(p, cx, 1444); p.wait_for_timeout(500)
+    ok('end: a click on TITLE goes to the title after a resize', active(p) == 'TitleScene', active(p))
+    p.context.close()
 
     # 6a. Title after the window gets narrower
     p = open_page(2100, 900)

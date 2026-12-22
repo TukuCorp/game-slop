@@ -26,7 +26,7 @@
     function fw() { return hooks.getFireworks ? hooks.getFireworks() : null; }
     function audio(ev) { if (hooks.playAudio) hooks.playAudio(ev); }
     function callout(txt, col) { if (hooks.callout) hooks.callout(txt, col); }
-    function brickAtlas() { return hasTex(scene, 'bricks_lit') ? 'bricks_lit' : (hasTex(scene, 'bricks') ? 'bricks' : null); }
+    function brickAtlas() { var k = active && 'bricks_' + active.eraId; return k && hasFrame(scene, k, 'coal') ? k : null; }
 
     function makeImg(x, y, key, frame, depth, w, h, additive) {
       if (!hasFrame(scene, key, frame)) return null;
@@ -60,9 +60,9 @@
       var def = CHALLENGES[cid] || CHALLENGES.ny_windows;
 
       if (GB.Render && GB.Render.makeTextTexture) {
-        GB.Render.makeTextTexture(scene, 'chal_title_tex', def.name, '#FFD93D', GEO.LAND ? 4 : 2, 'D57', '#000000');
-        var tw = Math.min(700, Math.max(240, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', GEO.LAND ? 4 : 2) : 240) + 40));
-        titleBg = scene.add.rectangle(GEO.CX, 212, tw, GEO.LAND ? 38 : 30, 0x090b12, 0.94).setDepth(48);
+        GB.Render.makeTextTexture(scene, 'chal_title_tex', def.name, '#FFD93D', 4, 'D57', '#000000');
+        var tw = Math.min(700, Math.max(240, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', 4) : 240) + 40));
+        titleBg = scene.add.rectangle(GEO.CX, 212, tw, 38, 0x090b12, 0.94).setDepth(48);
         titleBg.setStrokeStyle(2, def.color, 0.95);
         titleImg = scene.add.image(GEO.CX, 212, 'chal_title_tex').setDepth(49);
       }
@@ -113,7 +113,7 @@
         for (var b = 0; b < 5; b++) {
           var bx = GEO.fx(180 + b * 180), by = 520 + (b % 2) * 150;
           var sFrame = SHELL_FRAMES[b % SHELL_FRAMES.length];
-          var bsp = makeImg(bx, by, 'weapons', sFrame, 28, 120, 120, false);
+          var bsp = makeImg(bx, by, GB.Look.aged(scene, 'weapons', active.eraId, 100), sFrame, 28, 120, 120, false);
           var bglow = makeImg(bx, by, 'fw_atlas', 'fw_light', 25, 165, 165, true);
           if (bglow) bglow.setTint(0x9d4edd).setAlpha(0.5);
           active.items.push({ x: bx, y: by, r: 52, cd: 0, sp: bsp, glow: bglow, phase: b * 1.1 });
@@ -123,7 +123,7 @@
           var t = v / 6;
           var vx = GEO.fx(150 + t * 780), vy = 520 + Math.sin(t * Math.PI) * 180;
           var vFrame = SHELL_FRAMES[v % SHELL_FRAMES.length];
-          var vsp = makeImg(vx, vy, 'weapons', vFrame, 28, 108, 108, false);
+          var vsp = makeImg(vx, vy, GB.Look.aged(scene, 'weapons', active.eraId, 100), vFrame, 28, 108, 108, false);
           var vglow = makeImg(vx, vy, 'fw_atlas', 'fw_light', 25, 150, 150, true);
           if (vglow) vglow.setTint(0xff4d1c).setAlpha(0.55);
           active.items.push({ x: vx, y: vy, r: 46, defused: false, hp: 2, cd: 0, sp: vsp, glow: vglow, defusedApplied: false });
@@ -148,6 +148,7 @@
     function addProgress(n, x, y) {
       if (!active) return;
       active.progress = Math.min(active.goal, active.progress + (n || 1));
+      if (hooks.onProgress) hooks.onProgress();
       var f = fw();
       if (f && x != null && y != null) f.burst(x, y, { type: 'peony', color: active.def.color, scale: 1.15 });
       audio('brickBreak');
@@ -241,8 +242,8 @@
           var pulseW = 0.72 + 0.28 * Math.sin(active.time * 6 + wi);
           if (w.lit && !w.litApplied) {
             w.litApplied = true;
-            if (w.sp && bKey && hasFrame(scene, bKey, 'gold')) {
-              w.sp.setFrame('gold').setDisplaySize(110, 86).setTint(0xfff4b0);
+            if (w.sp && bKey && hasFrame(scene, bKey, 'coal')) {
+              w.sp.setFrame('coal').setDisplaySize(110, 86).setTint(0xffd23f).setTintMode(Phaser.TintModes.FILL);   // a lit pane is one flat yellow block
             }
           }
           if (w.glow) {
@@ -269,7 +270,7 @@
         if (active.spawnCd <= 0 && active.items.length < 10) {
           active.spawnCd = 1.05;
           var bx0 = GEO.fx(rand(180, 900));
-          var osp = makeImg(bx0, 360, 'weapons', 'plasma', 28, 86, 86, false);
+          var osp = makeImg(bx0, 360, GB.Look.aged(scene, 'weapons', active.eraId, 100), 'plasma', 28, 86, 86, false);
           var oglow = makeImg(bx0, 360, 'fw_atlas', 'fw_light', 25, 130, 130, true);
           if (oglow) oglow.setTint(0x38e8ff).setAlpha(0.55);
           active.items.push({ baseX: bx0, x: bx0, y: 360, vy: 360, phase: rand(0, 6.28), r: 30, caught: false, sp: osp, glow: oglow });

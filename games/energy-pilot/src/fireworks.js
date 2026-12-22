@@ -497,7 +497,14 @@
       for (var l = 0; l < MAX_LIGHTS; l++) { try { lights[l].sp.destroy(); } catch (e) {} }
     }
 
+    // Early eras throw square sparks; the soft backdrop light stays as it is
+    function setEra(era) {
+      var key = GB.Look.aged(scene, 'fw_atlas', era, 32);
+      particles.concat(rings).forEach(function (p) { p.sp.setTexture(key, p.sp.frame.name); });
+    }
+
     return {
+      setEra: setEra,
       burst: burst,
       trail: trail,
       ring: spawnRing,

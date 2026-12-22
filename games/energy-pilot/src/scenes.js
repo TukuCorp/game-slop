@@ -128,6 +128,7 @@
     try { if (GB.Render && GB.Render.preloadArt) GB.Render.preloadArt(this); } catch (e) {}
   };
   BootScene.prototype.create = function () {
+    this.game.config.skipUnreadyShaders = false;   // on at start only so that the light shader can use it, see eralook.js
     try { if (GB.Render && GB.Render.initTextures) GB.Render.initTextures(this); } catch (e) {}
     try { if (GB.Fireworks && GB.Fireworks.ensureTextures) GB.Fireworks.ensureTextures(this); } catch (e) {}
     try { if (GB.Weapons && GB.Weapons.ensureWeaponTextures) GB.Weapons.ensureWeaponTextures(this); } catch (e) {}
@@ -149,6 +150,7 @@
     var unlimited = !!GB._unlimitedLives;
     GB._unlimitedLives = unlimited;
     musicSet('title');
+    GB.Look.warmLight(this);
 
     this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x060812, 1).setDepth(0);
     var heroKey = hasTex(this, 'title') ? 'title' : (hasTex(this, 'bg-ny') ? 'bg-ny' : null);
@@ -249,7 +251,8 @@
     musicSet(win ? 'win' : 'title');
 
     this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x060812, 1).setDepth(0);
-    var bgKey = win && hasTex(this, 'bg-asia') ? 'bg-asia' : (hasTex(this, 'bg-ny') ? 'bg-ny' : null);
+    var bgKey = 'bg-' + (win ? 'asia' : data.era || 'ny');   // a lost run ends where the lights went out
+    if (!hasTex(this, bgKey)) bgKey = null;
     if (bgKey) {
       coverImage(this, bgKey);
     }
@@ -273,10 +276,10 @@
     // Clean translucent stat card
     var statCard = this.add.rectangle(GEO.CX, 505, 840, 344, 0x070a14, win ? 0.72 : 0.84).setDepth(49);
     statCard.setStrokeStyle(4, win ? 0x38e8ff : 0x64748b, 0.92);
-    textImage(this, 'endscore', 'SCORE ' + (data.score || 0), '#FFFFFF', 5, GEO.CX, 392, 'D57', '#000000');
+    textImage(this, 'endscore', 'SCORE ' + GB.fmt(data.score || 0), '#FFFFFF', 5, GEO.CX, 392, 'D57', '#000000');
     textImage(this, 'endshare', 'CLEAN SHARE ' + (data.share || 0) + '%', '#FFD93D', 4, GEO.CX, 480, 'D57', '#000000');
-    textImage(this, 'endcombo', 'BEST COMBO ' + (data.bestCombo || 0) + 'X', '#38E8FF', 3, GEO.CX, 558, 'D57', '#000000');
-    textImage(this, 'endbest', 'HIGH SCORE ' + (data.best || bestGet()), '#E2E8F0', 3, GEO.CX, 626, 'D57', '#000000');
+    textImage(this, 'endcombo', 'BEST VOLLEY ' + GB.fmt(data.bestVolley || 0), '#38E8FF', 3, GEO.CX, 558, 'D57', '#000000');
+    textImage(this, 'endbest', 'HIGH SCORE ' + GB.fmt(data.best || bestGet()), '#E2E8F0', 3, GEO.CX, 626, 'D57', '#000000');
 
     // V6: Six BIG phone-readable stage grade tiles (era code + scale-4 grade letter)
     var grades = data.grades || {};
@@ -297,6 +300,10 @@
       textImage(this, 'gr_v_' + eid, gVal, borderHex, 5, cx, cy + 20, 'D57', '#000000');
     }
 
+    (data.cards || []).forEach(function (c, i, all) {
+      self.add.image(GEO.CX + (i - (all.length - 1) / 2) * 190, 1014, GB.CardArt.texture(self, c.id, c.lvl, 'chip', 380, 252)).setDisplaySize(176, 117).setDepth(50);
+    });
+
     makeButton(this, 'again', 'PLAY AGAIN', GEO.CX, 1170, 640, 108, function () {
       audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, blackoutMode: !!data.blackoutMode, muted: audioMuted() });
     }, 0x15803d);
@@ -312,7 +319,7 @@
     GB.Focus.attach(this, this.menuItems);
     if (GB._setLastState) GB._setLastState({
       scene: 'EndScene', win: win, score: data.score || 0, share: data.share || 0,
-      lives: data.lives || 0, bestCombo: data.bestCombo || 0, grades: grades,
+      lives: data.lives || 0, bestCombo: data.bestCombo || 0, bestVolley: data.bestVolley || 0, cards: data.cards || [], cardPick: null, grades: grades,
       unlimitedLives: !!data.unlimitedLives, balls: 0, drops: 0, dropIds: [],
       enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [], boss: null, challenge: null,
       weapons: [], fusion: null, surge: 0, blackoutMode: !!data.blackoutMode,

@@ -143,9 +143,9 @@
 
       // Slim top-wall name tag (y=210, strictly ABOVE boss sprite!) + temporary big Boss Intro card (V5)
       if (GB.Render && GB.Render.makeTextTexture) {
-        GB.Render.makeTextTexture(scene, 'boss_name_tex', def.name, '#FFFFFF', GEO.LAND ? 4 : 2, 'D57', '#000000');
-        var nw = Math.min(600, Math.max(200, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', GEO.LAND ? 4 : 2) : 200) + 34));
-        nameBg = scene.add.rectangle(GEO.CX, 210, nw, GEO.LAND ? 38 : 28, 0x090b12, 0.94).setDepth(48);
+        GB.Render.makeTextTexture(scene, 'boss_name_tex', def.name, '#FFFFFF', 4, 'D57', '#000000');
+        var nw = Math.min(600, Math.max(200, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', 4) : 200) + 34));
+        nameBg = scene.add.rectangle(GEO.CX, 210, nw, 38, 0x090b12, 0.94).setDepth(48);
         nameBg.setStrokeStyle(2, def.color, 0.95);
         nameImg = scene.add.image(GEO.CX, 210, 'boss_name_tex').setDepth(49);
 
@@ -168,8 +168,6 @@
         hp: def.maxHp,
         maxHp: def.maxHp,
         trailHp: def.maxHp,
-        maxDps: def.maxDps || 3.8,
-        dpsBudget: def.maxDps || 3.8,
         phase: 1,
         x: GEO.CX, y: 565,
         baseX: GEO.CX, baseY: 565,
@@ -202,20 +200,11 @@
     function damage(n, hitX, hitY, opts) {
       opts = opts || {};
       if (!active || active.dying) return false;
-      if (active.introTimer > 0 && !opts.bypassDpsCap) return false;
+      if (active.introTimer > 0 && !opts.skipIntro) return false;
       var rawAmt = Math.max(0.5, +n || 1);
-      var isWeak = !opts.bypassDpsCap && (hitX != null && hitY != null) && (Math.hypot(hitX - active.weakX, hitY - active.weakY) <= active.weakR + 30);
-      var amt = isWeak ? rawAmt * 1.8 : rawAmt;
-
-      // V1: Smooth per-second DPS cap so bosses always run a full 25-50s (Dragon 45-75s) showdown!
-      if (!opts.bypassDpsCap) {
-        var allow = Math.max(0, active.dpsBudget + (isWeak ? 0.35 : 0));
-        var applied = Math.min(amt, allow);
-        active.dpsBudget = Math.max(0, active.dpsBudget - applied);
-        amt = applied;
-      }
-
-      if (amt > 0.01) active.hp = Math.max(0, active.hp - amt);
+      var isWeak = !opts.skipIntro && (hitX != null && hitY != null) && (Math.hypot(hitX - active.weakX, hitY - active.weakY) <= active.weakR + 30);
+      var amt = Math.min(active.hp, isWeak ? rawAmt * 1.8 : rawAmt);
+      active.hp = active.hp - amt < 0.01 ? 0 : active.hp - amt;
       active.recoil = 0.85;
       active.flashTimer = 0.09;
       var hx = hitX != null ? hitX : active.x;
@@ -233,7 +222,7 @@
         if (f) f.burst(hx, hy, { type: 'peony', color: active.def.color, scale: 0.95 });
       }
 
-      if (hooks.onBossHit) hooks.onBossHit(amt, isWeak);
+      if (hooks.onBossHit) hooks.onBossHit(amt, isWeak, opts);
 
       // Coal Dragon Phase 2 transition at 50% HP!
       if (active.def.twoPhase && active.phase === 1 && active.hp > 0 && active.hp <= active.maxHp * 0.5) {
@@ -293,19 +282,16 @@
         var nx = clamp(b.x, active.x - active.w * 0.44, active.x + active.w * 0.44);
         var ny = clamp(b.y, active.y - active.h * 0.42, active.y + active.h * 0.42);
         var dx = b.x - nx, dy = b.y - ny;
-        if (dx * dx + dy * dy <= br * br) {
-          if (!b.bossHitCd || b.bossHitCd <= 0) {
-            b.bossHitCd = 0.14;
-            if (!b.beam) {
-              if (Math.abs(b.x - active.x) / (active.w * 0.44) > Math.abs(b.y - active.y) / (active.h * 0.42)) {
-                b.vx = (b.x < active.x ? -1 : 1) * Math.abs(b.vx);
-              } else {
-                b.vy = (b.y < active.y ? -1 : 1) * Math.abs(b.vy);
-              }
-            }
-            damage(b.huge ? 5.0 : 3.2, b.x, b.y);
-          }
+        if (b.homeX != null || dx * dx + dy * dy > br * br) { b.inBoss = false; continue; }
+        if (!b.beam) {
+          var hw = active.w * 0.44, hh = active.h * 0.42, sx = b.x < active.x ? -1 : 1, sy = b.y < active.y ? -1 : 1;
+          var deepX = hw + br - Math.abs(b.x - active.x), deepY = hh + br - Math.abs(b.y - active.y);
+          if (deepX < deepY) { b.vx = sx * Math.abs(b.vx); if (deepX < 60) b.x += sx * deepX; }
+          else { b.vy = sy * Math.abs(b.vy); if (deepY < 60) b.y += sy * deepY; }
         }
+        // One hit per arrival: a ball the boss has swayed over leaves without hitting again
+        if (!b.inBoss && !(b.bossHitCd > 0)) { b.bossHitCd = 0.14; b.idle = 0; damage(b.huge ? 5.0 : 3.2, b.x, b.y, { ball: b }); }
+        b.inBoss = true;
       }
     }
 
@@ -355,7 +341,6 @@
       }
 
       // Boss intro phase: show big boss name card BEFORE boss is in play, then clear it!
-      active.dpsBudget = Math.min(active.maxDps * 1.15, active.dpsBudget + active.maxDps * dt);
       if (active.introTimer > 0) {
         active.introTimer = Math.max(0, active.introTimer - dt);
         var p = 1 - active.introTimer / 0.82;
@@ -404,7 +389,7 @@
         f2.trail(active.x + rand(-active.w * 0.35, active.w * 0.35), active.y + rand(-active.h * 0.3, active.h * 0.3), rand(-70, 70), -110, hpRatio < 0.33 ? 0xff4d1c : 0xffd93d, 0.7);
       }
 
-      // Periodic boss-fight weapon drops keep spectacle & fireworks roaring while DPS cap paces the fight!
+      // A weapon every few seconds keeps the fight loud
       active.dropCd -= dt;
       if (active.dropCd <= 0) {
         active.dropCd = 5.2;
@@ -532,6 +517,7 @@
       clear: clearVisuals,
       isActive: function () { return !!active; },
       isDying: function () { return !!(active && active.dying); },
+      hpShare: function () { return active ? active.hp / active.maxHp : null; },
       getHitbox: function () {
         if (!active || active.dying) return null;
         return { x: active.x, y: active.y, w: active.w, h: active.h, weakX: active.weakX, weakY: active.weakY };

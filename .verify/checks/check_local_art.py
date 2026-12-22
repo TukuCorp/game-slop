@@ -31,6 +31,13 @@ for key, (fn, kw) in spec.items():
     fp = os.path.join(F, fn)
     assert not os.path.exists(fp) or art[key] != build.encode_img(fp, **kw), f'{key} equals the old fever picture'
 assert not wrong, f'not the local picture: {wrong}'
+# "as before": byte for byte the pictures the committed page shipped, so editing the source files cannot hide a change
+import subprocess
+old = subprocess.run(['git', 'show', 'HEAD:games/energy-pilot/index.html'], cwd=ROOT, capture_output=True, check=True).stdout.decode('utf-8')
+old = json.loads(old[old.index('window.GB.ART=') + len('window.GB.ART='):old.index(';window.GB.ATLAS=')])
+changed = [k for k in spec if old.get(k) != art.get(k)]
+assert not changed, f'differs from the committed build: {changed}'
+print('same_as_HEAD=20')
 # Each weak spot must land on a bright warm patch of the figure as the game crops it.
 for bid in build.BOSS_IDS:
     im = build.clean_boss_rgba(build.Image.open(os.path.join(L, f'boss-{bid}.png')))
