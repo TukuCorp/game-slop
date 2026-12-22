@@ -1,0 +1,40 @@
+{
+ "task": "Gridbreaker: paint out the generator's mark",
+ "claims": [
+  {
+   "id": "marks-gone",
+   "claim": "the mark is gone from both titles and all 12 backdrops, and only that corner changed",
+   "run": "python -X utf8 .verify/checks/check_marks_gone.py",
+   "expect_output": "MARKS_GONE_OK",
+   "timeout": 300
+  },
+  {
+   "id": "build-match",
+   "claim": "the shipped page is built from these pictures and src/, at most 9 MB",
+   "run": "python -X utf8 .verify/checks/check_build_matches.py",
+   "expect_output": "full_byte_identical=True[\\s\\S]*BUILD_MATCH_OK",
+   "timeout": 600
+  },
+  {
+   "id": "title-clear",
+   "claim": "title lettering still sits on clear paper in both layouts",
+   "run": "python -X utf8 .verify/checks/check_title_clear.py",
+   "expect_output": "TITLE_CLEAR_OK",
+   "timeout": 300
+  },
+  {
+   "id": "menus",
+   "claim": "title, pause, guide and end menus still work",
+   "run": "python -X utf8 .verify/checks/check_menus.py",
+   "expect_output": "MENUS_OK",
+   "timeout": 600
+  },
+  {
+   "id": "deploy-copy",
+   "claim": "the GitHub Pages copy is byte-identical to the build",
+   "run": "python -X utf8 .verify/checks/check_deploy_copy.py",
+   "expect_output": "DEPLOY_COPY_OK",
+   "timeout": 60
+  }
+ ]
+}
