@@ -67,7 +67,7 @@ Answers: visual evolution means the history of game graphics, one step per era; 
 - [x] S3 Scoring: each volley (bat to bat) builds MW x MULT and banks with a count-up when the ball returns; each era has a demand target on screen
 - [x] S4 Cards: pick 1 of 3 rule-changing grid cards between beats, 5 slots, built to combine; boss damage cap and hidden wall timer removed, then retuned
 - [x] S5 Bots updated for card picks; full runs on phone and desktop; screenshots of every era; a different agent plays and reviews it
-- [ ] S6 Commit, push, deploy to `docs/gridbreaker/`, check the live page
+- [x] S6 Commit, push, deploy to `docs/gridbreaker/`, check the live page
 
 Limits kept: one-control bat, 9 MB single file, 1000 lines per source file, free tools only, calm mode, green round = catch and red spiked = dodge.
 
