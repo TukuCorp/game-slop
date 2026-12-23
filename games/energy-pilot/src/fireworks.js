@@ -6,9 +6,9 @@
   'use strict';
   var GB = (window.GB = window.GB || {});
 
-  var MAX_PARTICLES = 160;
-  var MAX_RINGS = 14;
-  var MAX_LIGHTS = 5;
+  var MAX_PARTICLES = 420;
+  var MAX_RINGS = 24;
+  var MAX_LIGHTS = 8;
   var PI2 = Math.PI * 2;
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -130,9 +130,10 @@
       var sample = Math.max(ms || 0, wall);
       if (!sample || sample <= 0) return;
       var clamped = Math.min(120, sample);
-      ewmaDt = ewmaDt * 0.45 + clamped * 0.55;
-      if ((ewmaDt > 20 || wall > 24) && activeCount > 18) {
-        var targetKill = activeCount - 16;
+      var react = clamped > ewmaDt ? 0.3 : 0.1;   // quick to cut back on a slow phone, slow to bring it all back
+      ewmaDt = ewmaDt * (1 - react) + clamped * react;
+      if (ewmaDt > 25 && activeCount > 40) {
+        var targetKill = activeCount - 30;
         var killed = 0;
         for (var i = 0; i < MAX_PARTICLES && killed < targetKill; i++) {
           if (particles[i].alive) { particles[i].alive = false; particles[i].sp.setVisible(false).setActive(false); killed++; }
@@ -150,10 +151,10 @@
 
     function qualityFactor() {
       var q = 1.0;
-      if (ewmaDt > 22) q = 0.12;
-      else if (ewmaDt > 18.5) q = 0.28;
-      else if (ewmaDt > 16.5) q = 0.62;
-      if (activeCount > 90) q *= 0.45;
+      if (ewmaDt > 25) q = 0.12;
+      else if (ewmaDt > 22) q = 0.3;
+      else if (ewmaDt > 19.5) q = 0.65;   // a steady 60 a second is 16.7 and gets the full show
+      if (activeCount > 260) q *= 0.45;
       if (calm) q *= 0.45;
       return q;
     }
@@ -170,7 +171,7 @@
     }
 
     function spawnParticle(cfg) {
-      if (ewmaDt > 20 && activeCount >= 18) return null;
+      if (ewmaDt > 25 && activeCount >= 30) return null;
       var p = takeParticle();
       if (!p.alive) activeCount++;
       var tex = cfg.tex || (cfg.streak ? 'fw_streak' : 'fw_spark');
@@ -200,7 +201,7 @@
     }
 
     function spawnRing(x, y, color, scaleEnd, dur, alpha) {
-      if (ewmaDt > 20) return;
+      if (ewmaDt > 25) return;
       var ring = rings[rCursor];
       rCursor = (rCursor + 1) % MAX_RINGS;
       ring.alive = true;
@@ -215,7 +216,7 @@
     }
 
     function spawnBackdropLight(x, y, color, radiusScale, dur, alpha) {
-      if (ewmaDt > 20) return;
+      if (ewmaDt > 25) return;
       if (calm && alpha > 0.25) alpha = 0.25;
       var lt = lights[lCursor];
       lCursor = (lCursor + 1) % MAX_LIGHTS;
@@ -246,7 +247,7 @@
       var combo = Math.max(0, opts.combo || 0);
       var scale = (opts.scale || 1.0) * (1 + Math.min(0.85, combo * 0.032));
       var q = qualityFactor();
-      if (ewmaDt > 22 && activeCount > 28) return;
+      if (ewmaDt > 25 && activeCount > 30) return;
       var pal = paletteFor(opts.colors, combo);
       var mainCol = opts.color != null ? opts.color : pick(pal);
       var altCol = pick(pal);
@@ -257,7 +258,7 @@
       // Core hot flash star (never full-screen strobe)
       spawnParticle({
         x: x, y: y, vx: 0, vy: 0, drag: 1, grav: 0, life: 0.14,
-        size0: 1.8 * scale, size1: 0.2, color: 0xffffff, tex: 'fw_star', alpha: calm ? 0.6 : 1
+        size0: (type === 'finale' ? 5 : 2.2) * scale, size1: 0.2, color: 0xffffff, tex: 'fw_star', alpha: calm ? 0.6 : 1
       });
 
       if (type === 'peony') {
@@ -274,7 +275,7 @@
             streak: (i % 2 === 0), tex: (i % 4 === 0) ? 'fw_star' : null
           });
         }
-        if (combo >= 10 && q > 0.55 && activeCount < 110 && !opts.isSub) {
+        if (combo >= 10 && q > 0.55 && activeCount < 280 && !opts.isSub) {
           pendingSub.push({ delay: 0.16, x: x + rand(-40, 40), y: y + rand(-30, 30), type: 'ring', scale: scale * 0.6, colors: pal, combo: 0 });
         }
       } else if (type === 'willow') {
@@ -314,7 +315,7 @@
             life: rand(0.24, 0.42), size0: 1.0, size1: 0.2,
             color: (c % 2 === 0) ? 0xffffff : mainCol, tex: 'fw_star'
           });
-          if (!opts.isSub && c < 3 && q > 0.55 && activeCount < 110) {
+          if (!opts.isSub && c < 3 && q > 0.55 && activeCount < 280) {
             pendingSub.push({
               delay: rand(0.14, 0.24),
               x: x + vx * 0.18, y: y + vy * 0.18,
@@ -390,7 +391,7 @@
             color: pal[fi % pal.length], streak: outer, tex: outer ? 'fw_streak' : 'fw_star'
           });
         }
-        if (!opts.isSub && q > 0.55 && activeCount < 110) {
+        if (!opts.isSub && q > 0.55 && activeCount < 280) {
           for (var s2 = 0; s2 < 3; s2++) {
             pendingSub.push({
               delay: 0.18 + s2 * 0.12,
@@ -405,7 +406,7 @@
 
     // Continuous trail puff for rockets, plasma balls, tornadoes, beams
     function trail(x, y, vx, vy, color, size) {
-      if (ewmaDt > 21 || activeCount > 150) return;
+      if (ewmaDt > 28 || activeCount > 340) return;
       if (calm && Math.random() < 0.55) return;
       spawnParticle({
         x: x + rand(-4, 4), y: y + rand(-4, 4),

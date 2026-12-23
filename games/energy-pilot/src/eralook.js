@@ -470,6 +470,7 @@
   }
 
   function bake(scene) {
+    GB.EraFrame.bakeProps(scene);
     ORDER.forEach(function (era) {
       bakeBricks(scene, era);
       canvasTex(scene, 'ball_' + era, 44, 44, BALL[era]);
@@ -478,5 +479,5 @@
     });
   }
 
-  GB.Look = { STYLE: STYLE, bake: bake, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
+  GB.Look = { COL: COL, kit: { rect: rect, poly: poly, disc: disc, light: light, dark: dark, noise: noise, dither: dither, canvasTex: canvasTex }, STYLE: STYLE, bake: bake, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
 })();

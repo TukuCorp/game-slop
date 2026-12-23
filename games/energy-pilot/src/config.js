@@ -8,9 +8,9 @@
     W: 1080, H: 1920, U: 4,
     FX0: 36, FX1: 1044, FY0: 192, FY1: 1648,
     COLS: 10, BW: 96, BH: 48, WALL_X0: 60,
-    WALL_Y: 272,
+    WALL_Y: 430,         // room above the wall for a ball that got through
     BAT_Y: 1576, BAT_W: 232, BAT_H: 38,
-    BALL: 28,
+    BALL: 36,
     CAP_W: 108, CAP_H: 54,
     LAND: false, CX: 540, VW: 1080, SCALE: 1, LOW_SCALE: 0.5
   };
@@ -31,7 +31,7 @@
       Object.assign(g, {
         LAND: true, W: LAND_WIDTH, CX: cx, VW: landscapeVW(), SCALE: 0.5625, LOW_SCALE: 0.4,
         FX0: cx - 1210, FX1: cx + 1210, COLS: 12, BW: 196, BH: 60, WALL_X0: cx - 1176,
-        BAT_W: 540, BALL: 34
+        BAT_W: 540, BALL: 46, WALL_Y: 430
       });
     }
     g.SX = (g.FX1 - g.FX0) / 1008;                                        // field width against portrait
@@ -43,14 +43,17 @@
   GB.CONFIG = {
     lives: 3,
     unlimitedLives: false,
-    ballSpeed: 840,
-    ballSpeedMax: 1220,
-    ballSpeedMin: 640,
-    batSpeed: 1260,
+    ballSpeed: 1000,
+    ballSpeedMax: 1400,
+    ballSpeedMin: 760,
+    flickSpeed: 900,        // bat speed at the landing, in portrait px/s, that turns a return into a power shot
+    chainBall: 7,           // a chain reaction this long throws a new ball into play
+    powerBricks: 4,         // bricks a power shot ploughs through before it is an ordinary ball again
+    batSpeed: 1500,
     batThumbOffset: 110,
     dropSpeed: 300,
-    dropChance: 0.17,
-    rallySpeedStep: 12,
+    dropChance: 0.06,
+    rallySpeedStep: 16,
     earlyDropBrick: 2,
     maxBalls: 30,
     normalBallCap: 6,
@@ -83,16 +86,19 @@
     frenzySec: 4.5
   };
   if (GB.GEO.LAND) {
-    GB.CONFIG.batSpeed = 3000;
-    // Longer trips across the wide field: a faster ball keeps a run inside 6 to 8 minutes
-    ['ballSpeed', 'ballSpeedMin', 'ballSpeedMax'].forEach(function (k) { GB.CONFIG[k] = Math.round(GB.CONFIG[k] * 1.18); });
+    GB.CONFIG.batSpeed = 3600;
+    // Longer trips across the wide field, so a faster ball
+    ['ballSpeed', 'ballSpeedMin', 'ballSpeedMax'].forEach(function (k) { GB.CONFIG[k] = Math.round(GB.CONFIG[k] * 1.03); });
   }
 
   // MW x MULT each era has to bank before its boss falls. Tuned from bot runs in both layouts.
-  GB.DEMAND = { ny: 6000, niagara: 20000, denmark: 40000, europe: 55000, vietnam: 100000, asia: 150000 };
+  GB.DEMAND = { ny: 14000, niagara: 38000, denmark: 65000, europe: 90000, vietnam: 150000, asia: 210000 };
+  // The ball comes back sooner on the narrow field and earns more
+  if (!GB.GEO.LAND) Object.keys(GB.DEMAND).forEach(function (id) { GB.DEMAND[id] = Math.round(GB.DEMAND[id] * 1.4 / 1000) * 1000; });
 
   GB.ERA_ORDER = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'];
 
+  // Walls leave alleys. Up an alley lies the fuse: gas burns along its row, oil burns downward, and fire sets furnaces off.
   GB.ERAS = {
     ny: {
       id: 'ny', index: 0, name: 'New York, 1882', artEra: '1976 Breakout -> Neon Fever',
@@ -105,13 +111,13 @@
       bossId: 'baron', challengeId: 'ny_windows', hpTier: 0, waves: 2,
       layout: [
         'CCCCCCCCCC',
-        'C*CCCCCC*C',
-        'CCcCCCCcCC',
-        'GGGGGGGGGG',
-        'GGgGGGGgGG',
-        'OOOOOOOOOO',
+        'CCOCCCCOCC',
+        'C*OCCCCO*C',
         'GG*GGGG*GG',
-        'OOOOOOOOOO'
+        'CCC.CC.CCC',
+        'GGG.GG.GGG',
+        'OOO.OO.OOO',
+        'OOO.OO.OOO'
       ]
     },
     niagara: {
@@ -124,13 +130,13 @@
       font: 'D57', twist: 'sine', wallMotion: 'march', ruleCue: 'SINE WAVE',
       bossId: 'sturgeon', challengeId: 'niagara_wave', hpTier: 1, waves: 2,
       layout: [
-        '.CC....CC.',
-        'CCC*..*CCC',
-        'CCCCCCCCCC',
+        '.CC*..*CC.',
+        'CCOC..COCC',
+        'CCOC..COCC',
         'GG*GGGG*GG',
-        'gggggggggg',
-        'OOOOOOOOOO',
-        'OOoOOOOoOO'
+        'CCCC..CCCC',
+        'OOOO..OOOO',
+        'OGGG..GGGO'
       ]
     },
     denmark: {
@@ -143,13 +149,13 @@
       font: 'D57', twist: 'gust', wallMotion: 'orbit', ruleCue: 'WIND GUST',
       bossId: 'kraken', challengeId: 'denmark_rings', hpTier: 1, waves: 2,
       layout: [
-        '..CC..CC..',
-        '.CC*CC*CC.',
-        'CCCCCCCCCC',
-        'G*GGGGGG*G',
-        'GGGGGGGGGG',
-        'OOO.OO.OOO',
-        'OOo.OO.oOO'
+        '..CC**CC..',
+        '.CCOCCOCC.',
+        'CC*OCCO*CC',
+        'GGGGCCGGGG',
+        'CCC.CC.CCC',
+        'OOO.GG.OOO',
+        'OO..OO..OO'
       ]
     },
     europe: {
@@ -163,12 +169,12 @@
       bossId: 'hydra', challengeId: 'europe_storm', hpTier: 2, waves: 2,
       layout: [
         '...CCCC...',
-        '.CC*CC*CC.',
-        'CCGGGGGGCC',
-        'CG*GGGG*GC',
-        'CGOOOOOOGC',
-        '.GO*OO*OG.',
-        '.OOOOOOOO.'
+        '.CO*CC*OC.',
+        'CCOGGGGOCC',
+        'C*GG..GG*C',
+        'CCCC..CCCC',
+        '.GGO..OGG.',
+        '.OOO..OOO.'
       ]
     },
     vietnam: {
@@ -182,12 +188,12 @@
       bossId: 'junk', challengeId: 'vietnam_chain', hpTier: 2, waves: 3,
       layout: [
         '.CC....CC.',
-        'CC*CCCC*CC',
-        'CCGGGGGGCC',
-        'C*CCGGCC*C',
-        'gGgGgGgGgG',
-        'OOOOOOOOOO',
-        '.OoOOOOoO.'
+        'CO*CCCC*OC',
+        'COGGGGGGOC',
+        'C*CC..CC*C',
+        'GGGG..GGGG',
+        'OOOO..OOOO',
+        '.OOC..COO.'
       ]
     },
     asia: {
@@ -200,13 +206,13 @@
       font: 'D57', twist: 'dragonBoss', wallMotion: 'fortress', ruleCue: 'COAL DRAGON',
       bossId: 'dragon', challengeId: 'asia_train', hpTier: 2, waves: 2,
       layout: [
-        'C.CCCCCC.C',
-        'CCCCCCCCCC',
-        'C**CCCC**C',
-        'CC*cCCc*CC',
-        'GGGGGGGGGG',
-        'G*OOOOOO*G',
-        '.OOOOOOOO.'
+        'C.C*CC*C.C',
+        'CCOCCCCOCC',
+        'C*OC**CO*C',
+        'CCGGGGGGCC',
+        'GG*C..C*GG',
+        'OOOO..OOOO',
+        '.OOO..OOO.'
       ]
     }
   };
@@ -245,23 +251,23 @@
   };
 
   GB.BOSSES = {
-    baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 143,  w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
-    sturgeon:  { id: 'sturgeon',  eraId: 'niagara', name: 'BOILER STURGEON',   maxHp: 133,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
-    kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 135,  w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
-    hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 138,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
-    junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 130,  w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
-    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 261, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
+    baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 179,  w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
+    sturgeon:  { id: 'sturgeon',  eraId: 'niagara', name: 'BOILER STURGEON',   maxHp: 166,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
+    kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 169,  w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
+    hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 173,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
+    junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 163,  w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
+    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 326, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
   };
   // The ball meets the boss less often across the wide field, so landscape bosses carry less health
   if (GB.GEO.LAND) Object.keys(GB.BOSSES).forEach(function (id) { GB.BOSSES[id].maxHp = Math.round(GB.BOSSES[id].maxHp * 0.41); });
 
   GB.CHALLENGES = {
-    ny_windows:    { id: 'ny_windows',    eraId: 'ny',      name: 'LIGHT THE WINDOWS',   goal: 8,  duration: 12, color: 0xffd93d },
-    niagara_wave:  { id: 'niagara_wave',  eraId: 'niagara', name: 'RIDE THE WAVE',       goal: 10, duration: 12, color: 0x38e8ff },
-    denmark_rings: { id: 'denmark_rings', eraId: 'denmark', name: 'THREAD THE RINGS',    goal: 10, duration: 12, color: 0x52ffb8 },
-    europe_storm:  { id: 'europe_storm',  eraId: 'europe',  name: 'HIT THE STORM CELLS',  goal: 16, duration: 12, color: 0x9d4edd },
-    vietnam_chain: { id: 'vietnam_chain', eraId: 'vietnam', name: 'DEFUSE THE CHAIN',    goal: 7,  duration: 12, color: 0xf7c948 },
-    asia_train:    { id: 'asia_train',    eraId: 'asia',    name: 'RACE THE COAL TRAIN', goal: 6,  duration: 13, color: 0xff4d1c }
+    ny_windows:    { id: 'ny_windows',    eraId: 'ny',      name: 'LIGHT THE WINDOWS',   goal: 6,  duration: 12, color: 0xffd93d },
+    niagara_wave:  { id: 'niagara_wave',  eraId: 'niagara', name: 'RIDE THE WAVE',       goal: 5, duration: 12, color: 0x38e8ff },
+    denmark_rings: { id: 'denmark_rings', eraId: 'denmark', name: 'THREAD THE RINGS',    goal: 6, duration: 12, color: 0x52ffb8 },
+    europe_storm:  { id: 'europe_storm',  eraId: 'europe',  name: 'HIT THE STORM CELLS',  goal: 7, duration: 12, color: 0x9d4edd },
+    vietnam_chain: { id: 'vietnam_chain', eraId: 'vietnam', name: 'DEFUSE THE CHAIN',    goal: 5,  duration: 12, color: 0xf7c948 },
+    asia_train:    { id: 'asia_train',    eraId: 'asia',    name: 'RACE THE COAL TRAIN', goal: 3,  duration: 13, color: 0xff4d1c }
   };
 
   GB.COMBO_RANKS = [

@@ -1,6 +1,4 @@
-// Gridbreaker Stages: GB.Stages.
-// Full-height painted backdrops with parallax & hit reaction, 1976-to-fever rip-open,
-// living moving walls per era, and sub-1s Prism Warp transitions that never hide the ball.
+// Gridbreaker stages: GB.Stages. The backdrop of an era (lit by city.js) and the way its wall of bricks moves.
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
@@ -16,7 +14,7 @@
 
   function createStageRenderer(scene) {
     var bgBase = scene.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x000000, 1).setDepth(0);
-    var bgImg = null;
+    var bgImg = null, city = null, cityEra = null, wantLit = 0;
     var pulseRect = scene.add.rectangle(GEO.CX, 920, GEO.W, GEO.H, 0xffffff, 0).setDepth(3).setVisible(false);
     var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
     if (pulseRect.setBlendMode) pulseRect.setBlendMode(ADD);
@@ -56,6 +54,9 @@
         var ch = Math.round(dim * 255);
         bgImg.setTint((ch << 16) | (ch << 8) | ch);
       }
+      if (city && (cityEra !== eraId || classicMode)) { city.destroy(); city = null; }
+      if (!classicMode && !city) { city = GB.City.create(scene, eraId, clamp(1.04 - (era.backdropDim || 0.28) * 0.75, 0.6, 0.92)); cityEra = eraId; }
+      if (city && bgImg) bgImg.setVisible(false);
       bgBase.setVisible(classicMode || !bgImg);
     }
 
@@ -72,7 +73,10 @@
         if (pulseAlpha <= 0.005) { pulseAlpha = 0; pulseRect.setVisible(false); }
         else pulseRect.setAlpha(calm ? pulseAlpha * 0.35 : pulseAlpha);
       }
-      if (bgImg && bgImg.visible) {
+      if (city) {
+        city.setLit(wantLit);
+        city.update(dt, calm ? 0 : (batX - GEO.CX) / (GEO.FX1 - GEO.CX) * 22, calm ? 0 : Math.sin(time * 0.55) * 14, calm ? 1 : 1 + pulseAlpha * 0.14, calm);
+      } else if (bgImg && bgImg.visible) {
         if (fittedVW !== GEO.VW) fitBackdrop(bgImg);
         var parX = calm ? 0 : ((batX - GEO.CX) / (GEO.FX1 - GEO.CX)) * -22;
         var parY = calm ? 0 : Math.sin(time * 0.55) * 14;
@@ -83,14 +87,17 @@
     }
 
     function destroy() {
-      try { bgBase.destroy(); pulseRect.destroy(); if (bgImg) bgImg.destroy(); } catch (e) {}
+      try { if (city) city.destroy(); bgBase.destroy(); pulseRect.destroy(); if (bgImg) bgImg.destroy(); } catch (e) {}
     }
 
     return {
       applyEra: applyEra,
       pulse: pulse,
+      setLit: function (v) { wantLit = v; },
+      litShare: function () { return city ? city.litShare() : 0; },
+      surge: function (k) { if (city) city.surge(k); },
       update: update,
-      refit: function () { fitBackdrop(bgImg); },
+      refit: function () { fitBackdrop(bgImg); if (city) city.refit(); },
       destroy: destroy,
       isClassic: function () { return classicMode; }
     };
@@ -160,78 +167,8 @@
     }
   }
 
-  // Sub-1s Prism Warp transition (depth 38: strictly BELOW the live ball at depth 45!)
-  function playTransition(scene, fromEraId, toEraId, calmMode, fireworks, onDone) {
-    var g = scene.add.graphics().setDepth(38);
-    var to = ERAS[toEraId] || ERAS.ny;
-    var dur = calmMode ? 320 : 760;
-    var finished = false;
-    var cols = (to.fwColors && to.fwColors.length) ? to.fwColors : [0x38e8ff, 0xffd93d, 0xff4d6d];
-
-    if (fireworks && !calmMode) {
-      fireworks.burst(GEO.CX, 560, { type: 'finale', colors: cols, scale: 1.35 });
-      fireworks.burst(GEO.fx(280), 760, { type: 'peony', colors: cols, scale: 1.05 });
-      fireworks.burst(GEO.fx(800), 760, { type: 'peony', colors: cols, scale: 1.05 });
-    }
-
-    function finish() {
-      if (finished) return;
-      finished = true;
-      try { g.clear(); g.destroy(); } catch (e) {}
-      if (onDone) onDone();
-    }
-
-    function render(p) {
-      if (!g || !g.clear) return;
-      g.clear();
-      p = clamp(p, 0, 1);
-      if (calmMode) {
-        var a = 0.42 * Math.sin(Math.PI * p);
-        g.fillStyle(hexInt(to.bg, 0x080c18), a);
-        g.fillRect(GEO.FX0, GEO.FY0, GEO.FX1 - GEO.FX0, GEO.FY1 - GEO.FY0);
-        return;
-      }
-      // Twin prism energy ribbons sweeping outward from center line without blinding the live ball
-      var ease = 1 - Math.pow(1 - p, 2);
-      var spread = ease * 520 * GEO.SX;
-      var alpha = Math.sin(Math.PI * p);
-      var bandW = 54 * (1 - p * 0.55);
-
-      [-1, 1].forEach(function (side) {
-        var x = GEO.CX + side * spread;
-        g.fillStyle(cols[0], alpha * 0.65);
-        g.fillRect(x - bandW, GEO.FY0, bandW * 2, GEO.FY1 - GEO.FY0);
-        g.fillStyle(cols[1 % cols.length], alpha * 0.85);
-        g.fillRect(x - bandW * 0.45, GEO.FY0, bandW * 0.9, GEO.FY1 - GEO.FY0);
-        g.fillStyle(0xffffff, alpha * 0.95);
-        g.fillRect(x - 5, GEO.FY0, 10, GEO.FY1 - GEO.FY0);
-      });
-      // Expanding diamond halo across mid-field
-      var rad = 60 + ease * 580;
-      g.lineStyle(8, cols[2 % cols.length], alpha * 0.9);
-      g.beginPath();
-      g.moveTo(GEO.CX, 860 - rad); g.lineTo(GEO.CX + rad * 0.72, 860);
-      g.lineTo(GEO.CX, 860 + rad); g.lineTo(GEO.CX - rad * 0.72, 860);
-      g.closePath(); g.strokePath();
-    }
-
-    var proxy = { t: 0 };
-    try {
-      if (scene && scene.tweens && scene.tweens.add) {
-        scene.tweens.add({
-          targets: proxy, t: 1, duration: dur,
-          onUpdate: function () { render(proxy.t); },
-          onComplete: function () { finish(); }
-        });
-        return;
-      }
-    } catch (e) {}
-    finish();
-  }
-
   GB.Stages = {
     createStageRenderer: createStageRenderer,
-    updateWallMotion: updateWallMotion,
-    playTransition: playTransition
+    updateWallMotion: updateWallMotion
   };
 })();

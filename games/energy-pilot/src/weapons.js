@@ -97,7 +97,8 @@
     var bolts = [];      // { points: [[x,y],...], life, maxLife, color }
 
     var timers = { rockets: 0, solar: 0, link: 0, geo: 0, wind: 0, hydro: 0, nuclear: 0 };
-    var time = 0;
+    var time = 0, ONCE = 99;   // one big strike per catch; only rockets and lances keep firing
+    var WIDE = GEO.LAND ? 1.5 : 1;   // bricks are twice as wide there, so blasts have to be too
 
     function fw() { return hooks.getFireworks ? hooks.getFireworks() : null; }
     function bricks() { return hooks.getBricks ? hooks.getBricks() : []; }
@@ -162,7 +163,7 @@
     function rocketSprite(x, y, powered) {
       var frame = (powered && hasWpnFrame('rocket-big')) ? 'rocket-big' : (hasWpnFrame('rocket') ? 'rocket' : null);
       var sp = frame ? scene.add.image(x, y, wkey, frame) : scene.add.image(x, y, 'wpn_rocket');
-      if (frame) { sp.setDisplaySize(powered ? 74 : 60, powered ? 84 : 68); sp._atlasTilted = true; }
+      if (frame) { sp.setDisplaySize(powered ? 112 : 92, powered ? 128 : 104); sp._atlasTilted = true; }
       else { sp.setDisplaySize(34, 68); sp._atlasTilted = false; }
       sp.setDepth(36);
       return sp;
@@ -170,8 +171,8 @@
 
     function launchRocketSalvo(powered) {
       var br = bat();
-      var count = powered ? 3 : 2;
-      var offsets = count === 3 ? [-84, 0, 84] : [-74, 74];
+      var count = powered ? 5 : 4;
+      var offsets = count === 5 ? [-120, -60, 0, 60, 120] : [-108, -36, 36, 108];
       var cols = [0xff4d6d, 0xffd93d, 0x38e8ff, 0xff5ec4];
       var isThunder = fusion && fusion.id === 'thunder_barrage';
       var isSupernova = fusion && fusion.id === 'supernova_finale';
@@ -179,11 +180,11 @@
       // V9: brief rising painted firework shell mortar orb from bat center
       var sf = SHELL_FRAMES[Math.floor(Math.random() * SHELL_FRAMES.length)];
       if (shells.length < 4 && hasWpnFrame(sf)) {
-        var ssp = scene.add.image(br.x, br.y - 36, wkey, sf).setDisplaySize(46, 52).setDepth(36);
+        var ssp = scene.add.image(br.x, br.y - 36, wkey, sf).setDisplaySize(70, 78).setDepth(36);
         shells.push({ x: br.x, y: br.y - 36, vx: rand(-60, 60), vy: -640, life: 0.42, sprite: ssp, shell: sf.replace('shell-', ''), color: cols[Math.floor(Math.random() * cols.length)] });
       }
       for (var i = 0; i < count; i++) {
-        if (rockets.length >= 12) break;
+        if (rockets.length >= 20) break;
         var rx = clamp(br.x + offsets[i], GEO.FX0 + 24, GEO.FX1 - 24);
         var ry = br.y - 34;
         var sp = rocketSprite(rx, ry, powered);
@@ -206,7 +207,7 @@
 
     function explodeRocket(rk) {
       var f = fw();
-      var splashR = rk.powered ? 115 : 90;
+      var splashR = (rk.powered ? 170 : 130) * WIDE;
       var shellType = rk.supernova ? 'finale' : (rk.chainLightning ? 'crackle' : 'comet');
       if (f) f.burst(rk.x, rk.y, { type: shellType, color: rk.color, scale: rk.powered ? 1.5 : 1.2 });
       audio('fireworkBoom');
@@ -214,7 +215,7 @@
       hitChallenge(rk.x, rk.y, splashR);
 
       // Splash damage to nearby bricks (capped so fireworks feel huge without ending walls in 2s!)
-      var bs = bricks().slice(), hits = 0, maxHits = rk.powered ? 4 : 3;
+      var bs = bricks().slice(), hits = 0, maxHits = rk.powered ? 6 : 5;
       for (var i = 0; i < bs.length && hits < maxHits; i++) {
         var b = bs[i];
         if (!b.alive) continue;
@@ -245,11 +246,11 @@
     function launchTornado(powered) {
       var br = bat();
       audio('windCyclone');
-      var tx = clamp(br.x, GEO.FX0 + 80, GEO.FX1 - 80);
-      var tsp = hasWpnFrame('tornado') ? scene.add.image(tx, br.y - 60, wkey, 'tornado').setDisplaySize(powered ? 168 : 138, powered ? 188 : 154).setDepth(36) : null;
+      var tx = clamp(br.x, GEO.FX0 + 210, GEO.FX1 - 210);
+      var tsp = hasWpnFrame('tornado') ? scene.add.image(tx, br.y - 60, wkey, 'tornado').setDisplaySize((powered ? 290 : 240) * WIDE, (powered ? 320 : 268) * WIDE).setDepth(36) : null;
       tornadoes.push({
         x: tx, y: br.y - 60, vx: (Math.random() < 0.5 ? 1 : -1) * 190, vy: -1020,
-        r: powered ? 105 : 88, sprite: tsp, hitSet: new Set(),
+        r: (powered ? 165 : 138) * WIDE, sprite: tsp, hitSet: new Set(),
         life: 2.2, maxLife: 2.2, phase: 0, powered: !!powered
       });
       if (hooks.clearEnemies) hooks.clearEnemies('smog');
@@ -260,7 +261,7 @@
       var wSprites = [];
       if (hasWpnFrame('wave')) {
         for (var wx = GEO.FX0 + 174; wx < GEO.FX1; wx += 330) {
-          wSprites.push(scene.add.image(wx, GEO.BAT_Y - 16, wkey, 'wave').setDisplaySize(220, 110).setDepth(36).setAlpha(0.9));
+          wSprites.push(scene.add.image(wx, GEO.BAT_Y - 16, wkey, 'wave').setDisplaySize(350, 200).setDepth(36).setAlpha(0.95));
         }
       }
       waves.push({
@@ -283,9 +284,9 @@
       if (hooks.boostBallsNuclear) hooks.boostBallsNuclear(powered);
       var px = clamp(br.x, GEO.FX0 + 60, GEO.FX1 - 60);
       var sp = hasWpnFrame('plasma') ? scene.add.image(px, br.y - 52, wkey, 'plasma').setDepth(36) : scene.add.image(px, br.y - 52, 'wpn_plasma').setDepth(36);
-      sp.setDisplaySize(powered ? 106 : 86, powered ? 116 : 94);
+      sp.setDisplaySize((powered ? 210 : 172) * WIDE, (powered ? 226 : 186) * WIDE);
       plasmas.push({
-        x: px, y: br.y - 52, vx: rand(-50, 50), vy: -1380, r: powered ? 46 : 38,
+        x: px, y: br.y - 52, vx: rand(-50, 50), vy: -1380, r: (powered ? 90 : 74) * WIDE,
         sprite: sp, hitSet: new Set(), life: 1.9, powered: !!powered, pulseCd: 0
       });
       shake(0.01, 140);
@@ -302,9 +303,9 @@
         else if (bs.length) gx = bs[Math.floor((i / cols) * bs.length)].x;
         else gx = GEO.FX0 + 180 + (i * (GEO.FX1 - GEO.FX0 - 360) / Math.max(1, cols - 1));
         gx = clamp(gx, GEO.FX0 + 60, GEO.FX1 - 60);
-        var vsp = hasWpnFrame('vent') ? scene.add.image(gx, GEO.FY1 - 36, wkey, 'vent').setDisplaySize(powered ? 96 : 78, powered ? 104 : 84).setDepth(36) : null;
+        var vsp = hasWpnFrame('vent') ? scene.add.image(gx, GEO.FY1 - 36, wkey, 'vent').setDisplaySize((powered ? 180 : 150) * WIDE, powered ? 170 : 140).setDepth(36) : null;
         geysers.push({
-          x: gx, w: powered ? 86 : 64, h: 0, maxH: GEO.FY1 - GEO.FY0 - 30,
+          x: gx, w: (powered ? 150 : 124) * WIDE, h: 0, maxH: GEO.FY1 - GEO.FY0 - 30,
           state: 'telegraph', timer: 0.22, maxTimer: 0.22,
           sprite: vsp,
           powered: !!powered, damaged: false
@@ -364,7 +365,7 @@
       var br = bat();
       if (hooks.clearEnemies) hooks.clearEnemies('chain');
       if (hooks.splitBalls) hooks.splitBalls();
-      fireChainFrom(br.x - 64, br.y - 24, powered ? 5 : 4, powered);
+      fireChainFrom(br.x - 64, br.y - 24, powered ? 9 : 7, powered);
     }
 
     function fireSolarTick(powered) {
@@ -432,13 +433,13 @@
       checkFusion(id);
 
       // Immediate signature burst on activation (also guarantees check A4!)
-      if (id === 'rockets') { launchRocketSalvo(powered); timers.rockets = powered ? 0.85 : 1.1; }
-      else if (id === 'solar') { fireSolarTick(powered); timers.solar = powered ? 0.32 : 0.42; }
-      else if (id === 'wind') { launchTornado(powered); timers.wind = 2.6; }
-      else if (id === 'hydro') { launchHydroWave(powered); timers.hydro = 2.6; }
-      else if (id === 'nuclear') { launchNuclearPlasma(powered); timers.nuclear = 2.8; }
-      else if (id === 'geo') { launchGeoEruptions(powered); timers.geo = 2.6; }
-      else if (id === 'link') { launchLinkLightning(powered); timers.link = 2.0; }
+      if (id === 'rockets') { launchRocketSalvo(powered); timers.rockets = powered ? 1.3 : 1.7; }
+      else if (id === 'solar') { fireSolarTick(powered); timers.solar = powered ? 0.5 : 0.62; }
+      else if (id === 'wind') { launchTornado(powered); timers.wind = ONCE; }
+      else if (id === 'hydro') { launchHydroWave(powered); timers.hydro = ONCE; }
+      else if (id === 'nuclear') { launchNuclearPlasma(powered); timers.nuclear = ONCE; }
+      else if (id === 'geo') { launchGeoEruptions(powered); timers.geo = ONCE; }
+      else if (id === 'link') { launchLinkLightning(powered); timers.link = ONCE; }
     }
 
     function startFrenzy(sec) {
@@ -632,7 +633,7 @@
         }
         if (shocked && pl.pulseCd <= 0) {
           pl.pulseCd = 0.34;
-          var shockR = pl.powered ? 140 : 115;
+          var shockR = (pl.powered ? 200 : 165) * WIDE;
           if (f) f.burst(pl.x, pl.y, { type: 'ring', color: 0xa3ff33, scale: 1.35 });
           for (var k = 0; k < bs.length; k++) {
             var b2 = bs[k];
@@ -732,11 +733,11 @@
           var lx = br.x + ox;
           if (!lanceL) { batGfx.fillStyle(0xffd93d, 1); batGfx.fillRect(lx - 11, br.y - br.h / 2 - 19, 22, 22); }
           // Twin blazing solar lances!
-          gfx.lineStyle(22, 0xff9f1c, 0.32);
+          gfx.lineStyle(52 + 10 * Math.sin(time * 30), 0xff9f1c, 0.32);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
-          gfx.lineStyle(10, 0xffd93d, 0.85);
+          gfx.lineStyle(26, 0xffd93d, 0.85);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
-          gfx.lineStyle(4, 0xffffff, 0.98);
+          gfx.lineStyle(11, 0xffffff, 0.98);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
         });
       } else {
@@ -821,14 +822,14 @@
       for (var bi = bolts.length - 1; bi >= 0; bi--) {
         var bt = bolts[bi];
         var ba = Math.max(0, bt.life / bt.maxLife);
-        gfx.lineStyle(14, bt.color, ba * 0.45);
+        gfx.lineStyle(34, bt.color, ba * 0.4);
         gfx.beginPath();
         for (var p = 0; p < bt.points.length; p++) {
           if (p === 0) gfx.moveTo(bt.points[p][0], bt.points[p][1]);
           else gfx.lineTo(bt.points[p][0], bt.points[p][1]);
         }
         gfx.strokePath();
-        gfx.lineStyle(5, 0xffffff, ba);
+        gfx.lineStyle(10, 0xffffff, ba);
         gfx.beginPath();
         for (var p2 = 0; p2 < bt.points.length; p2++) {
           if (p2 === 0) gfx.moveTo(bt.points[p2][0], bt.points[p2][1]);
@@ -866,13 +867,13 @@
         var pow = !!overchargedIds[id] || frenzyTimer > 0;
         timers[id] -= dt;
         if (timers[id] <= 0) {
-          if (id === 'rockets') { launchRocketSalvo(pow); timers.rockets = pow ? 0.85 : 1.1; }
-          else if (id === 'solar') { fireSolarTick(pow); timers.solar = pow ? 0.32 : 0.42; }
-          else if (id === 'wind') { launchTornado(pow); timers.wind = 2.6; }
-          else if (id === 'hydro') { launchHydroWave(pow); timers.hydro = 2.6; }
-          else if (id === 'nuclear') { launchNuclearPlasma(pow); timers.nuclear = 2.8; }
-          else if (id === 'geo') { launchGeoEruptions(pow); timers.geo = 2.6; }
-          else if (id === 'link') { launchLinkLightning(pow); timers.link = 2.0; }
+          if (id === 'rockets') { launchRocketSalvo(pow); timers.rockets = pow ? 1.3 : 1.7; }
+          else if (id === 'solar') { fireSolarTick(pow); timers.solar = pow ? 0.5 : 0.62; }
+          else if (id === 'wind') { launchTornado(pow); timers.wind = ONCE; }
+          else if (id === 'hydro') { launchHydroWave(pow); timers.hydro = ONCE; }
+          else if (id === 'nuclear') { launchNuclearPlasma(pow); timers.nuclear = ONCE; }
+          else if (id === 'geo') { launchGeoEruptions(pow); timers.geo = ONCE; }
+          else if (id === 'link') { launchLinkLightning(pow); timers.link = ONCE; }
         }
       });
 

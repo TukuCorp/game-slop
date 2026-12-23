@@ -33,8 +33,8 @@ LEGACY_LOOK2 = {
 
 SRC_FILES = [
     'config.js', 'audio.js', 'music.js', 'fireworks.js', 'weapons.js',
-    'stages.js', 'bosses.js', 'challenges.js', 'render.js', 'eralook.js', 'overlays.js',
-    'entities.js', 'scenes.js', 'focus.js', 'cards.js', 'hud.js', 'scoring.js', 'balls.js', 'game.js',
+    'city.js', 'stages.js', 'bossrig.js', 'bosses.js', 'challenges.js', 'render.js', 'eralook.js', 'eraframe.js', 'debris.js', 'overlays.js',
+    'chains.js', 'entities.js', 'scenes.js', 'focus.js', 'cards.js', 'hud.js', 'scoring.js', 'balls.js', 'game.js',
 ]
 
 MAX_HTML_BYTES = 9 * 1024 * 1024

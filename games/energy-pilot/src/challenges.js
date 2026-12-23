@@ -7,6 +7,8 @@
   var GEO = GB.GEO, CHALLENGES = GB.CHALLENGES;
   var SHELL_FRAMES = ['shell-peony', 'shell-ring', 'shell-crackle', 'shell-willow', 'shell-comet'];
 
+  var Z = GEO.LAND ? 1.9 : 1;   // targets grow with the field, or the ball hardly ever finds them
+
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
   function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
@@ -19,7 +21,7 @@
     hooks = hooks || {};
     var gfx = scene.add.graphics().setDepth(26).setVisible(false);
     var uiGfx = scene.add.graphics().setDepth(48).setVisible(false);
-    var titleImg = null, titleBg = null;
+    var titleImg = null;
     var active = null;
     var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
 
@@ -48,7 +50,6 @@
         for (var i = 0; i < active.items.length; i++) destroyItemSprites(active.items[i]);
       }
       if (titleImg) { destroySprite(titleImg); titleImg = null; }
-      if (titleBg) { destroySprite(titleBg); titleBg = null; }
       gfx.clear().setVisible(false); uiGfx.clear().setVisible(false);
       active = null;
     }
@@ -59,13 +60,7 @@
       var cid = era.challengeId || 'ny_windows';
       var def = CHALLENGES[cid] || CHALLENGES.ny_windows;
 
-      if (GB.Render && GB.Render.makeTextTexture) {
-        GB.Render.makeTextTexture(scene, 'chal_title_tex', def.name, '#FFD93D', 4, 'D57', '#000000');
-        var tw = Math.min(700, Math.max(240, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', 4) : 240) + 40));
-        titleBg = scene.add.rectangle(GEO.CX, 212, tw, 38, 0x090b12, 0.94).setDepth(48);
-        titleBg.setStrokeStyle(2, def.color, 0.95);
-        titleImg = scene.add.image(GEO.CX, 212, 'chal_title_tex').setDepth(49);
-      }
+      titleImg = GB.Look.text(scene, eraId, GEO.CX, 262, def.name, 34).setDepth(49);
 
       active = {
         id: def.id,
@@ -89,57 +84,58 @@
         for (var i = 0; i < 8; i++) {
           var col = i % 4, row = Math.floor(i / 4);
           var wx = GEO.fx(210 + col * 220), wy = 460 + row * 190;
-          var wsp = bKey ? makeImg(wx, wy, bKey, 'coal', 25, 110, 86, false) : null;
+          var wsp = bKey ? makeImg(wx, wy, bKey, 'coal', 25, 110 * Z, 86 * Z, false) : null;
           if (wsp) wsp.setTint(0x3a4d78);
-          var wglow = makeImg(wx, wy, 'fw_atlas', 'fw_light', 24, 210, 180, true);
+          var wglow = makeImg(wx, wy, 'fw_atlas', 'fw_light', 24, 210 * Z, 180 * Z, true);
           if (wglow) wglow.setTint(0xffb703).setAlpha(0.12);
-          active.items.push({ x: wx, y: wy, w: 120, h: 96, lit: false, hp: 2, cd: 0, sp: wsp, glow: wglow, litApplied: false });
+          active.items.push({ x: wx, y: wy, w: 120 * Z, h: 96 * Z, lit: false, hp: 1, cd: 0, sp: wsp, glow: wglow, litApplied: false });
         }
       } else if (cid === 'niagara_wave') {
         active.spawnCd = 0.25;
       } else if (cid === 'denmark_rings') {
         for (var r = 0; r < 3; r++) {
           var rx = GEO.fx(240 + r * 300), ry = 520 + (r % 2) * 180;
-          var rOuter = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 27, 186, 186, true);
-          var rInner = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 28, 128, 128, true);
-          var rGlow = makeImg(rx, ry, 'fw_atlas', 'fw_light', 25, 220, 220, true);
+          var rOuter = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 27, 186 * Z, 186 * Z, true);
+          var rInner = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 28, 128 * Z, 128 * Z, true);
+          var rGlow = makeImg(rx, ry, 'fw_atlas', 'fw_light', 25, 220 * Z, 220 * Z, true);
           if (rOuter) rOuter.setTint(0x52ffb8).setAlpha(0.95);
           if (rInner) rInner.setTint(0xffe77a).setAlpha(0.88);
           if (rGlow) rGlow.setTint(0x38e8ff).setAlpha(0.35);
-          active.items.push({ x: rx, y: ry, r: 78, vx: (r % 2 ? -1 : 1) * 140, cd: 0, sp: rOuter, sp2: rInner, glow: rGlow });
+          active.items.push({ x: rx, y: ry, r: 78 * Z, vx: (r % 2 ? -1 : 1) * 140, cd: 0, sp: rOuter, sp2: rInner, glow: rGlow });
         }
       } else if (cid === 'europe_storm') {
         if (hooks.spawnMultiBall) hooks.spawnMultiBall(6);
         for (var b = 0; b < 5; b++) {
           var bx = GEO.fx(180 + b * 180), by = 520 + (b % 2) * 150;
           var sFrame = SHELL_FRAMES[b % SHELL_FRAMES.length];
-          var bsp = makeImg(bx, by, GB.Look.aged(scene, 'weapons', active.eraId, 100), sFrame, 28, 120, 120, false);
-          var bglow = makeImg(bx, by, 'fw_atlas', 'fw_light', 25, 165, 165, true);
+          var bsp = makeImg(bx, by, GB.Look.aged(scene, 'weapons', active.eraId, 100), sFrame, 28, 120 * Z, 120 * Z, false);
+          var bglow = makeImg(bx, by, 'fw_atlas', 'fw_light', 25, 165 * Z, 165 * Z, true);
           if (bglow) bglow.setTint(0x9d4edd).setAlpha(0.5);
-          active.items.push({ x: bx, y: by, r: 52, cd: 0, sp: bsp, glow: bglow, phase: b * 1.1 });
+          active.items.push({ x: bx, y: by, r: 52 * Z, cd: 0, sp: bsp, glow: bglow, phase: b * 1.1 });
         }
       } else if (cid === 'vietnam_chain') {
         for (var v = 0; v < 7; v++) {
           var t = v / 6;
           var vx = GEO.fx(150 + t * 780), vy = 520 + Math.sin(t * Math.PI) * 180;
           var vFrame = SHELL_FRAMES[v % SHELL_FRAMES.length];
-          var vsp = makeImg(vx, vy, GB.Look.aged(scene, 'weapons', active.eraId, 100), vFrame, 28, 108, 108, false);
-          var vglow = makeImg(vx, vy, 'fw_atlas', 'fw_light', 25, 150, 150, true);
+          var vsp = makeImg(vx, vy, GB.Look.aged(scene, 'weapons', active.eraId, 100), vFrame, 28, 108 * Z, 108 * Z, false);
+          var vglow = makeImg(vx, vy, 'fw_atlas', 'fw_light', 25, 150 * Z, 150 * Z, true);
           if (vglow) vglow.setTint(0xff4d1c).setAlpha(0.55);
-          active.items.push({ x: vx, y: vy, r: 46, defused: false, hp: 2, cd: 0, sp: vsp, glow: vglow, defusedApplied: false });
+          active.items.push({ x: vx, y: vy, r: 46 * Z, defused: false, hp: 1, cd: 0, sp: vsp, glow: vglow, defusedApplied: false });
         }
       } else if (cid === 'asia_train') {
         for (var c = 0; c < 6; c++) {
-          var cx = GEO.ox(180 + c * 116), cy = 580;
+          var cx = GEO.ox(180 + c * 116) + c * 116 * (Z - 1), cy = 580;
           var cFrame = c === 0 ? 'furnace' : 'coal';
-          var csp = bKey ? makeImg(cx, cy, bKey, cFrame, 28, 104, 72, false) : null;
-          var cglow = c === 0 ? makeImg(cx, cy, 'fw_atlas', 'fw_light', 25, 160, 130, true) : null;
+          var csp = bKey ? makeImg(cx, cy, bKey, cFrame, 28, 104 * Z, 72 * Z, false) : null;
+          var cglow = c === 0 ? makeImg(cx, cy, 'fw_atlas', 'fw_light', 25, 160 * Z, 130 * Z, true) : null;
           if (cglow) cglow.setTint(0xff5a1f).setAlpha(0.55);
-          active.items.push({ x: cx, y: cy, w: 96, h: 68, alive: true, hp: 4, cd: 0, sp: csp, glow: cglow, isLoco: c === 0 });
+          active.items.push({ x: cx, y: cy, w: 96 * Z, h: 68 * Z, alive: true, hp: 2, cd: 0, sp: csp, glow: cglow, isLoco: c === 0 });
         }
         active.trainDir = 1;
       }
 
+      if (cid !== 'europe_storm' && hooks.spawnMultiBall) hooks.spawnMultiBall(3);
       callout(def.name + '!', '#FFD93D');
       audio('start');
       return active;
@@ -152,8 +148,8 @@
       var f = fw();
       if (f && x != null && y != null) f.burst(x, y, { type: 'peony', color: active.def.color, scale: 1.15 });
       audio('brickBreak');
-      // V1: Never allow an instant <7.5s challenge skip — complete smoothly once pacing minimum is met
-      if (active.progress >= active.goal && active.time >= 9.5) {
+      // V1: Never allow an instant challenge skip — complete smoothly once pacing minimum is met
+      if (active.progress >= active.goal && active.time >= 7) {
         var cid = active.id;
         clearVisuals();
         callout('CHALLENGE CLEAR - FRENZY!', '#FF5EC4');
@@ -172,7 +168,7 @@
           if (!w.lit && w.cd <= 0 && Math.abs(x - w.x) < w.w * 0.55 + rad * 0.5 && Math.abs(y - w.y) < w.h * 0.55 + rad * 0.5) {
             w.cd = 0.65; w.hp--;
             if (w.hp <= 0) { w.lit = true; addProgress(1, w.x, w.y); }
-            else { var f0 = fw(); if (f0) f0.burst(w.x, w.y, { type: 'ring', color: 0xffd93d, scale: 0.7 }); }
+            else { if (hooks.onTouch) hooks.onTouch(); var f0 = fw(); if (f0) f0.burst(w.x, w.y, { type: 'ring', color: 0xffd93d, scale: 0.7 }); }
           }
         });
       } else if (cid === 'denmark_rings') {
@@ -192,7 +188,7 @@
           if (!nd.defused && nd.cd <= 0 && Math.hypot(x - nd.x, y - nd.y) < nd.r + rad * 0.55) {
             nd.cd = 0.75; nd.hp--;
             if (nd.hp <= 0) { nd.defused = true; addProgress(1, nd.x, nd.y); }
-            else { var f1 = fw(); if (f1) f1.burst(nd.x, nd.y, { type: 'ring', color: 0xf7c948, scale: 0.7 }); }
+            else { if (hooks.onTouch) hooks.onTouch(); var f1 = fw(); if (f1) f1.burst(nd.x, nd.y, { type: 'ring', color: 0xf7c948, scale: 0.7 }); }
           }
         });
       } else if (cid === 'asia_train') {
@@ -206,9 +202,9 @@
             } else {
               if (!car.isLoco && car.sp && bKey) {
                 var nextFrame = car.hp <= 1 ? 'coal-broken' : (car.hp === 2 ? 'coal-cracked' : 'coal');
-                if (hasFrame(scene, bKey, nextFrame)) car.sp.setFrame(nextFrame).setDisplaySize(104, 72);
+                if (hasFrame(scene, bKey, nextFrame)) car.sp.setFrame(nextFrame).setDisplaySize(104 * Z, 72 * Z);
               }
-              var f2 = fw(); if (f2) f2.burst(car.x, car.y, { type: 'peony', color: 0xff4d1c, scale: 0.65 });
+              if (hooks.onTouch) hooks.onTouch(); var f2 = fw(); if (f2) f2.burst(car.x, car.y, { type: 'peony', color: 0xff4d1c, scale: 0.65 });
             }
           }
         });
@@ -225,7 +221,7 @@
       for (var cdI = 0; cdI < active.items.length; cdI++) {
         if (active.items[cdI].cd > 0) active.items[cdI].cd = Math.max(0, active.items[cdI].cd - dt);
       }
-      if (active.progress >= active.goal && active.time >= 9.5) {
+      if (active.progress >= active.goal && active.time >= 7) {
         var wonCid = active.id;
         clearVisuals();
         callout('CHALLENGE CLEAR - FRENZY!', '#FF5EC4');
@@ -243,12 +239,12 @@
           if (w.lit && !w.litApplied) {
             w.litApplied = true;
             if (w.sp && bKey && hasFrame(scene, bKey, 'coal')) {
-              w.sp.setFrame('coal').setDisplaySize(110, 86).setTint(0xffd23f).setTintMode(Phaser.TintModes.FILL);   // a lit pane is one flat yellow block
+              w.sp.setFrame('coal').setDisplaySize(110 * Z, 86 * Z).setTint(0xffd23f).setTintMode(Phaser.TintModes.FILL);   // a lit pane is one flat yellow block
             }
           }
           if (w.glow) {
             w.glow.setAlpha(w.lit ? (0.68 * pulseW) : 0.1);
-            w.glow.setScale(w.lit ? (1.85 + 0.2 * pulseW) : 1.1);
+            w.glow.setScale(Z * (w.lit ? 1.85 + 0.2 * pulseW : 1.1));
           }
           // Brownstone window casing, warm glow sill and muntin bars over painted brick pane
           gfx.lineStyle(6, w.lit ? 0xffe066 : 0x4b5d82, 0.96);
@@ -268,12 +264,12 @@
       } else if (cid === 'niagara_wave') {
         active.spawnCd -= dt;
         if (active.spawnCd <= 0 && active.items.length < 10) {
-          active.spawnCd = 1.05;
+          active.spawnCd = 0.7;
           var bx0 = GEO.fx(rand(180, 900));
-          var osp = makeImg(bx0, 360, GB.Look.aged(scene, 'weapons', active.eraId, 100), 'plasma', 28, 86, 86, false);
-          var oglow = makeImg(bx0, 360, 'fw_atlas', 'fw_light', 25, 130, 130, true);
+          var osp = makeImg(bx0, 360, GB.Look.aged(scene, 'weapons', active.eraId, 100), 'plasma', 28, 86 * Z, 86 * Z, false);
+          var oglow = makeImg(bx0, 360, 'fw_atlas', 'fw_light', 25, 130 * Z, 130 * Z, true);
           if (oglow) oglow.setTint(0x38e8ff).setAlpha(0.55);
-          active.items.push({ baseX: bx0, x: bx0, y: 360, vy: 360, phase: rand(0, 6.28), r: 30, caught: false, sp: osp, glow: oglow });
+          active.items.push({ baseX: bx0, x: bx0, y: 360, vy: 360, phase: rand(0, 6.28), r: 30 * Z, caught: false, sp: osp, glow: oglow });
         }
         // Flowing alternating-current sine-wave ribbons
         gfx.lineStyle(4, 0x38e8ff, 0.36);
@@ -311,14 +307,14 @@
           if (rg.x < GEO.FX0 + 110 || rg.x > GEO.FX1 - 110) rg.vx = -rg.vx;
           var rPulse = 1 + 0.07 * Math.sin(active.time * 8 + ri * 2);
           if (rg.sp) {
-            rg.sp.setPosition(rg.x, rg.y).setDisplaySize(186 * rPulse, 186 * rPulse);
+            rg.sp.setPosition(rg.x, rg.y).setDisplaySize(186 * Z * rPulse, 186 * Z * rPulse);
             rg.sp.rotation += dt * 1.4;
             rg.sp.setTint(rg.cd > 0 ? 0xffffff : 0x52ffb8);
           } else {
             gfx.lineStyle(9, rg.cd > 0 ? 0xffffff : 0x52ffb8, 0.92); gfx.strokeCircle(rg.x, rg.y, rg.r);
           }
           if (rg.sp2) {
-            rg.sp2.setPosition(rg.x, rg.y).setDisplaySize(128 / rPulse, 128 / rPulse);
+            rg.sp2.setPosition(rg.x, rg.y).setDisplaySize(128 * Z / rPulse, 128 * Z / rPulse);
             rg.sp2.rotation -= dt * 2.1;
           }
           if (rg.glow) {
@@ -340,7 +336,7 @@
           var bob = Math.sin(active.time * 4 + bp.phase) * 7;
           var sc = bp.cd > 0 ? 1.18 : (1 + 0.06 * Math.sin(active.time * 6 + bp.phase));
           if (bp.sp) {
-            bp.sp.setPosition(bp.x, bp.y + bob).setDisplaySize(120 * sc, 120 * sc);
+            bp.sp.setPosition(bp.x, bp.y + bob).setDisplaySize(120 * Z * sc, 120 * Z * sc);
             bp.sp.rotation = Math.sin(active.time * 2.2 + bp.phase) * 0.16;
             if (bp.cd > 0) bp.sp.setTint(0xffffff); else bp.sp.clearTint();
           } else {
@@ -383,7 +379,7 @@
             if (nd.glow) nd.glow.setTint(0x10b981).setAlpha(0.58);
           }
           if (nd.sp) {
-            var sz = nd.defused ? 96 : 112 * ndPulse;
+            var sz = Z * (nd.defused ? 96 : 112 * ndPulse);
             nd.sp.setDisplaySize(sz, sz);
           } else {
             gfx.fillStyle(nd.defused ? 0x10b981 : 0xe6392e, 0.95); gfx.fillCircle(nd.x, nd.y, nd.r);
@@ -395,12 +391,12 @@
         // Rail track with wooden sleepers and twin steel rails
         gfx.fillStyle(0x3b2a1e, 0.9);
         for (var sl = GEO.FX0 + 24; sl < GEO.FX1 - 20; sl += 34) {
-          gfx.fillRect(sl - 5, 614, 10, 22);
+          gfx.fillRect(sl - 5, 580 + 34 * Z, 10, 22);
         }
         gfx.lineStyle(5, 0xcbd5e1, 0.92);
-        gfx.lineBetween(GEO.FX0 + 10, 619, GEO.FX1 - 10, 619);
+        gfx.lineBetween(GEO.FX0 + 10, 585 + 34 * Z, GEO.FX1 - 10, 585 + 34 * Z);
         gfx.lineStyle(4, 0x64748b, 0.9);
-        gfx.lineBetween(GEO.FX0 + 10, 629, GEO.FX1 - 10, 629);
+        gfx.lineBetween(GEO.FX0 + 10, 595 + 34 * Z, GEO.FX1 - 10, 595 + 34 * Z);
 
         var minCarX = 1e9, maxCarX = -1e9, loco = null;
         active.items.forEach(function (c) {
@@ -438,16 +434,16 @@
           car.x += active.trainDir * 290 * dt;
           if (prevAlive) {
             gfx.lineStyle(6, 0x94a3b8, 0.95);
-            gfx.lineBetween(prevAlive.x + 44, car.y + 12, car.x - 44, car.y + 12);
+            gfx.lineBetween(prevAlive.x + 44 * Z, car.y + 12, car.x - 44 * Z, car.y + 12);
           }
           prevAlive = car;
           // Bogie wheels on rail
           gfx.fillStyle(0x1e293b, 1);
-          gfx.fillCircle(car.x - 28, car.y + 34, 11);
-          gfx.fillCircle(car.x + 28, car.y + 34, 11);
+          gfx.fillCircle(car.x - 28 * Z, car.y + 34 * Z, 11 * Z);
+          gfx.fillCircle(car.x + 28 * Z, car.y + 34 * Z, 11 * Z);
           gfx.lineStyle(3, 0xffb703, 0.9);
-          gfx.strokeCircle(car.x - 28, car.y + 34, 11);
-          gfx.strokeCircle(car.x + 28, car.y + 34, 11);
+          gfx.strokeCircle(car.x - 28 * Z, car.y + 34 * Z, 11 * Z);
+          gfx.strokeCircle(car.x + 28 * Z, car.y + 34 * Z, 11 * Z);
           if (car.sp) {
             car.sp.setPosition(car.x, car.y);
             if (car.cd > 0.35) car.sp.setTint(0xffffff); else car.sp.clearTint();
@@ -462,16 +458,11 @@
 
       if (!active) return;
 
-      // Progress + Timer bar below slim challenge header (y = 234..252)
-      var bw = 820, bh = 18, bx = GEO.CX - bw / 2, by = 234;
-      uiGfx.fillStyle(0x090b12, 0.92);
-      uiGfx.fillRoundedRect(bx - 4, by - 4, bw + 8, bh + 8, 8);
-      uiGfx.fillStyle(active.def.color, 1);
-      uiGfx.fillRoundedRect(bx, by, bw * clamp(active.progress / active.goal, 0, 1), bh, 6);
-      uiGfx.fillStyle(0xffffff, 0.9);
-      uiGfx.fillRect(bx, by + bh + 6, bw * clamp(active.timeLeft / active.duration, 0, 1), 5);
-      uiGfx.lineStyle(3, 0xffffff, 0.9);
-      uiGfx.strokeRoundedRect(bx - 2, by - 2, bw + 4, bh + 4, 7);
+      // Progress with the name on it, and the time left underneath
+      var bw = GEO.LAND ? 1100 : 840, bh = 44, bx = GEO.CX - bw / 2, by = 240;
+      uiGfx.fillStyle(0x05070d, 0.9); uiGfx.fillRect(bx - 6, by - 6, bw + 12, bh + 24);
+      uiGfx.fillStyle(0x1d6b4f, 1); uiGfx.fillRect(bx, by, bw * clamp(active.progress / active.goal, 0, 1), bh);
+      uiGfx.fillStyle(0xffffff, 0.95); uiGfx.fillRect(bx, by + bh + 5, bw * clamp(active.timeLeft / active.duration, 0, 1), 7);
 
       // Timeout -> no punishment, proceed smoothly to Boss!
       if (active.timeLeft <= 0) {

@@ -126,23 +126,19 @@
     this.fps = 60; this.batX = GEO.CX; this.batW = GEO.BAT_W; this.batSquash = 0;
     this.balls = []; this._flashTimes = []; this.aimTimer = 0; this.aimBall = null;
     this.shakeTimer = 0; this.shakeMag = 0; this.hitStopTimer = 0; this.slowMoTimer = 0; this.camPunch = 0;
-    this.rocketDropGuaranteed = false;
+    this.rocketDropGuaranteed = false; this.batShockTimer = 0; this.halos = null;
 
     this.hud = null; this.callouts = null; this.world = null; this.pickView = null;   // left over when the scene restarts
     this.initScoring();
 
     this.stage = GB.Stages.createStageRenderer(this);
     this.stage.applyEra('ny', true);
-    // 3 thin border strips instead of a full-screen 1080x1920 transparent frame texture (saves 93% overdraw + 50MB VRAM!)
-    this.frameBars = [
-      this.add.rectangle(GEO.FX0 - 18, 920, 36, 1456, 0xffffff, 1).setDepth(5),
-      this.add.rectangle(GEO.FX1 + 18, 920, 36, 1456, 0xffffff, 1).setDepth(5),
-      this.add.rectangle(GEO.CX, 210, GEO.FX1 - GEO.FX0 + 72, 36, 0xffffff, 1).setDepth(5)
-    ];
+    this.frame = GB.EraFrame.createFrame(this);
+    this.frame.setEra('ny');
     if (GEO.LAND) {
       // Dark margins beside the field keep the play area readable over a full-width backdrop
       var sideW = GEO.FX0 - 36;
-      [sideW / 2, GEO.W - sideW / 2].forEach(function (x) { self.add.rectangle(x, 1056, sideW, 1728, 0x05070d, 0.58).setDepth(4); });
+      [sideW / 2, GEO.W - sideW / 2].forEach(function (x) { self.add.rectangle(x, 1056, sideW, 1728, 0x05070d, 0.4).setDepth(4); });
     }
     this.dockImg = null;
     this.hud = GB.Hud.create(this);
@@ -153,6 +149,7 @@
     this.dimRect = this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x000000, 0).setDepth(60).setVisible(false);
     this.bat = this.makeBatSprite('ny');
     this.fireworks.setEra('ny');
+    this.debris = GB.Debris.create(this);
     this.scan = this.add.tileSprite(GEO.CX, 960, GEO.W, GEO.H, 'scan_ny').setDepth(44);   // the picture tube, under the ball, the score bar and the cards
     this.lightRig = GB.Look.createLights(this);
 
@@ -196,6 +193,7 @@
         self.batShockTimer = 3.2; self.eraHazardsHit = (self.eraHazardsHit || 0) + 1;
         self.showCallout('SHOCKWAVE - BAT SHRUNK!', '#FF4D6D');
       },
+      onPartBroken: function (x, y, opts) { self.charge(80, true, 4, opts && opts.ball); if (self.gainBall(x, y, 3)) self.callouts.showPop('NEW BALL', x, y, '#52FFB8', 'ball'); if (!self.calmMode) self.hitStopTimer = 0.06; },
       onBossDefeated: function (bossId, defeatedEra) { self.onBossDefeated(bossId, defeatedEra); }
     });
 
@@ -205,6 +203,7 @@
       callout: function (txt, col) { self.showCallout(txt, col); },
       spawnMultiBall: function (n) { self.spawnMultiBall(n); },
       onProgress: function () { self.bumpCombo(); self.charge(25, true); },
+      onTouch: function () { self.charge(10, true); },
       onChallengeComplete: function (cid, won) { self.onChallengeComplete(cid, won); }
     });
 
@@ -215,6 +214,8 @@
       getBatRect: function () { return { x: self.batX, y: GEO.BAT_Y, w: self.batW, h: GEO.BAT_H }; },
       addShare: function (d) { self.addShare(d); },
       onBrickBroken: function (brick, opts) { self.onBrickBroken(brick, opts); },
+      onBrickCracked: function (brick, dmg, opts) { self.onBrickCracked(brick, dmg, opts); },
+      onChainLink: function (run) { self.onChainLink(run); },
       onDropCaught: function (family) { self.onDropCaught(family); },
       onDropDodged: function () { self.onDropDodged(); },
       loseLife: function (reason) { self.loseLife(reason); }, getLives: function () { return self.lives; },
@@ -232,7 +233,12 @@
       },
       onDropToast: function (id, text, fam) {
         self.lastToast = text;
-        if (GB.Overlays && GB.Overlays.showToast) GB.Overlays.showToast(self, text, fam);
+        if (GB.WEAPON_IDS.indexOf(id) >= 0) {   // catching a weapon is an event: its name in big letters, a kick and a held breath
+          var d = GB.DROPS[id];
+          if (!self.weapons.getFusion()) self.showCallout(text.split(' - ')[1], d.color);
+          self.fireworks.burst(self.batX, GEO.BAT_Y - 30, { type: 'ring', color: parseInt(d.color.slice(1), 16), scale: 1.7 });
+          if (!self.calmMode) { self.hitStopTimer = 0.08; self.triggerShake(0.01, 160); }
+        } else if (GB.Overlays && GB.Overlays.showToast) GB.Overlays.showToast(self, text, fam);
         self.getState();
       }
     });
@@ -242,9 +248,11 @@
     this.eraBrickTotal = this.world.initialCount || 1;
     UI.musicSet('classic');
 
-    UI.makeButton(this, 'surgebtn', 'SURGE', GEO.ox(175), 1852, 240, 68, function () { self.pressSurgeOrReserve(); }, 0x15803d);
+    this.surgeBtn = UI.makeButton(this, 'surgebtn', 'SURGE', GEO.ox(175), 1852, 240, 68, function () { self.pressSurgeOrReserve(); }, 0x15803d);
     this.muteBtn = UI.makeButton(this, 'mutebtn', UI.audioMuted() ? 'MUTED' : 'AUDIO', GEO.CX, 1852, 220, 68, function () { self.toggleMute(); }, 0x162032);
-    UI.makeButton(this, 'guidebtn', 'GUIDE', GEO.ox(905), 1852, 240, 68, function () { self.openGuide(); }, 0x162032);
+    this.guideBtn = UI.makeButton(this, 'guidebtn', 'GUIDE', GEO.ox(905), 1852, 240, 68, function () { self.openGuide(); }, 0x162032);
+
+    this.skinEra('ny');
 
     this.aimBall = this.addBall(this.batX, GEO.BAT_Y - 170, 180, -CFG.ballSpeed, {});
     this.aimTimer = this.aimBall ? 2.0 : 0;
@@ -519,6 +527,8 @@
           type: shell, color: opts.color, colors: era.fwColors, combo: this.combo,
           scale: brick.type === 'furnace' ? 1.35 : 0.95
         });
+        if (this.fireworks.getQuality() > 0.31) this.debris.shatter(brick, this.eraId, brick.type === 'furnace');
+        if (brick.type === 'furnace' && !this.calmMode) this.hitStopTimer = Math.max(this.hitStopTimer, 0.035);
         if (this.stage) this.stage.pulse(opts.color || era.fwColors[0], 0.05);
         if (this.lightRig && this.eraId === 'asia') this.lightRig.blast(brick.x, brick.y, era.fwColors[this.combo % era.fwColors.length]);
       }
@@ -592,10 +602,7 @@
 
     this.stage.applyEra(nextId, nextId === 'ny' && !this.rippedOpen);
     if (this.world) { this.world.buildWall(nextId); this.eraBrickTotal = this.world.initialCount || 1; }
-    if (this.frameBars) {
-      var fCol = parseInt(String(era.frame || '#FFFFFF').replace('#', ''), 16) || 0xffffff;
-      for (var fi = 0; fi < this.frameBars.length; fi++) this.frameBars[fi].setFillStyle(fCol, 1);
-    }
+    this.skinEra(nextId);
     this.bat = this.makeBatSprite(nextId);
     this.pruneBallsTo(1);
     this.balls.forEach(function (b) { if (b.sprite) b.sprite.setTexture('ball_' + nextId); });
@@ -609,16 +616,29 @@
     this.showCallout(era.name.toUpperCase(), '#FFD93D');
     return true;
   };
+  // Frame, buttons and screen effects of an era
+  PlayScene.prototype.skinEra = function (era) {
+    var self = this;
+    this.frame.setEra(era);
+    [['surgeBtn', '#15803D'], ['muteBtn', '#2A3A5C'], ['guideBtn', '#2A3A5C']].forEach(function (b) { GB.EraFrame.skinButton(self, self[b[0]], era, b[1]); });
+    this.debris.setEra();
+    if (!this.halos) this.halos = [0, 1, 2, 3].map(function () { return self.add.image(0, 0, 'halo').setBlendMode(Phaser.BlendModes.ADD).setDepth(8).setVisible(false); });
+    this.haloOn = era === 'vietnam' || era === 'asia';   // light only blooms once games could do it
+    this.halos.forEach(function (h) { h.setTint(era === 'asia' ? 0xffa050 : 0x3cc8ff).setVisible(false); });
+  };
+  PlayScene.prototype.updateHalos = function () {
+    if (!this.haloOn) return;
+    for (var i = 0; i < this.halos.length; i++) { var b = this.balls[i]; this.halos[i].setVisible(!!b); if (b) this.halos[i].setPosition(b.x, b.y).setAlpha(b.power ? 1 : 0.6); }
+  };
   PlayScene.prototype.triggerTear = function (nextEraId) {
     if (this.ended || this.tearing) return false;
     var next = nextEraId && ERAS[nextEraId] ? nextEraId : this.nextEraId();
     if (!next || next === this.eraId) return false;
-    var from = this.eraId;
-    UI.clearedErasAdd(from);
+    UI.clearedErasAdd(this.eraId);
     this.tearing = true;
     this.switchEra(next);
     this.tearing = false;
-    if (GB.Stages && GB.Stages.playTransition) GB.Stages.playTransition(this, from, next, this.calmMode, this.fireworks, function () {});
+    GB.EraFrame.transition(this, next, this.calmMode, function () {});
     return true;
   };
   PlayScene.prototype.jumpEra = function (eraId) {
@@ -729,6 +749,10 @@
     }
 
     this.moveBatByKeys(dt);
+    this.trackFlick(rawDt);
+    this.updateHalos();
+    this.debris.update(dt);
+    this.stage.setLit(clamp(this.banked / this.demand, 0, 1));
     this.updateBatVisuals(dt);
     if (this.stage) this.stage.update(dt, this.batX, this.calmMode);
     if (this.world) {
@@ -741,7 +765,7 @@
         for (var nb = 0; nb < this.balls.length; nb++) {
           if (this.balls[nb].huge) {
             this.balls[nb].huge = false; this.balls[nb].piercing = false;
-            if (this.balls[nb].sprite && this.balls[nb].sprite.setDisplaySize) this.balls[nb].sprite.setDisplaySize(36, 36);
+            if (this.balls[nb].sprite && this.balls[nb].sprite.setDisplaySize) this.balls[nb].sprite.setDisplaySize(this.ballSize(this.balls[nb]), this.ballSize(this.balls[nb]));
           }
         }
       }
@@ -749,7 +773,7 @@
 
     if (this.weapons) this.weapons.update(dt);
     if (this.challenges) this.challenges.update(dt, this.balls, { x: this.batX, y: GEO.BAT_Y, w: this.batW, h: GEO.BAT_H });
-    if (this.bosses) this.bosses.update(dt, this.balls, { x: this.batX, y: GEO.BAT_Y, w: this.batW, h: GEO.BAT_H }, this.calmMode);
+    if (this.bosses) this.bosses.update(dt, this.balls, { x: this.batX, y: GEO.BAT_Y, w: this.batW, h: GEO.BAT_H, flick: this.batFlick }, this.calmMode);
     this.updateBalls(dt);
     if (this.lightRig) this.lightRig.update(dt, this.balls);
     if (this.fireworks) this.fireworks.update(rawDt);

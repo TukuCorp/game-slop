@@ -8,6 +8,15 @@
   var MIN_CLIMB = 0.34;     // |vy| is never under this share of the speed (20 degrees), so no ball can stay level
   var IDLE_RESCUE = 5.5;    // seconds without touching the bat or doing damage before a ball is sent home
 
+  // What a ball measures on screen
+  P.ballSize = function (b) { return b.beam ? 18 : b.huge ? GEO.BALL * 2 : GEO.BALL * 1.28; };
+  // Bat speed over the last 80 ms, whatever moves it: mouse, thumb or keys
+  P.trackFlick = function (dt) {
+    var log = this.batLog || (this.batLog = []);
+    log.push({ x: this.batX, dt: dt });
+    for (var sum = 0, i = log.length - 1; i > 0; i--) { sum += log[i].dt; if (sum >= 0.08) { log.splice(0, i - 1); break; } }
+    this.batFlick = sum > 0.02 ? (this.batX - log[0].x) / Math.max(0.06, sum) : 0;
+  };
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   // Runs once a frame, after wind, sine, portals, turbines and bosses have had their say.
@@ -40,13 +49,13 @@
     var liveCount = 0;
     for (var i = 0; i < this.balls.length; i++) if (!this.balls[i].dead) liveCount++;
     if (liveCount >= (CFG.maxBalls || 30)) return null;
-    var disp = opts.beam ? 18 : (opts.huge ? 64 : 36);
+    var disp = this.ballSize(opts);
     var sprite = this.add.image(x, y, 'ball_' + this.eraId).setDisplaySize(disp, disp).setDepth(45);
     var ball = {
       x: x, y: y, vx: vx, vy: vy, sprite: sprite,
       piercing: !!opts.piercing, huge: !!opts.huge, beam: !!opts.beam,
       life: opts.beam ? 1.4 : 0, portalCd: 0, turbineCd: 0, batCd: 0, bossHitCd: 0,
-      squash: 0, dead: false, prevX: x, prevY: y
+      squash: 0, dead: false, power: 0, scored: false, prevX: x, prevY: y
     };
     this.balls.push(ball);
     return ball;
@@ -89,12 +98,20 @@
       var b = this.balls[i];
       if (b.dead || b.beam || kept >= keepN) { this.removeBall(b); continue; }
       kept++;
-      b.piercing = false; b.huge = false; b.parked = false;
+      b.piercing = false; b.huge = false; b.parked = false; b.power = 0;
       b.y = Math.min(b.y, GEO.BAT_Y - 220); b.vy = -Math.abs(b.vy || CFG.ballSpeed);
-      if (b.sprite && b.sprite.setDisplaySize) b.sprite.setDisplaySize(36, 36);
+      if (b.sprite && b.sprite.setDisplaySize) b.sprite.setDisplaySize(this.ballSize(b), this.ballSize(b));
     }
     if (!this.hasLiveRealBall()) this.spawnServeBall();
   };
+  P.onPowerShot = function (b) {
+    UI.audioPlay('power', this.eraId);
+    this.triggerShake(0.007, 90);
+    if (!this.calmMode) this.hitStopTimer = 0.03;
+    if (this.callouts && this.callouts.showPop) this.callouts.showPop('POWER SHOT', b.x, GEO.BAT_Y - 110, '#FF9F1C');
+    if (this.fireworks) this.fireworks.burst(b.x, GEO.BAT_Y - 30, { type: 'palm', color: 0xff9f1c, scale: 0.9 });
+  };
+  P.onPowerSpent = function (b) { if (this.fireworks) this.fireworks.burst(b.x, b.y, { type: 'ring', color: 0xff9f1c, scale: 0.8 }); };
   P.updateBalls = function (dt) {
     var r = GEO.BALL / 2, allBricks = this.world ? this.world.bricks : [];
     var canBreak = !(this.world && this.world.effects.curtail > 0);
@@ -125,7 +142,7 @@
       var dist = this.ballSpeedOf(b) * dt;
       var stepPx = this.balls.length >= 12 ? 24 : 14;
       var steps = Math.min(this.balls.length >= 12 ? (this._throttled ? 3 : 5) : 16, Math.max(1, Math.ceil(dist / stepPx)));
-      var sdt = dt / steps, br = b.beam ? 8 : (b.huge ? 30 : r);
+      var sdt = dt / steps, br = b.beam ? 8 : (b.huge ? GEO.BALL * 0.9 : r);
       var top = GEO.BAT_Y - GEO.BAT_H / 2, bot = GEO.BAT_Y + GEO.BAT_H / 2;
 
       for (var s = 0; s < steps && !b.dead; s++) {
@@ -137,13 +154,15 @@
         if (b.vy > 0 && b.batCd <= 0 && !b.beam && b.y + br >= top && b.y - br <= bot) {
           if (b.x + br > this.batX - this.batW / 2 && b.x - br < this.batX + this.batW / 2) {
             var off = clamp((b.x - this.batX) / (this.batW / 2), -1, 1);
-            this.bankVolley(off);
+            this.landBall(b, off);
+            var flick = !b.huge && Math.abs(this.batFlick || 0) >= CFG.flickSpeed * GEO.SX;
+            b.power = flick ? CFG.powerBricks : 0;
             if (Math.abs(off) < 0.05) off = (b.vx < 0 ? -1 : 1) * 0.05;   // never a dead straight ball that repeats itself
             var ang = off * (Math.PI / 3), sp = clamp(this.ballSpeedOf(b) + (CFG.rallySpeedStep || 18), CFG.ballSpeedMin, CFG.ballSpeedMax);
             b.vx = Math.sin(ang) * sp; b.vy = -Math.cos(ang) * sp;
             b.y = top - br - 1; b.batCd = 0.08; b.idle = 0; b.homeX = null;
             this.batSquash = 1.0; b.squash = 1.0;
-            UI.audioPlay('hit', this.eraId);
+            if (flick) this.onPowerShot(b); else UI.audioPlay('hit', this.eraId);
           }
         }
 
@@ -159,7 +178,8 @@
           }
           if (brick) {
             var px = (brick.w / 2 + br) - Math.abs(b.x - brick.x), py = (brick.h / 2 + br) - Math.abs(b.y - brick.y);
-            var piercing = (b.piercing || b.beam) && canBreak;
+            var plough = b.power > 0 && canBreak && !brick.locked;
+            var piercing = (b.piercing || b.beam || plough) && canBreak;
             if (!piercing) {
               var side = b.x < brick.x ? -1 : 1, face = b.y < brick.y ? -1 : 1, outX = b.x + side * px;
               var beside = this.world.brickAt(brick.row, brick.col + side);
@@ -169,7 +189,8 @@
             }
             if (canBreak) {
               var hpWas = brick.hp;
-              this.world.hitBrick(brick, b.huge && !b.beam ? 2 : 1, { piercing: piercing, ball: b });
+              this.world.hitBrick(brick, plough ? 4 : b.huge && !b.beam ? 2 : 1, { piercing: piercing, ball: b, power: plough });
+              if (plough && --b.power === 0) this.onPowerSpent(b);
               if (!brick.alive || brick.hp < hpWas) b.idle = 0;
             }
             if (b === this.aimBall) this.aimTimer = 0;
@@ -181,17 +202,17 @@
       if (b.sprite) {
         b.sprite.setPosition(b.x, b.y);
         if (!this.calmMode && b.squash > 0.01 && b.sprite.setDisplaySize) {
-          var disp = b.beam ? 18 : (b.huge ? 64 : 36), bsq = b.squash * 0.22;
+          var disp = this.ballSize(b), bsq = b.squash * 0.22;
           b.sprite.setDisplaySize(disp * (1 + bsq), disp * (1 - bsq * 0.7));
           b._squashed = true;
         } else if (b._squashed && b.sprite.setDisplaySize) {
-          var disp0 = b.beam ? 18 : (b.huge ? 64 : 36);
+          var disp0 = this.ballSize(b);
           b.sprite.setDisplaySize(disp0, disp0);
           b._squashed = false;
         }
       }
       if (drawTrails) {
-        this.trailGfx.lineStyle(b.huge ? 18 : 9, b.huge ? 0xa3ff33 : 0xffffff, 0.35);
+        this.trailGfx.lineStyle(b.huge || b.power ? 18 : 9, b.huge ? 0xa3ff33 : b.power ? 0xff9f1c : 0xffffff, b.power ? 0.7 : 0.35);
         this.trailGfx.lineBetween(b.prevX, b.prevY, b.x, b.y);
       }
       if (!b.beam && b.y - r > GEO.FY1) {

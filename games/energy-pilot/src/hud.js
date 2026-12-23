@@ -44,8 +44,8 @@
     live.mw = say(CX - 40, 127, '0', 52, 0xffffff, 1, 53);
     live.x = say(CX, 127, 'x', 44, 0xffffff, 0.5, 53);
     live.mult = say(CX + 40, 127, '1', 52, 0xffffff, 0, 53);
-    var sweepBack = rectAt(CX - 300, 230, 600, 44, 0x000000, 49).setVisible(false), sweepFill = rectAt(CX - 300, 230, 600, 44, 0xb45309, 49).setVisible(false);
-    var sweepText = say(CX, 231, '', 36, 0xffffff, 0.5, 50); sweepText.setVisible(false);
+    var sweepBack = rectAt(CX - 300, 262, 600, 44, 0x000000, 49).setVisible(false), sweepFill = rectAt(CX - 300, 262, 600, 44, 0xb45309, 49).setVisible(false);
+    var sweepText = say(CX, 263, '', 36, 0xffffff, 0.5, 50); sweepText.setVisible(false);
     var bumpMw = 0, bumpMult = 0;
 
     function drawPanel(era, classic) {
@@ -74,7 +74,7 @@
       for (var i = 0; i < GB.CardArt.SLOTS; i++) {
         var s = spot(i), c = cards[i];
         var o = c ? scene.add.image(s.x, s.y, GB.CardArt.texture(scene, c.id, c.lvl, 'chip', 380, 252)).setDisplaySize(s.w, s.h)
-          : scene.add.rectangle(s.x, s.y, s.w - 10, s.h - 10, 0x000000, 0.35).setStrokeStyle(4, 0xffffff, 0.22);
+          : scene.add.rectangle(s.x, s.y, s.w, s.h, 0x000000, 0);   // an empty place shows nothing
         o.setDepth(46);
         dock.push({ img: o, x: s.x, y: s.y, w: s.w, h: s.h, t: 0, full: !!c });
       }
@@ -170,21 +170,21 @@
   // ---------- callouts: one main lane between wall and bat, plus small pops where things happen ----------
   function createCallouts(scene) {
     var LANE_Y = 1330, POPS = 4;
-    var bg = scene.add.rectangle(GEO.CX, LANE_Y, 420, 84, 0x05070d, 0.86).setDepth(76).setVisible(false);
     var main = GB.Look.text(scene, 'ny', GEO.CX, LANE_Y, '', 58).setDepth(77).setVisible(false), life = 0, MAX = 1.15, pops = [], cursor = 0;
     for (var i = 0; i < POPS; i++) pops.push({ t: GB.Look.text(scene, 'ny', -500, -500, '', 44).setDepth(78).setVisible(false), life: 0 });
     function int(c) { return typeof c === 'number' ? c : parseInt(String(c || '#FFD93D').slice(1), 16); }
 
     function show(text, color) {
-      var str = String(text || '').slice(0, 30), c = int(color), size = 58;
+      var str = String(text || '').slice(0, 30), c = int(color), size = GEO.LAND ? 104 : 80;
       main.setFont('font_' + scene.eraId, size); GB.Look.setText(main, str);
-      if (main.width > 940) main.setFontSize(Math.floor(size * 940 / main.width));
+      if (main.width > 980 * Math.sqrt(GEO.SX)) main.setFontSize(Math.floor(size * 980 * Math.sqrt(GEO.SX) / main.width));
       main.setTint(c).setVisible(true);
-      bg.setSize(main.width + 60, 84).setOrigin(0.5, 0.5).setStrokeStyle(scene.eraId === 'asia' || scene.eraId === 'vietnam' ? 2 : 5, c, 0.95).setVisible(true);
       life = MAX;
     }
-    function showPop(text, x, y, color) {
-      var p = pops[cursor]; cursor = (cursor + 1) % POPS;
+    function showPop(text, x, y, color, tag) {   // pops with the same tag replace each other, so a chain counts up in one place
+      var p = tag && pops.filter(function (q) { return q.life > 0 && q.tag === tag; })[0];
+      if (!p) { p = pops[cursor]; cursor = (cursor + 1) % POPS; }
+      p.tag = tag;
       p.t.setFont('font_' + scene.eraId, 44); GB.Look.setText(p.t, String(text).slice(0, 14));
       p.x = clamp(x, GEO.FX0 + 90, GEO.FX1 - 90); p.y = clamp(y, 280, 1480); p.life = 0.55;
       p.t.setTint(int(color)).setPosition(p.x, p.y).setVisible(true);
@@ -193,8 +193,8 @@
       if (life > 0) {
         life -= dt;
         var t = 1 - life / MAX, sc = t < 0.12 && !scene.calmMode ? 1.25 - t / 0.12 * 0.25 : 1, al = t > 0.75 ? Math.max(0, (1 - t) / 0.25) : 1;
-        main.setScale(sc).setAlpha(al); bg.setScale(sc).setAlpha(al * 0.88);
-        if (life <= 0) { main.setVisible(false); bg.setVisible(false); }
+        main.setScale(sc).setAlpha(al);
+        if (life <= 0) main.setVisible(false);
       }
       pops.forEach(function (p) {
         if (!(p.life > 0)) return;
@@ -203,7 +203,7 @@
         if (p.life <= 0) p.t.setVisible(false);
       });
     }
-    function clear() { life = 0; main.setVisible(false); bg.setVisible(false); pops.forEach(function (p) { p.life = 0; p.t.setVisible(false); }); }
+    function clear() { life = 0; main.setVisible(false); pops.forEach(function (p) { p.life = 0; p.t.setVisible(false); }); }
     return { show: show, showPop: showPop, update: update, clear: clear, destroy: clear };
   }
 

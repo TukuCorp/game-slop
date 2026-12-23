@@ -36,7 +36,7 @@
     rect.setStrokeStyle(4, 0xffffff, 0.9);
     function btnScale(t) { return (String(t || '').length * 18) <= (w - 34) ? 3 : 2; }
     var btn = {
-      rect: rect, text: drawLabel(text), label: label, depth: depth, cb: cb,
+      rect: rect, text: drawLabel(text), str: text, label: label, depth: depth, cb: cb,
       setLabel: function (t) { if (btn.text) btn.text.destroy(); btn.text = drawLabel(t); },
       destroy: function () { rect.destroy(); if (btn.text) btn.text.destroy(); }
     };
@@ -132,7 +132,6 @@
     try { if (GB.Render && GB.Render.initTextures) GB.Render.initTextures(this); } catch (e) {}
     try { if (GB.Fireworks && GB.Fireworks.ensureTextures) GB.Fireworks.ensureTextures(this); } catch (e) {}
     try { if (GB.Weapons && GB.Weapons.ensureWeaponTextures) GB.Weapons.ensureWeaponTextures(this); } catch (e) {}
-    try { if (GB.Bosses && GB.Bosses.ensureFallbackBossTextures) GB.Bosses.ensureFallbackBossTextures(this); } catch (e) {}
     this.scene.start('TitleScene');
   };
 

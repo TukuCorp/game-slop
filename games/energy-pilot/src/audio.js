@@ -134,6 +134,14 @@
         if ((combo || 0) >= 6) tone(f * 1.5, t0 + 0.02, 0.11, 'sine', 0.1, null);
       } else if (event === 'brickHit') {
         note(era, semi(base, 2), t0, 0.05, 0.12);
+      } else if (event === 'link') {   // each link of a chain reaction is one note higher
+        note(era, semi(base, 7 + SCALE[Math.min(SCALE.length - 1, run)]), t0, 0.13, 0.2);
+        tone(semi(base, -5 + SCALE[Math.min(SCALE.length - 1, run)]), t0, 0.16, 'sine', 0.14, null);
+        if (era !== 'ny') noise(t0, 0.12, 0.15, 700 + run * 120, 0.8, 'lowpass');
+      } else if (event === 'power') {
+        tone(150, t0, 0.2, 'sawtooth', 0.22, 620);
+        noise(t0, 0.16, 0.2, 1200, 0.8, 'bandpass');
+        note(era, semi(base, 19), t0, 0.12, 0.16);
       } else if (event === 'rocketLaunch') {
         tone(340, t0, 0.22, 'sine', 0.12, 1480);
         noise(t0, 0.18, 0.16, 2600, 1.5, 'bandpass');
@@ -167,6 +175,10 @@
       } else if (event === 'bossHit') {
         tone(180, t0, 0.12, 'triangle', 0.22, 70);
         noise(t0, 0.09, 0.14, 700, 1.0, 'bandpass');
+      } else if (event === 'partBreak') {
+        noise(t0, 0.4, 0.28, 520, 0.7, 'lowpass');
+        tone(300, t0, 0.35, 'sawtooth', 0.2, 48);
+        seq(era, [12, 7, 16], 0.05, 0.2, 0.16);
       } else if (event === 'bossCrit') {
         tone(880, t0, 0.16, 'square', 0.16, 1760);
         tone(160, t0, 0.18, 'sine', 0.24, 55);

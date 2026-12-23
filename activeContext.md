@@ -80,3 +80,55 @@ Limits kept: one-control bat, 9 MB single file, 1000 lines per source file, free
 - **Play review** found 10 points. Fixed: the swap screen shows the new card and every rule, a missed demand is spelled out on the card screen, boss and challenge names are twice as large on phones, "Keep 8 Balls Alive" is now "Hit the Storm Cells" (what it always asked for), split balls no longer fly as one, the bar holds the last payout, a lost run ends on its own era's backdrop, Asia is brighter.
 - **Sparkle mark:** the image generator's small sparkle is painted out of both titles and all 12 backdrops (owner's call, 2026-12-22; check: `.verify/checks/check_marks_gone.py`).
 - **Left alone:** drops can bunch up on phones. Sound and feel need a human ear and hand; a real phone has not been tried.
+
+## 2026-12-23 The ball matters, the city lights up
+
+Owner: "make the visual and gameplay significantly better".
+
+### Found before planning (built game, bot runs: 4 per layout and bat style, plus live desktop frames)
+| | Desktop | Phone | Target |
+|---|---|---|---|
+| Bricks broken by weapons, not the ball | 70% | 77% | 40% or less |
+| Ball returns that scored nothing | 59% | 44% | 25% or less |
+| Supply / demand, careless bat | 2.58 | 3.61 | |
+| Supply / demand, bat that aims | 2.62 | 3.71 | at least 1.6x the careless bat |
+| Run time in gaps over 1 s where nothing breaks or pays | 62% | 53% | 35% or less |
+- Only the ball builds MULT, but weapons do most of the breaking, cracking a tough brick scores nothing, and any ball that lands cashes in the hand of all the others.
+- `fireworks.js` cuts itself to 62% when a frame takes over 16.5 ms. A steady 60 fps is 16.7 ms, so fireworks have never run at full strength on a 60 Hz screen. The pool is 160 sprites.
+- Backdrops are still pictures, dimmed by about a third. Frame, buttons, callout boxes, empty card slots, turbines and portals are flat shapes on top of painted art. Bosses are one swaying picture with a crosshair.
+
+### Plan (go-ahead given 2026-12-23 ("Go with all"))
+The list is the floor. The bat stays the only control.
+- [x] S0 Turn the bot probe into `.verify/checks/check_ball_matters.py` with the targets above; confirm it fails today
+- [x] S1 Ball: flick the bat as the ball lands for a power shot that ploughs through bricks; faster, bigger ball; cracks score; a ball only cashes in what it hit
+- [x] S2 Chain reactions: gas runs along its row, oil burns downward, furnaces blow up their neighbours; each link adds MULT with a rising note. Walls laid out so there is a best brick to aim at
+- [x] S3 Weapons: about half as many drops, each one bigger, so a catch is an event
+- [x] S4 Bosses: art cut into moving parts, armour to break off, attacks the bat can knock back for damage
+- [x] S5 The city lights up: each backdrop starts dark and drained, and regains light and colour as supply nears demand; lamps, smoke, water, turbines and trains move
+- [x] S6 Effects: full-strength fireworks, bigger pool, brick debris, impact frames; glow and bloom only from the HD era on, stepped down on slow phones
+- [x] S7 Frame, score bar, buttons, callouts and era change redrawn per era; painted turbines and portals; key list only while paused
+- [x] S8 Retune to 10 to 12 minutes, full bot runs in both layouts, screenshots of every stage, fresh-context review, old checks still pass
+
+Limits kept: era-by-era look, painted backdrops and bosses, green round = catch and red spiked = dodge, calm mode, 9 MB single file (8.2 MB now), 1000 lines per source file, free tools only.
+Out of scope: new eras, new cards, new music, deploy (asked separately).
+
+### Results (2026-12-23, deployed to `docs/gridbreaker/`; checks in `.verify/ball-first.json`)
+Medians of 6 seeds per bat (`check_ball_matters.py 6`). "Before" is the build at eb1245c, 2 bats, same definitions.
+
+| | Desktop before | Desktop now | Phone before | Phone now | Target |
+|---|---|---|---|---|---|
+| Bricks broken by weapons | 71% | 22% | 74% | 31% | 40% or less |
+| Returns that scored nothing | 53% | 25% (just over) | 32% | 21% | 25% or less |
+| Aiming bat against careless bat | 0.97x | 1.55x | 1.00x | 1.53x | 1.6x |
+| Quiet time | 64% | 43% | 56% | 41% | 35% or less |
+| Challenges won by the aiming bat | not measured | 67% | not measured | 75% | 40% or more |
+| Run length, careless / aiming, min | | 11.6 / 8.7 | | 10.5 / 9.1 | 10 to 12 |
+
+- **Missed:** quiet time in both layouts; aiming and desktop empty returns by a hair. An equally exact bat that does not aim gets most of the way: aiming alone is worth 1.3x.
+- **Found on the way:** challenges were won 2 times in 144 (Niagara asked for more orbs than could land), so FRENZY almost never fired. Bigger targets, lower goals. Early in the day's tuning the desktop ball outran the keys; key speed went up 20% and the ball came back to 3% over the phone's.
+- **Fresh-context review:** 4 findings, all fixed. Backdrop off-centre after a resize, ball glow missing from the second run on, shrunken bat carried into a new run (cases in `check_menus.py`, seen failing first), and the aim target mixed up exactness with aiming (a third, steady bat now separates them).
+- **Speed:** the lamp map was sent to the graphics card every frame; now 10 times a second. Fireworks cut back sooner on slow devices. 4x CPU throttle: 37, 41, 35, 20, 33, 35, 33, 36 fps in eight runs against a floor of 30, so slow phones can still dip in the heaviest barrage; the old build ran 27 to 52 in the same scene. Desktop 61.
+- **Differs from the plan:** halo sprites instead of full-screen bloom (it cost 7 to 12 ms a frame); water, mist and lamps move, trains and smoke do not; any scoring ball banks the whole shared volley. Quiet time counts a payout as an event, for both builds.
+- **Added rules:** new ball at a 7-link chain and at a torn-off boss part; 3 balls in challenges; power-shot bricks at MULT x5; higher demands, 1.4x more on phones; the triple-pay countdown starts with 20% (desktop) or 11% (phone) of the wall left.
+- **Full real-time runs:** keyboard win in 675 s, 18 beats, on the build before the last edit; phone: `OK win in 429s, 18 beats` on the final build. A challenge now lasts at least 7 s (was 9.5 s; 5 s flew by).
+- The balance numbers were taken just before the last two speed fixes, which change drawing only, and before the 7 s challenge minimum.

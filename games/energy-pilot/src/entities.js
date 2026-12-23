@@ -93,7 +93,7 @@
     }
 
     W.buildWall = function (eraId) {
-      W.destroyAll();
+      W.destroyAll(); W.clearChains();
       W.eraId = eraId; W.effects = {}; W.armed = {}; W.drops = []; W.enemies = [];
       W.bricks = []; W.brickMap = new Map(); W.specs = []; W.time = 0; W.eraBricksBroken = 0;
       W.smogCd = 0; W.firstCounterDone = {};
@@ -133,7 +133,9 @@
       }
       return spawned > 0;
     };
+    GB.Chains.attach(W, function (run) { if (W.hooks.onChainLink) W.hooks.onChainLink(run); });
     W.clearWallOnly = function () {
+      W.clearChains();
       W.bricks.forEach(destroyObj);
       W.bricks = [];
       W.brickMap = new Map();
@@ -180,14 +182,8 @@
       opts = opts || {};
       brick.alive = false;
       destroyObj(brick);
-      audio('brickBreak');
-      if (brick.type === 'gas' && !opts.fromBlast) {
-        for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
-          if (!dr && !dc) continue;
-          var nb = W.brickAt(brick.row + dr, brick.col + dc);
-          if (nb && nb.alive) W.hitBrick(nb, 1, { fromBlast: true, shell: 'peony' });
-        }
-      }
+      if (!opts.link) audio('brickBreak');
+      W.ignite(brick, opts);
       var inClassic = isClassic() && W.eraId === 'ny';
       if (!inClassic && brick.type === 'oil' && Math.random() < 0.22 && !W.enemies.some(function (e) { return e.type === 'slick'; })) W.spawnEnemy('slick');
       if (!inClassic && brick.type === 'coal' && Math.random() < 0.28) leakSmog(brick.x, brick.y, false);
@@ -216,6 +212,7 @@
       brick.hitBounce = 1.0;
       audio('brickHit');
       dress(brick);
+      if (W.hooks.onBrickCracked) W.hooks.onBrickCracked(brick, dmg, opts);
       return false;
     };
 
@@ -285,7 +282,7 @@
     W.boostBallsNuclear = function () {
       var bs = balls();
       var b = bs[0] || (W.hooks.addBall ? W.hooks.addBall(W.hooks.getBatX ? W.hooks.getBatX() : GEO.CX, GEO.BAT_Y - 120, 80, -CFG.ballSpeed, {}) : null);
-      if (b) { b.piercing = true; b.huge = true; if (b.sprite && b.sprite.setScale) b.sprite.setScale(2.0); }
+      if (b) { b.piercing = true; b.huge = true; if (b.sprite && b.sprite.setDisplaySize) b.sprite.setDisplaySize(GEO.BALL * 2, GEO.BALL * 2); }
     };
 
     function applyOnce(id, opts) {
@@ -410,11 +407,14 @@
     // ---------- era twists ----------
     function updateTwist(dt) {
       var tw = W.twist, gfx = W.twistGfx;
+      if (!tw && W.twistArt) { W.twistArt.destroy(); W.twistArt = null; W.artFor = null; }
       if (!tw || !gfx) return;
       var bs = balls();
       // Skip redundant static portal/drop redraws on odd frames when busy
       W._twFrame = (W._twFrame || 0) + 1;
       var redraw = (W._twFrame % 2 === 1) || (bs.length <= 8);
+      if (W.artFor !== tw) { if (W.twistArt) W.twistArt.destroy(); W.twistArt = GB.EraFrame.twistArt(scene, tw, W.eraId); W.artFor = tw; }
+      W.twistArt.update(dt, tw, W.time);
       if (redraw) gfx.clear();
       if (tw.kind === 'sine') {
         tw.phase += dt * 2.4;
@@ -438,16 +438,13 @@
           if (tw.timer <= 0) { tw.state = 'gust'; tw.timer = 2; }
         } else {
           tw.timer -= dt;
-          var gustMul = W.bricksRemaining() > 0 ? 440 : 120;
+          var gustMul = W.bricksRemaining() > 0 ? 240 : 120;
           bs.forEach(function (b) { if (!b.beam) { b.vx += tw.dir * gustMul * dt; renormalize(b); } });
           gfx.lineStyle(5, 0x2f9bff, 0.75);
           for (var i2 = 0; i2 < 5; i2++) { var yy = 920 + i2 * 70; gfx.lineBetween(GEO.fx(180), yy, GEO.fx(900), yy); }
           if (tw.timer <= 0) { tw.state = 'idle'; tw.timer = 3.5; }
         }
         tw.turbines.forEach(function (t) {
-          gfx.lineStyle(5, 0xffffff, 0.88);
-          for (var k = 0; k < 3; k++) { var a = tw.angle + k * 2.094; gfx.lineBetween(t.x, t.y, t.x + Math.cos(a) * 68, t.y + Math.sin(a) * 68); }
-          gfx.fillStyle(0x2f9bff, 1); gfx.fillCircle(t.x, t.y, 13);
           if (W.bricksRemaining() > 0) bs.forEach(function (b) {
             b.turbineCd = Math.max(0, (b.turbineCd || 0) - dt);
             var ddx = b.x - t.x, ddy = b.y - t.y, dist = Math.hypot(ddx, ddy);
@@ -461,13 +458,6 @@
           });
         });
       } else if (tw.kind === 'portals') {
-        if (redraw) {
-          [[tw.a, 0x00c2ff], [tw.b, 0xff9f1c]].forEach(function (p) {
-            var c = p[0], col = p[1];
-            gfx.lineStyle(8, col, 0.92); gfx.strokeCircle(c.x, c.y, 64);
-            gfx.lineStyle(3, 0xffffff, 0.8); gfx.strokeCircle(c.x, c.y, 46);
-          });
-        }
         bs.forEach(function (b) {
           b.portalCd = Math.max(0, (b.portalCd || 0) - dt);
           if (b.portalCd > 0 || b.beam) return;
@@ -567,7 +557,7 @@
     W.update = function (dt) {
       if (!dt || dt <= 0) return;
       W.time += dt;
-      updateEffects(dt); updateDrops(dt); updateEnemies(dt); updateTwist(dt);
+      updateEffects(dt); W.updateChains(dt); updateDrops(dt); updateEnemies(dt); updateTwist(dt);
     };
     W.isFrozenRefills = function () { return (W.effects.curtail > 0) || (W.effects.bossRefillPaused > 0); };
     W.getActiveEffects = function () {

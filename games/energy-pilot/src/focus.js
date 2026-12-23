@@ -95,14 +95,15 @@
     var rows = [['ARROWS', 'MOVE'], ['SHIFT', 'SLOW'], ['SPACE', 'SURGE'], ['P', 'PAUSE'], ['G', 'GUIDE'], ['M', 'SOUND'], ['F', 'FULL SCREEN']];
     var objs = [], x = GEO.FX0 - 36 - 200;
     rows.forEach(function (r, i) {
-      objs.push(UI.textImage(scene, 'lk' + i, r[0], '#FFD93D', 4, x, 620 + i * 120, 'D57').setDepth(6));
-      objs.push(UI.textImage(scene, 'la' + i, r[1], '#D6DCE8', 3, x, 666 + i * 120, 'D57').setDepth(6));
+      objs.push(UI.textImage(scene, 'lk' + i, r[0], '#FFD93D', 4, x, 620 + i * 120, 'D57').setDepth(90));
+      objs.push(UI.textImage(scene, 'la' + i, r[1], '#D6DCE8', 3, x, 666 + i * 120, 'D57').setDepth(90));
     });
-    var shownFor = 0;
-    return { update: function () {
-      if (shownFor === GEO.VW) return;
-      shownFor = GEO.VW;
-      var show = (GEO.VW - (GEO.FX1 - GEO.FX0)) / 2 - 36 >= 320;
+    var shownFor = '';
+    return { update: function () {   // only while the game is paused
+      var now = GEO.VW + (scene.pauseMenu ? 'p' : '');
+      if (shownFor === now) return;
+      shownFor = now;
+      var show = !!scene.pauseMenu && (GEO.VW - (GEO.FX1 - GEO.FX0)) / 2 - 36 >= 320;
       objs.forEach(function (o) { o.setVisible(show); });
     } };
   }

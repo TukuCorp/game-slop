@@ -91,8 +91,22 @@ with sync_playwright() as pw:
     key(p, 'p')
     assert p.evaluate(S + '.paused'), 'could not pause in niagara'
     p.set_viewport_size({'width': 1900, 'height': 900}); p.wait_for_timeout(500)
-    fit = p.evaluate("() => [" + S + ".children.list.find(o => o.texture && o.texture.key.startsWith('bg-') && o.visible).displayWidth, GB.GEO.VW]")
+    fit = p.evaluate("() => [" + S + ".children.list.find(o => (o.type === 'Shader' || (o.texture && o.texture.key.startsWith('bg-'))) && o.visible).displayWidth, GB.GEO.VW]")
     ok('pause: backdrop still fills a widened window', fit[0] >= fit[1], fit)
+    edge = p.evaluate("() => { const o = " + S + ".children.list.find(o => o.type === 'Shader' && o.visible), g = GB.GEO; return o ? [o.x - o.displayOriginX * o.scaleX - (g.CX - g.VW / 2), o.x + (o.width - o.displayOriginX) * o.scaleX - (g.CX + g.VW / 2)] : [0, 0]; }")
+    ok('pause: no bare strip beside the backdrop', edge[0] <= 1 and edge[1] >= -1, edge)
+    p.context.close()
+
+    # A second run starts clean (2026-12-23 review)
+    p = open_page()
+    key(p, 'Enter', 900)
+    p.evaluate("() => { __GB_TEST__.setUnlimitedLives(true); __GB_TEST__.jumpEra('asia'); }"); p.wait_for_timeout(1500)
+    p.evaluate("() => { const s = " + S + "; s.batShockTimer = 3; s.scene.restart({ unlimitedLives: true }); }"); p.wait_for_timeout(700)
+    shock = p.evaluate(S + '.batShockTimer')
+    ok('second run: the bat is not still shrunk', not shock, shock)
+    p.evaluate("() => __GB_TEST__.jumpEra('asia')"); p.wait_for_timeout(1500)
+    halo = p.evaluate("() => (" + S + ".halos || []).filter(h => h.scene && h.visible).length")
+    ok('second run: the ball glows in Asia', halo > 0, halo)
     p.context.close()
 
     # 2 and 5. End screen

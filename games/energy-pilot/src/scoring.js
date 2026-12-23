@@ -1,5 +1,6 @@
 // Volley scoring, era demand and the way a wall ends. Mixed into PlayScene by game.js.
-// A volley runs from bat to bat. Bricks add MW, ball hits add MULT, and the bat banks MW x MULT toward the era's demand.
+// A volley runs until a ball that hit something is back on the bat. Bricks and cracks add MW, bricks broken by the ball or its
+// chain reactions add MULT, and the bat banks MW x MULT toward the era's demand.
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
@@ -7,9 +8,10 @@
   var P = (GB.PlayScoring = {});
 
   var BRICK_MW = { coal: 30, gas: 20, oil: 10, furnace: 60 };
+  var CRACK_MW = { coal: 8, gas: 6, oil: 4, furnace: 15 };
   var SWEEP_SEC = 8;         // on-screen countdown once only a few bricks are left
   var PICK_DELAY = 1.1;      // time to enjoy the last payout before the cards come up
-  var DROP_EVERY = 8.5;      // seconds without a weapon before the wall sends one
+  var DROP_EVERY = 19;       // seconds without a weapon before the wall sends one
 
   P.initScoring = function () {
     this.cards = []; this.cardPick = null; this.pendingPick = null;
@@ -31,20 +33,42 @@
   P.volleyLive = function () { return this.volley.mw > this.volley.base || this.volley.hits > 0; };
 
   // Everything that earns goes through here. Only the ball builds MULT.
-  P.charge = function (mw, byBall, mult) {
+  P.charge = function (mw, byBall, mult, ball) {
     var v = this.volley;
     v.mw += mw; v.last = mw;
-    if (byBall) { v.mult += mult || 1; v.hits++; }
+    if (!byBall) return;
+    v.mult += mult || 1; v.hits++;
+    if (ball) ball.scored = true; else this.balls.forEach(function (b) { b.scored = true; });
+  };
+  P.onBrickCracked = function (brick, dmg, opts) {   // a crack is worth a little MW, but only a break builds MULT
+    if (!opts.ball) return;
+    var last = this.volley.last;
+    this.charge(CRACK_MW[brick.type] || 4, false);
+    this.volley.last = last;
+    opts.ball.scored = true;
+  };
+  // A fresh ball as a reward, straight into play
+  P.gainBall = function (x, y, below) {
+    if (this.balls.length >= below) return false;
+    this.addBall(x, y, (x < GEO.CX ? 1 : -1) * 300, GB.CONFIG.ballSpeed * 0.9, {});
+    return true;
+  };
+  P.onChainLink = function (run) {
+    UI.audioPlay('link', this.eraId, run.n);
+    if (this.callouts && this.callouts.showPop && run.n >= 2) this.callouts.showPop('CHAIN ' + run.n, run.x, run.y, run.n >= 8 ? '#FF7B29' : '#FFD93D', 'chain');
+    if (run.n % 5 === 0) this.triggerShake(0.006 + run.n * 0.0005, 120);
+    if (run.n === GB.CONFIG.chainBall && this.gainBall(run.x, run.y, 4)) this.showCallout('CHAIN REACTION! NEW BALL', '#FF9F1C');
   };
   P.scoreBrick = function (brick, opts) {
     var v = this.volley, mw = BRICK_MW[brick.type] || 10, byBall = !!(opts && opts.ball);
-    this.charge(this.sweepTimer > 0 ? mw * 3 : mw, byBall);
+    this.charge(this.sweepTimer > 0 ? mw * 3 : mw, byBall, opts && opts.power ? 5 : 1, opts && opts.ball);   // bricks ploughed by a power shot build MULT five times as fast
+    if (opts && opts.link) v.hits--;   // a link builds MULT, but it is not a hit of the ball
     this.fireCards('brick', { type: brick.type, ball: byBall, changed: brick.type !== v.lastType, x: brick.x, y: brick.y });
     v.lastType = brick.type;
   };
   P.onBossHitScore = function (amt, isWeak, opts) {
-    var byBall = !!(opts && opts.ball);
-    this.charge(Math.round(amt * (isWeak ? 12 : 8)), byBall, isWeak ? 2 : 1);
+    var byBall = !!(opts && (opts.ball || opts.bat));   // a shot flicked back counts like the ball
+    this.charge(Math.round(amt * (isWeak ? 12 : 8)), byBall, isWeak ? 2 : 1, opts && opts.ball);
     this.fireCards('boss', { ball: byBall });
   };
   P.onWallBounce = function () {
@@ -53,6 +77,12 @@
   P.onDropCaught = function (family) { if (family === 'catch') this.eraCatches++; };
   P.onDropDodged = function () { this.fireCards('dodge'); };
 
+  // A ball that hit nothing since it left the bat cashes nothing in: the volley stays on the table.
+  P.landBall = function (ball, off) {
+    if (!ball.scored) return 0;
+    ball.scored = false;
+    return this.bankVolley(off);
+  };
   // The ball is back on the bat, or the beat is over: pay out. off is where on the bat it landed, -1 to 1.
   P.bankVolley = function (off, final) {
     if (!this.volleyLive()) { if (!final) this.resetVolley(); return 0; }
@@ -68,6 +98,7 @@
     if (!this.demandMet && this.banked >= this.demand) {
       this.demandMet = true;
       this.showCallout('DEMAND MET!', '#52FFB8');
+      if (this.stage && !this.calmMode) this.stage.surge(0.3);   // the whole city comes on
       UI.audioPlay('demandMet', this.eraId);
     }
     this.storedMw = v.mw;
@@ -91,7 +122,7 @@
       world.spawnDrop(pool[(this._wallDropIdx = (this._wallDropIdx || 0) + 1) % pool.length], this.batX, 760, { guaranteed: true });
     }
     if (rem > 0) {
-      if (!(this.sweepTimer > 0) && rem <= Math.max(4, Math.round(this.eraBrickTotal * 0.08))) {
+      if (!(this.sweepTimer > 0) && rem <= Math.max(4, Math.round(this.eraBrickTotal * (GEO.LAND ? 0.2 : 0.11)))) {
         this.sweepTimer = SWEEP_SEC;
         this.showCallout('LAST BRICKS PAY X3!', '#FFD93D');
         UI.audioPlay('sweep', this.eraId);

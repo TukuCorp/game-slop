@@ -1,0 +1,75 @@
+{
+ "task": "Gridbreaker: the ball matters, the city lights up",
+ "claims": [
+  {
+   "id": "build-match",
+   "claim": "games/energy-pilot/index.html is exactly what build.py makes from src/, at most 9 MB, every src js at most 1000 lines",
+   "run": "python -X utf8 .verify/checks/check_build_matches.py",
+   "expect_output": "full_byte_identical=True[\\s\\S]*BUILD_MATCH_OK",
+   "timeout": 600
+  },
+  {
+   "id": "deploy-copy",
+   "claim": "docs/gridbreaker/index.html is byte-identical to games/energy-pilot/index.html",
+   "run": "python -X utf8 .verify/checks/check_deploy_copy.py",
+   "expect_output": "DEPLOY_COPY_OK",
+   "timeout": 60
+  },
+  {
+   "id": "scoring",
+   "claim": "volley scoring, chain reactions, power shots, boss armour and knock-back work in portrait and landscape",
+   "run": "python -X utf8 .verify/checks/check_scoring.py",
+   "expect_output": "SCORING_OK",
+   "timeout": 600
+  },
+  {
+   "id": "menus",
+   "claim": "menus work, backdrop fills a widened window while paused, a second run starts with a full-size bat and a glowing ball",
+   "run": "python -X utf8 .verify/checks/check_menus.py",
+   "expect_output": "MENUS_OK",
+   "timeout": 600
+  },
+  {
+   "id": "ball-edges",
+   "claim": "the ball never gets stuck at edges, portals, turbines or bosses",
+   "run": "python -X utf8 .verify/checks/check_ball_edges.py",
+   "expect_output": "BALL_EDGES_OK",
+   "timeout": 600
+  },
+  {
+   "id": "drops",
+   "claim": "only two kinds of drop, catch and dodge",
+   "run": "python -X utf8 .verify/checks/check_drops.py",
+   "expect_output": "DROPS_OK catch=8 dodge=3",
+   "timeout": 300
+  },
+  {
+   "id": "suite",
+   "claim": "test_game.py passes, including 50+ fps desktop and 30+ fps under 4x CPU throttle",
+   "run": "mkdir -p _bbassets; python -u -X utf8 games/energy-pilot/test_game.py _bbassets/verify-suite-shots > _bbassets/verify-suite.log 2>&1; code=$?; grep -E '^FAIL|FPS|^Traceback|Error' _bbassets/verify-suite.log; tail -3 _bbassets/verify-suite.log; exit $code",
+   "expect_output": "ALL PASS \\[\\]",
+   "timeout": 1800
+  },
+  {
+   "id": "phone-run",
+   "claim": "a bot on an emulated phone, with no test help, plays all six eras to a win",
+   "run": "python -X utf8 .verify/checks/gridbreaker_run.py _bbassets/verify-run",
+   "expect_output": "OK win in \\d+s, 18 beats",
+   "timeout": 1500
+  },
+  {
+   "id": "ball-targets",
+   "claim": "in full bot runs (3 seeds per bat) weapons break at most 40% of bricks and the aiming bat wins at least 40% of challenges, both layouts",
+   "run": "python -X utf8 .verify/checks/check_ball_claim.py",
+   "expect_output": "BALL_CLAIM_OK",
+   "timeout": 1500
+  },
+  {
+   "id": "art-clean",
+   "claim": "painted art has no image-generator marks and the title text is clear of dark ink",
+   "run": "python -X utf8 .verify/checks/check_marks_gone.py && python -X utf8 .verify/checks/check_title_clear.py",
+   "expect_output": "MARKS_GONE_OK[\\s\\S]*TITLE_CLEAR_OK",
+   "timeout": 600
+  }
+ ]
+}

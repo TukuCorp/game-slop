@@ -33,9 +33,9 @@ canvas{display:block;touch-action:none;outline:none}
     W: 1080, H: 1920, U: 4,
     FX0: 36, FX1: 1044, FY0: 192, FY1: 1648,
     COLS: 10, BW: 96, BH: 48, WALL_X0: 60,
-    WALL_Y: 272,
+    WALL_Y: 430,         // room above the wall for a ball that got through
     BAT_Y: 1576, BAT_W: 232, BAT_H: 38,
-    BALL: 28,
+    BALL: 36,
     CAP_W: 108, CAP_H: 54,
     LAND: false, CX: 540, VW: 1080, SCALE: 1, LOW_SCALE: 0.5
   };
@@ -56,7 +56,7 @@ canvas{display:block;touch-action:none;outline:none}
       Object.assign(g, {
         LAND: true, W: LAND_WIDTH, CX: cx, VW: landscapeVW(), SCALE: 0.5625, LOW_SCALE: 0.4,
         FX0: cx - 1210, FX1: cx + 1210, COLS: 12, BW: 196, BH: 60, WALL_X0: cx - 1176,
-        BAT_W: 540, BALL: 34
+        BAT_W: 540, BALL: 46, WALL_Y: 430
       });
     }
     g.SX = (g.FX1 - g.FX0) / 1008;                                        // field width against portrait
@@ -68,14 +68,17 @@ canvas{display:block;touch-action:none;outline:none}
   GB.CONFIG = {
     lives: 3,
     unlimitedLives: false,
-    ballSpeed: 840,
-    ballSpeedMax: 1220,
-    ballSpeedMin: 640,
-    batSpeed: 1260,
+    ballSpeed: 1000,
+    ballSpeedMax: 1400,
+    ballSpeedMin: 760,
+    flickSpeed: 900,        // bat speed at the landing, in portrait px/s, that turns a return into a power shot
+    chainBall: 7,           // a chain reaction this long throws a new ball into play
+    powerBricks: 4,         // bricks a power shot ploughs through before it is an ordinary ball again
+    batSpeed: 1500,
     batThumbOffset: 110,
     dropSpeed: 300,
-    dropChance: 0.17,
-    rallySpeedStep: 12,
+    dropChance: 0.06,
+    rallySpeedStep: 16,
     earlyDropBrick: 2,
     maxBalls: 30,
     normalBallCap: 6,
@@ -108,16 +111,19 @@ canvas{display:block;touch-action:none;outline:none}
     frenzySec: 4.5
   };
   if (GB.GEO.LAND) {
-    GB.CONFIG.batSpeed = 3000;
-    // Longer trips across the wide field: a faster ball keeps a run inside 6 to 8 minutes
-    ['ballSpeed', 'ballSpeedMin', 'ballSpeedMax'].forEach(function (k) { GB.CONFIG[k] = Math.round(GB.CONFIG[k] * 1.18); });
+    GB.CONFIG.batSpeed = 3600;
+    // Longer trips across the wide field, so a faster ball
+    ['ballSpeed', 'ballSpeedMin', 'ballSpeedMax'].forEach(function (k) { GB.CONFIG[k] = Math.round(GB.CONFIG[k] * 1.03); });
   }
 
   // MW x MULT each era has to bank before its boss falls. Tuned from bot runs in both layouts.
-  GB.DEMAND = { ny: 6000, niagara: 20000, denmark: 40000, europe: 55000, vietnam: 100000, asia: 150000 };
+  GB.DEMAND = { ny: 14000, niagara: 38000, denmark: 65000, europe: 90000, vietnam: 150000, asia: 210000 };
+  // The ball comes back sooner on the narrow field and earns more
+  if (!GB.GEO.LAND) Object.keys(GB.DEMAND).forEach(function (id) { GB.DEMAND[id] = Math.round(GB.DEMAND[id] * 1.4 / 1000) * 1000; });
 
   GB.ERA_ORDER = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'];
 
+  // Walls leave alleys. Up an alley lies the fuse: gas burns along its row, oil burns downward, and fire sets furnaces off.
   GB.ERAS = {
     ny: {
       id: 'ny', index: 0, name: 'New York, 1882', artEra: '1976 Breakout -> Neon Fever',
@@ -130,13 +136,13 @@ canvas{display:block;touch-action:none;outline:none}
       bossId: 'baron', challengeId: 'ny_windows', hpTier: 0, waves: 2,
       layout: [
         'CCCCCCCCCC',
-        'C*CCCCCC*C',
-        'CCcCCCCcCC',
-        'GGGGGGGGGG',
-        'GGgGGGGgGG',
-        'OOOOOOOOOO',
+        'CCOCCCCOCC',
+        'C*OCCCCO*C',
         'GG*GGGG*GG',
-        'OOOOOOOOOO'
+        'CCC.CC.CCC',
+        'GGG.GG.GGG',
+        'OOO.OO.OOO',
+        'OOO.OO.OOO'
       ]
     },
     niagara: {
@@ -149,13 +155,13 @@ canvas{display:block;touch-action:none;outline:none}
       font: 'D57', twist: 'sine', wallMotion: 'march', ruleCue: 'SINE WAVE',
       bossId: 'sturgeon', challengeId: 'niagara_wave', hpTier: 1, waves: 2,
       layout: [
-        '.CC....CC.',
-        'CCC*..*CCC',
-        'CCCCCCCCCC',
+        '.CC*..*CC.',
+        'CCOC..COCC',
+        'CCOC..COCC',
         'GG*GGGG*GG',
-        'gggggggggg',
-        'OOOOOOOOOO',
-        'OOoOOOOoOO'
+        'CCCC..CCCC',
+        'OOOO..OOOO',
+        'OGGG..GGGO'
       ]
     },
     denmark: {
@@ -168,13 +174,13 @@ canvas{display:block;touch-action:none;outline:none}
       font: 'D57', twist: 'gust', wallMotion: 'orbit', ruleCue: 'WIND GUST',
       bossId: 'kraken', challengeId: 'denmark_rings', hpTier: 1, waves: 2,
       layout: [
-        '..CC..CC..',
-        '.CC*CC*CC.',
-        'CCCCCCCCCC',
-        'G*GGGGGG*G',
-        'GGGGGGGGGG',
-        'OOO.OO.OOO',
-        'OOo.OO.oOO'
+        '..CC**CC..',
+        '.CCOCCOCC.',
+        'CC*OCCO*CC',
+        'GGGGCCGGGG',
+        'CCC.CC.CCC',
+        'OOO.GG.OOO',
+        'OO..OO..OO'
       ]
     },
     europe: {
@@ -188,12 +194,12 @@ canvas{display:block;touch-action:none;outline:none}
       bossId: 'hydra', challengeId: 'europe_storm', hpTier: 2, waves: 2,
       layout: [
         '...CCCC...',
-        '.CC*CC*CC.',
-        'CCGGGGGGCC',
-        'CG*GGGG*GC',
-        'CGOOOOOOGC',
-        '.GO*OO*OG.',
-        '.OOOOOOOO.'
+        '.CO*CC*OC.',
+        'CCOGGGGOCC',
+        'C*GG..GG*C',
+        'CCCC..CCCC',
+        '.GGO..OGG.',
+        '.OOO..OOO.'
       ]
     },
     vietnam: {
@@ -207,12 +213,12 @@ canvas{display:block;touch-action:none;outline:none}
       bossId: 'junk', challengeId: 'vietnam_chain', hpTier: 2, waves: 3,
       layout: [
         '.CC....CC.',
-        'CC*CCCC*CC',
-        'CCGGGGGGCC',
-        'C*CCGGCC*C',
-        'gGgGgGgGgG',
-        'OOOOOOOOOO',
-        '.OoOOOOoO.'
+        'CO*CCCC*OC',
+        'COGGGGGGOC',
+        'C*CC..CC*C',
+        'GGGG..GGGG',
+        'OOOO..OOOO',
+        '.OOC..COO.'
       ]
     },
     asia: {
@@ -225,13 +231,13 @@ canvas{display:block;touch-action:none;outline:none}
       font: 'D57', twist: 'dragonBoss', wallMotion: 'fortress', ruleCue: 'COAL DRAGON',
       bossId: 'dragon', challengeId: 'asia_train', hpTier: 2, waves: 2,
       layout: [
-        'C.CCCCCC.C',
-        'CCCCCCCCCC',
-        'C**CCCC**C',
-        'CC*cCCc*CC',
-        'GGGGGGGGGG',
-        'G*OOOOOO*G',
-        '.OOOOOOOO.'
+        'C.C*CC*C.C',
+        'CCOCCCCOCC',
+        'C*OC**CO*C',
+        'CCGGGGGGCC',
+        'GG*C..C*GG',
+        'OOOO..OOOO',
+        '.OOO..OOO.'
       ]
     }
   };
@@ -270,23 +276,23 @@ canvas{display:block;touch-action:none;outline:none}
   };
 
   GB.BOSSES = {
-    baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 143,  w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
-    sturgeon:  { id: 'sturgeon',  eraId: 'niagara', name: 'BOILER STURGEON',   maxHp: 133,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
-    kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 135,  w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
-    hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 138,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
-    junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 130,  w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
-    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 261, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
+    baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 179,  w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
+    sturgeon:  { id: 'sturgeon',  eraId: 'niagara', name: 'BOILER STURGEON',   maxHp: 166,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
+    kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 169,  w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
+    hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 173,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
+    junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 163,  w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
+    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 326, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
   };
   // The ball meets the boss less often across the wide field, so landscape bosses carry less health
   if (GB.GEO.LAND) Object.keys(GB.BOSSES).forEach(function (id) { GB.BOSSES[id].maxHp = Math.round(GB.BOSSES[id].maxHp * 0.41); });
 
   GB.CHALLENGES = {
-    ny_windows:    { id: 'ny_windows',    eraId: 'ny',      name: 'LIGHT THE WINDOWS',   goal: 8,  duration: 12, color: 0xffd93d },
-    niagara_wave:  { id: 'niagara_wave',  eraId: 'niagara', name: 'RIDE THE WAVE',       goal: 10, duration: 12, color: 0x38e8ff },
-    denmark_rings: { id: 'denmark_rings', eraId: 'denmark', name: 'THREAD THE RINGS',    goal: 10, duration: 12, color: 0x52ffb8 },
-    europe_storm:  { id: 'europe_storm',  eraId: 'europe',  name: 'HIT THE STORM CELLS',  goal: 16, duration: 12, color: 0x9d4edd },
-    vietnam_chain: { id: 'vietnam_chain', eraId: 'vietnam', name: 'DEFUSE THE CHAIN',    goal: 7,  duration: 12, color: 0xf7c948 },
-    asia_train:    { id: 'asia_train',    eraId: 'asia',    name: 'RACE THE COAL TRAIN', goal: 6,  duration: 13, color: 0xff4d1c }
+    ny_windows:    { id: 'ny_windows',    eraId: 'ny',      name: 'LIGHT THE WINDOWS',   goal: 6,  duration: 12, color: 0xffd93d },
+    niagara_wave:  { id: 'niagara_wave',  eraId: 'niagara', name: 'RIDE THE WAVE',       goal: 5, duration: 12, color: 0x38e8ff },
+    denmark_rings: { id: 'denmark_rings', eraId: 'denmark', name: 'THREAD THE RINGS',    goal: 6, duration: 12, color: 0x52ffb8 },
+    europe_storm:  { id: 'europe_storm',  eraId: 'europe',  name: 'HIT THE STORM CELLS',  goal: 7, duration: 12, color: 0x9d4edd },
+    vietnam_chain: { id: 'vietnam_chain', eraId: 'vietnam', name: 'DEFUSE THE CHAIN',    goal: 5,  duration: 12, color: 0xf7c948 },
+    asia_train:    { id: 'asia_train',    eraId: 'asia',    name: 'RACE THE COAL TRAIN', goal: 3,  duration: 13, color: 0xff4d1c }
   };
 
   GB.COMBO_RANKS = [
@@ -472,6 +478,14 @@ canvas{display:block;touch-action:none;outline:none}
         if ((combo || 0) >= 6) tone(f * 1.5, t0 + 0.02, 0.11, 'sine', 0.1, null);
       } else if (event === 'brickHit') {
         note(era, semi(base, 2), t0, 0.05, 0.12);
+      } else if (event === 'link') {   // each link of a chain reaction is one note higher
+        note(era, semi(base, 7 + SCALE[Math.min(SCALE.length - 1, run)]), t0, 0.13, 0.2);
+        tone(semi(base, -5 + SCALE[Math.min(SCALE.length - 1, run)]), t0, 0.16, 'sine', 0.14, null);
+        if (era !== 'ny') noise(t0, 0.12, 0.15, 700 + run * 120, 0.8, 'lowpass');
+      } else if (event === 'power') {
+        tone(150, t0, 0.2, 'sawtooth', 0.22, 620);
+        noise(t0, 0.16, 0.2, 1200, 0.8, 'bandpass');
+        note(era, semi(base, 19), t0, 0.12, 0.16);
       } else if (event === 'rocketLaunch') {
         tone(340, t0, 0.22, 'sine', 0.12, 1480);
         noise(t0, 0.18, 0.16, 2600, 1.5, 'bandpass');
@@ -505,6 +519,10 @@ canvas{display:block;touch-action:none;outline:none}
       } else if (event === 'bossHit') {
         tone(180, t0, 0.12, 'triangle', 0.22, 70);
         noise(t0, 0.09, 0.14, 700, 1.0, 'bandpass');
+      } else if (event === 'partBreak') {
+        noise(t0, 0.4, 0.28, 520, 0.7, 'lowpass');
+        tone(300, t0, 0.35, 'sawtooth', 0.2, 48);
+        seq(era, [12, 7, 16], 0.05, 0.2, 0.16);
       } else if (event === 'bossCrit') {
         tone(880, t0, 0.16, 'square', 0.16, 1760);
         tone(160, t0, 0.18, 'sine', 0.24, 55);
@@ -746,9 +764,9 @@ canvas{display:block;touch-action:none;outline:none}
   'use strict';
   var GB = (window.GB = window.GB || {});
 
-  var MAX_PARTICLES = 160;
-  var MAX_RINGS = 14;
-  var MAX_LIGHTS = 5;
+  var MAX_PARTICLES = 420;
+  var MAX_RINGS = 24;
+  var MAX_LIGHTS = 8;
   var PI2 = Math.PI * 2;
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -870,9 +888,10 @@ canvas{display:block;touch-action:none;outline:none}
       var sample = Math.max(ms || 0, wall);
       if (!sample || sample <= 0) return;
       var clamped = Math.min(120, sample);
-      ewmaDt = ewmaDt * 0.45 + clamped * 0.55;
-      if ((ewmaDt > 20 || wall > 24) && activeCount > 18) {
-        var targetKill = activeCount - 16;
+      var react = clamped > ewmaDt ? 0.3 : 0.1;   // quick to cut back on a slow phone, slow to bring it all back
+      ewmaDt = ewmaDt * (1 - react) + clamped * react;
+      if (ewmaDt > 25 && activeCount > 40) {
+        var targetKill = activeCount - 30;
         var killed = 0;
         for (var i = 0; i < MAX_PARTICLES && killed < targetKill; i++) {
           if (particles[i].alive) { particles[i].alive = false; particles[i].sp.setVisible(false).setActive(false); killed++; }
@@ -890,10 +909,10 @@ canvas{display:block;touch-action:none;outline:none}
 
     function qualityFactor() {
       var q = 1.0;
-      if (ewmaDt > 22) q = 0.12;
-      else if (ewmaDt > 18.5) q = 0.28;
-      else if (ewmaDt > 16.5) q = 0.62;
-      if (activeCount > 90) q *= 0.45;
+      if (ewmaDt > 25) q = 0.12;
+      else if (ewmaDt > 22) q = 0.3;
+      else if (ewmaDt > 19.5) q = 0.65;   // a steady 60 a second is 16.7 and gets the full show
+      if (activeCount > 260) q *= 0.45;
       if (calm) q *= 0.45;
       return q;
     }
@@ -910,7 +929,7 @@ canvas{display:block;touch-action:none;outline:none}
     }
 
     function spawnParticle(cfg) {
-      if (ewmaDt > 20 && activeCount >= 18) return null;
+      if (ewmaDt > 25 && activeCount >= 30) return null;
       var p = takeParticle();
       if (!p.alive) activeCount++;
       var tex = cfg.tex || (cfg.streak ? 'fw_streak' : 'fw_spark');
@@ -940,7 +959,7 @@ canvas{display:block;touch-action:none;outline:none}
     }
 
     function spawnRing(x, y, color, scaleEnd, dur, alpha) {
-      if (ewmaDt > 20) return;
+      if (ewmaDt > 25) return;
       var ring = rings[rCursor];
       rCursor = (rCursor + 1) % MAX_RINGS;
       ring.alive = true;
@@ -955,7 +974,7 @@ canvas{display:block;touch-action:none;outline:none}
     }
 
     function spawnBackdropLight(x, y, color, radiusScale, dur, alpha) {
-      if (ewmaDt > 20) return;
+      if (ewmaDt > 25) return;
       if (calm && alpha > 0.25) alpha = 0.25;
       var lt = lights[lCursor];
       lCursor = (lCursor + 1) % MAX_LIGHTS;
@@ -986,7 +1005,7 @@ canvas{display:block;touch-action:none;outline:none}
       var combo = Math.max(0, opts.combo || 0);
       var scale = (opts.scale || 1.0) * (1 + Math.min(0.85, combo * 0.032));
       var q = qualityFactor();
-      if (ewmaDt > 22 && activeCount > 28) return;
+      if (ewmaDt > 25 && activeCount > 30) return;
       var pal = paletteFor(opts.colors, combo);
       var mainCol = opts.color != null ? opts.color : pick(pal);
       var altCol = pick(pal);
@@ -997,7 +1016,7 @@ canvas{display:block;touch-action:none;outline:none}
       // Core hot flash star (never full-screen strobe)
       spawnParticle({
         x: x, y: y, vx: 0, vy: 0, drag: 1, grav: 0, life: 0.14,
-        size0: 1.8 * scale, size1: 0.2, color: 0xffffff, tex: 'fw_star', alpha: calm ? 0.6 : 1
+        size0: (type === 'finale' ? 5 : 2.2) * scale, size1: 0.2, color: 0xffffff, tex: 'fw_star', alpha: calm ? 0.6 : 1
       });
 
       if (type === 'peony') {
@@ -1014,7 +1033,7 @@ canvas{display:block;touch-action:none;outline:none}
             streak: (i % 2 === 0), tex: (i % 4 === 0) ? 'fw_star' : null
           });
         }
-        if (combo >= 10 && q > 0.55 && activeCount < 110 && !opts.isSub) {
+        if (combo >= 10 && q > 0.55 && activeCount < 280 && !opts.isSub) {
           pendingSub.push({ delay: 0.16, x: x + rand(-40, 40), y: y + rand(-30, 30), type: 'ring', scale: scale * 0.6, colors: pal, combo: 0 });
         }
       } else if (type === 'willow') {
@@ -1054,7 +1073,7 @@ canvas{display:block;touch-action:none;outline:none}
             life: rand(0.24, 0.42), size0: 1.0, size1: 0.2,
             color: (c % 2 === 0) ? 0xffffff : mainCol, tex: 'fw_star'
           });
-          if (!opts.isSub && c < 3 && q > 0.55 && activeCount < 110) {
+          if (!opts.isSub && c < 3 && q > 0.55 && activeCount < 280) {
             pendingSub.push({
               delay: rand(0.14, 0.24),
               x: x + vx * 0.18, y: y + vy * 0.18,
@@ -1130,7 +1149,7 @@ canvas{display:block;touch-action:none;outline:none}
             color: pal[fi % pal.length], streak: outer, tex: outer ? 'fw_streak' : 'fw_star'
           });
         }
-        if (!opts.isSub && q > 0.55 && activeCount < 110) {
+        if (!opts.isSub && q > 0.55 && activeCount < 280) {
           for (var s2 = 0; s2 < 3; s2++) {
             pendingSub.push({
               delay: 0.18 + s2 * 0.12,
@@ -1145,7 +1164,7 @@ canvas{display:block;touch-action:none;outline:none}
 
     // Continuous trail puff for rockets, plasma balls, tornadoes, beams
     function trail(x, y, vx, vy, color, size) {
-      if (ewmaDt > 21 || activeCount > 150) return;
+      if (ewmaDt > 28 || activeCount > 340) return;
       if (calm && Math.random() < 0.55) return;
       spawnParticle({
         x: x + rand(-4, 4), y: y + rand(-4, 4),
@@ -1365,7 +1384,8 @@ canvas{display:block;touch-action:none;outline:none}
     var bolts = [];      // { points: [[x,y],...], life, maxLife, color }
 
     var timers = { rockets: 0, solar: 0, link: 0, geo: 0, wind: 0, hydro: 0, nuclear: 0 };
-    var time = 0;
+    var time = 0, ONCE = 99;   // one big strike per catch; only rockets and lances keep firing
+    var WIDE = GEO.LAND ? 1.5 : 1;   // bricks are twice as wide there, so blasts have to be too
 
     function fw() { return hooks.getFireworks ? hooks.getFireworks() : null; }
     function bricks() { return hooks.getBricks ? hooks.getBricks() : []; }
@@ -1430,7 +1450,7 @@ canvas{display:block;touch-action:none;outline:none}
     function rocketSprite(x, y, powered) {
       var frame = (powered && hasWpnFrame('rocket-big')) ? 'rocket-big' : (hasWpnFrame('rocket') ? 'rocket' : null);
       var sp = frame ? scene.add.image(x, y, wkey, frame) : scene.add.image(x, y, 'wpn_rocket');
-      if (frame) { sp.setDisplaySize(powered ? 74 : 60, powered ? 84 : 68); sp._atlasTilted = true; }
+      if (frame) { sp.setDisplaySize(powered ? 112 : 92, powered ? 128 : 104); sp._atlasTilted = true; }
       else { sp.setDisplaySize(34, 68); sp._atlasTilted = false; }
       sp.setDepth(36);
       return sp;
@@ -1438,8 +1458,8 @@ canvas{display:block;touch-action:none;outline:none}
 
     function launchRocketSalvo(powered) {
       var br = bat();
-      var count = powered ? 3 : 2;
-      var offsets = count === 3 ? [-84, 0, 84] : [-74, 74];
+      var count = powered ? 5 : 4;
+      var offsets = count === 5 ? [-120, -60, 0, 60, 120] : [-108, -36, 36, 108];
       var cols = [0xff4d6d, 0xffd93d, 0x38e8ff, 0xff5ec4];
       var isThunder = fusion && fusion.id === 'thunder_barrage';
       var isSupernova = fusion && fusion.id === 'supernova_finale';
@@ -1447,11 +1467,11 @@ canvas{display:block;touch-action:none;outline:none}
       // V9: brief rising painted firework shell mortar orb from bat center
       var sf = SHELL_FRAMES[Math.floor(Math.random() * SHELL_FRAMES.length)];
       if (shells.length < 4 && hasWpnFrame(sf)) {
-        var ssp = scene.add.image(br.x, br.y - 36, wkey, sf).setDisplaySize(46, 52).setDepth(36);
+        var ssp = scene.add.image(br.x, br.y - 36, wkey, sf).setDisplaySize(70, 78).setDepth(36);
         shells.push({ x: br.x, y: br.y - 36, vx: rand(-60, 60), vy: -640, life: 0.42, sprite: ssp, shell: sf.replace('shell-', ''), color: cols[Math.floor(Math.random() * cols.length)] });
       }
       for (var i = 0; i < count; i++) {
-        if (rockets.length >= 12) break;
+        if (rockets.length >= 20) break;
         var rx = clamp(br.x + offsets[i], GEO.FX0 + 24, GEO.FX1 - 24);
         var ry = br.y - 34;
         var sp = rocketSprite(rx, ry, powered);
@@ -1474,7 +1494,7 @@ canvas{display:block;touch-action:none;outline:none}
 
     function explodeRocket(rk) {
       var f = fw();
-      var splashR = rk.powered ? 115 : 90;
+      var splashR = (rk.powered ? 170 : 130) * WIDE;
       var shellType = rk.supernova ? 'finale' : (rk.chainLightning ? 'crackle' : 'comet');
       if (f) f.burst(rk.x, rk.y, { type: shellType, color: rk.color, scale: rk.powered ? 1.5 : 1.2 });
       audio('fireworkBoom');
@@ -1482,7 +1502,7 @@ canvas{display:block;touch-action:none;outline:none}
       hitChallenge(rk.x, rk.y, splashR);
 
       // Splash damage to nearby bricks (capped so fireworks feel huge without ending walls in 2s!)
-      var bs = bricks().slice(), hits = 0, maxHits = rk.powered ? 4 : 3;
+      var bs = bricks().slice(), hits = 0, maxHits = rk.powered ? 6 : 5;
       for (var i = 0; i < bs.length && hits < maxHits; i++) {
         var b = bs[i];
         if (!b.alive) continue;
@@ -1513,11 +1533,11 @@ canvas{display:block;touch-action:none;outline:none}
     function launchTornado(powered) {
       var br = bat();
       audio('windCyclone');
-      var tx = clamp(br.x, GEO.FX0 + 80, GEO.FX1 - 80);
-      var tsp = hasWpnFrame('tornado') ? scene.add.image(tx, br.y - 60, wkey, 'tornado').setDisplaySize(powered ? 168 : 138, powered ? 188 : 154).setDepth(36) : null;
+      var tx = clamp(br.x, GEO.FX0 + 210, GEO.FX1 - 210);
+      var tsp = hasWpnFrame('tornado') ? scene.add.image(tx, br.y - 60, wkey, 'tornado').setDisplaySize((powered ? 290 : 240) * WIDE, (powered ? 320 : 268) * WIDE).setDepth(36) : null;
       tornadoes.push({
         x: tx, y: br.y - 60, vx: (Math.random() < 0.5 ? 1 : -1) * 190, vy: -1020,
-        r: powered ? 105 : 88, sprite: tsp, hitSet: new Set(),
+        r: (powered ? 165 : 138) * WIDE, sprite: tsp, hitSet: new Set(),
         life: 2.2, maxLife: 2.2, phase: 0, powered: !!powered
       });
       if (hooks.clearEnemies) hooks.clearEnemies('smog');
@@ -1528,7 +1548,7 @@ canvas{display:block;touch-action:none;outline:none}
       var wSprites = [];
       if (hasWpnFrame('wave')) {
         for (var wx = GEO.FX0 + 174; wx < GEO.FX1; wx += 330) {
-          wSprites.push(scene.add.image(wx, GEO.BAT_Y - 16, wkey, 'wave').setDisplaySize(220, 110).setDepth(36).setAlpha(0.9));
+          wSprites.push(scene.add.image(wx, GEO.BAT_Y - 16, wkey, 'wave').setDisplaySize(350, 200).setDepth(36).setAlpha(0.95));
         }
       }
       waves.push({
@@ -1551,9 +1571,9 @@ canvas{display:block;touch-action:none;outline:none}
       if (hooks.boostBallsNuclear) hooks.boostBallsNuclear(powered);
       var px = clamp(br.x, GEO.FX0 + 60, GEO.FX1 - 60);
       var sp = hasWpnFrame('plasma') ? scene.add.image(px, br.y - 52, wkey, 'plasma').setDepth(36) : scene.add.image(px, br.y - 52, 'wpn_plasma').setDepth(36);
-      sp.setDisplaySize(powered ? 106 : 86, powered ? 116 : 94);
+      sp.setDisplaySize((powered ? 210 : 172) * WIDE, (powered ? 226 : 186) * WIDE);
       plasmas.push({
-        x: px, y: br.y - 52, vx: rand(-50, 50), vy: -1380, r: powered ? 46 : 38,
+        x: px, y: br.y - 52, vx: rand(-50, 50), vy: -1380, r: (powered ? 90 : 74) * WIDE,
         sprite: sp, hitSet: new Set(), life: 1.9, powered: !!powered, pulseCd: 0
       });
       shake(0.01, 140);
@@ -1570,9 +1590,9 @@ canvas{display:block;touch-action:none;outline:none}
         else if (bs.length) gx = bs[Math.floor((i / cols) * bs.length)].x;
         else gx = GEO.FX0 + 180 + (i * (GEO.FX1 - GEO.FX0 - 360) / Math.max(1, cols - 1));
         gx = clamp(gx, GEO.FX0 + 60, GEO.FX1 - 60);
-        var vsp = hasWpnFrame('vent') ? scene.add.image(gx, GEO.FY1 - 36, wkey, 'vent').setDisplaySize(powered ? 96 : 78, powered ? 104 : 84).setDepth(36) : null;
+        var vsp = hasWpnFrame('vent') ? scene.add.image(gx, GEO.FY1 - 36, wkey, 'vent').setDisplaySize((powered ? 180 : 150) * WIDE, powered ? 170 : 140).setDepth(36) : null;
         geysers.push({
-          x: gx, w: powered ? 86 : 64, h: 0, maxH: GEO.FY1 - GEO.FY0 - 30,
+          x: gx, w: (powered ? 150 : 124) * WIDE, h: 0, maxH: GEO.FY1 - GEO.FY0 - 30,
           state: 'telegraph', timer: 0.22, maxTimer: 0.22,
           sprite: vsp,
           powered: !!powered, damaged: false
@@ -1632,7 +1652,7 @@ canvas{display:block;touch-action:none;outline:none}
       var br = bat();
       if (hooks.clearEnemies) hooks.clearEnemies('chain');
       if (hooks.splitBalls) hooks.splitBalls();
-      fireChainFrom(br.x - 64, br.y - 24, powered ? 5 : 4, powered);
+      fireChainFrom(br.x - 64, br.y - 24, powered ? 9 : 7, powered);
     }
 
     function fireSolarTick(powered) {
@@ -1700,13 +1720,13 @@ canvas{display:block;touch-action:none;outline:none}
       checkFusion(id);
 
       // Immediate signature burst on activation (also guarantees check A4!)
-      if (id === 'rockets') { launchRocketSalvo(powered); timers.rockets = powered ? 0.85 : 1.1; }
-      else if (id === 'solar') { fireSolarTick(powered); timers.solar = powered ? 0.32 : 0.42; }
-      else if (id === 'wind') { launchTornado(powered); timers.wind = 2.6; }
-      else if (id === 'hydro') { launchHydroWave(powered); timers.hydro = 2.6; }
-      else if (id === 'nuclear') { launchNuclearPlasma(powered); timers.nuclear = 2.8; }
-      else if (id === 'geo') { launchGeoEruptions(powered); timers.geo = 2.6; }
-      else if (id === 'link') { launchLinkLightning(powered); timers.link = 2.0; }
+      if (id === 'rockets') { launchRocketSalvo(powered); timers.rockets = powered ? 1.3 : 1.7; }
+      else if (id === 'solar') { fireSolarTick(powered); timers.solar = powered ? 0.5 : 0.62; }
+      else if (id === 'wind') { launchTornado(powered); timers.wind = ONCE; }
+      else if (id === 'hydro') { launchHydroWave(powered); timers.hydro = ONCE; }
+      else if (id === 'nuclear') { launchNuclearPlasma(powered); timers.nuclear = ONCE; }
+      else if (id === 'geo') { launchGeoEruptions(powered); timers.geo = ONCE; }
+      else if (id === 'link') { launchLinkLightning(powered); timers.link = ONCE; }
     }
 
     function startFrenzy(sec) {
@@ -1900,7 +1920,7 @@ canvas{display:block;touch-action:none;outline:none}
         }
         if (shocked && pl.pulseCd <= 0) {
           pl.pulseCd = 0.34;
-          var shockR = pl.powered ? 140 : 115;
+          var shockR = (pl.powered ? 200 : 165) * WIDE;
           if (f) f.burst(pl.x, pl.y, { type: 'ring', color: 0xa3ff33, scale: 1.35 });
           for (var k = 0; k < bs.length; k++) {
             var b2 = bs[k];
@@ -2000,11 +2020,11 @@ canvas{display:block;touch-action:none;outline:none}
           var lx = br.x + ox;
           if (!lanceL) { batGfx.fillStyle(0xffd93d, 1); batGfx.fillRect(lx - 11, br.y - br.h / 2 - 19, 22, 22); }
           // Twin blazing solar lances!
-          gfx.lineStyle(22, 0xff9f1c, 0.32);
+          gfx.lineStyle(52 + 10 * Math.sin(time * 30), 0xff9f1c, 0.32);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
-          gfx.lineStyle(10, 0xffd93d, 0.85);
+          gfx.lineStyle(26, 0xffd93d, 0.85);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
-          gfx.lineStyle(4, 0xffffff, 0.98);
+          gfx.lineStyle(11, 0xffffff, 0.98);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
         });
       } else {
@@ -2089,14 +2109,14 @@ canvas{display:block;touch-action:none;outline:none}
       for (var bi = bolts.length - 1; bi >= 0; bi--) {
         var bt = bolts[bi];
         var ba = Math.max(0, bt.life / bt.maxLife);
-        gfx.lineStyle(14, bt.color, ba * 0.45);
+        gfx.lineStyle(34, bt.color, ba * 0.4);
         gfx.beginPath();
         for (var p = 0; p < bt.points.length; p++) {
           if (p === 0) gfx.moveTo(bt.points[p][0], bt.points[p][1]);
           else gfx.lineTo(bt.points[p][0], bt.points[p][1]);
         }
         gfx.strokePath();
-        gfx.lineStyle(5, 0xffffff, ba);
+        gfx.lineStyle(10, 0xffffff, ba);
         gfx.beginPath();
         for (var p2 = 0; p2 < bt.points.length; p2++) {
           if (p2 === 0) gfx.moveTo(bt.points[p2][0], bt.points[p2][1]);
@@ -2134,13 +2154,13 @@ canvas{display:block;touch-action:none;outline:none}
         var pow = !!overchargedIds[id] || frenzyTimer > 0;
         timers[id] -= dt;
         if (timers[id] <= 0) {
-          if (id === 'rockets') { launchRocketSalvo(pow); timers.rockets = pow ? 0.85 : 1.1; }
-          else if (id === 'solar') { fireSolarTick(pow); timers.solar = pow ? 0.32 : 0.42; }
-          else if (id === 'wind') { launchTornado(pow); timers.wind = 2.6; }
-          else if (id === 'hydro') { launchHydroWave(pow); timers.hydro = 2.6; }
-          else if (id === 'nuclear') { launchNuclearPlasma(pow); timers.nuclear = 2.8; }
-          else if (id === 'geo') { launchGeoEruptions(pow); timers.geo = 2.6; }
-          else if (id === 'link') { launchLinkLightning(pow); timers.link = 2.0; }
+          if (id === 'rockets') { launchRocketSalvo(pow); timers.rockets = pow ? 1.3 : 1.7; }
+          else if (id === 'solar') { fireSolarTick(pow); timers.solar = pow ? 0.5 : 0.62; }
+          else if (id === 'wind') { launchTornado(pow); timers.wind = ONCE; }
+          else if (id === 'hydro') { launchHydroWave(pow); timers.hydro = ONCE; }
+          else if (id === 'nuclear') { launchNuclearPlasma(pow); timers.nuclear = ONCE; }
+          else if (id === 'geo') { launchGeoEruptions(pow); timers.geo = ONCE; }
+          else if (id === 'link') { launchLinkLightning(pow); timers.link = ONCE; }
         }
       });
 
@@ -2233,10 +2253,147 @@ canvas{display:block;touch-action:none;outline:none}
   };
 })();
 
+// === city.js ===
+// The painted city behind the game: GB.City. It starts dark and drained, and light and colour come back as supply nears demand.
+// One shader draws the backdrop: grade, lamps, running water and drifting mist.
+(function () {
+  'use strict';
+  var GB = (window.GB = window.GB || {});
+  var GEO = GB.GEO, LM_W = 192, LM_H = GEO.LAND ? 108 : 340;
+
+  // Places in the painting, as fractions of its width and height from the top left.
+  // lamps: x, y, radius (of the width). They come on in this order. water: x0, y0, x1, y1, and 1 for falling, 0 for lapping.
+  // mist: from y, to y, strength.
+  var WIDE = {
+    ny: { glow: '#FFB04A', lamps: [[0.223, 0.775, 0.15], [0.708, 0.775, 0.15], [0.08, 0.84, 0.1], [0.42, 0.85, 0.12], [0.405, 0.555, 0.06], [0.505, 0.62, 0.06], [0.545, 0.74, 0.06], [0.84, 0.72, 0.12], [0.12, 0.55, 0.12], [0.36, 0.17, 0.1], [0.7, 0.12, 0.14]], water: [[0.24, 0.24, 0.8, 0.33, 0], [0, 0, 0, 0, 0]], mist: [0.3, 0.75, 0.10] },
+    niagara: { glow: '#FFD98A', lamps: [[0.655, 0.835, 0.07], [0.7, 0.84, 0.07], [0.75, 0.845, 0.07], [0.8, 0.85, 0.07], [0.86, 0.85, 0.08], [0.9, 0.62, 0.08], [0.83, 0.62, 0.07], [0.64, 0.66, 0.06], [0.16, 0.62, 0.08], [0.08, 0.52, 0.08], [0.5, 0.18, 0.3]], water: [[0.16, 0.08, 0.89, 0.29, 1], [0.3, 0.74, 0.62, 1.0, 0]], mist: [0.18, 0.4, 0.14] },
+    denmark: { glow: '#FFE0A0', lamps: [[0.858, 0.57, 0.07], [0.92, 0.585, 0.06], [0.177, 0.57, 0.04], [0.237, 0.57, 0.04], [0.295, 0.57, 0.04], [0.345, 0.57, 0.04], [0.395, 0.57, 0.04], [0.44, 0.57, 0.04], [0.48, 0.57, 0.04], [0.565, 0.57, 0.04], [0.645, 0.57, 0.04], [0.55, 0.22, 0.3]], water: [[0.0, 0.59, 1.0, 0.8, 0], [0, 0, 0, 0, 0]], mist: [0.4, 0.62, 0.08] },
+    europe: { glow: '#FFC24A', lamps: [[0.05, 0.775, 0.07], [0.16, 0.775, 0.07], [0.27, 0.775, 0.07], [0.35, 0.775, 0.07], [0.27, 0.34, 0.14], [0.79, 0.27, 0.07], [0.85, 0.31, 0.08], [0.915, 0.27, 0.07], [0.828, 0.61, 0.16], [0.75, 0.86, 0.2]], water: [[0.4, 0.36, 1.0, 0.66, 0], [0, 0, 0, 0, 0]], mist: [0.3, 0.6, 0.05] },
+    vietnam: { glow: '#FFC83D', lamps: [[0.16, 0.24, 0.14], [0.075, 0.28, 0.08], [0.255, 0.28, 0.08], [0.65, 0.07, 0.12], [0.15, 0.76, 0.08], [0.08, 0.9, 0.14], [0.22, 0.86, 0.12], [0.45, 0.88, 0.16], [0.7, 0.86, 0.16], [0.86, 0.92, 0.12]], water: [[0.3, 0.33, 1.0, 0.41, 0], [0.76, 0.86, 1.0, 1.0, 0]], mist: [0.4, 0.75, 0.05] },
+    asia: { glow: '#FF9A45', lamps: [[0.145, 0.8, 0.07], [0.165, 0.83, 0.07], [0.38, 0.76, 0.07], [0.9, 0.69, 0.07], [0.29, 0.21, 0.07], [0.13, 0.21, 0.08], [0.52, 0.28, 0.07], [0.82, 0.78, 0.1], [0.68, 0.87, 0.12], [0.31, 0.88, 0.1], [0.5, 0.1, 0.25]], water: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], mist: [0.12, 0.8, 0.30] }
+  };
+  var TALL = {
+    ny: { glow: '#FFB04A', lamps: [[0.205, 0.755, 0.24], [0.7, 0.76, 0.24], [0.05, 0.78, 0.18], [0.4, 0.8, 0.2], [0.53, 0.73, 0.1], [0.4, 0.58, 0.1], [0.49, 0.66, 0.1], [0.92, 0.72, 0.2], [0.22, 0.15, 0.16], [0.75, 0.12, 0.2]], water: [[0.0, 0.19, 1.0, 0.27, 0], [0, 0, 0, 0, 0]], mist: [0.25, 0.65, 0.10] },
+    niagara: { glow: '#FFD98A', lamps: [[0.45, 0.82, 0.1], [0.53, 0.82, 0.1], [0.61, 0.825, 0.1], [0.7, 0.83, 0.1], [0.8, 0.83, 0.12], [0.92, 0.64, 0.1], [0.78, 0.67, 0.1], [0.65, 0.69, 0.09], [0.5, 0.18, 0.4]], water: [[0.2, 0.07, 0.92, 0.31, 1], [0.15, 0.78, 0.75, 1.0, 0]], mist: [0.15, 0.36, 0.14] },
+    denmark: { glow: '#FFE0A0', lamps: [[0.13, 0.49, 0.1], [0.22, 0.495, 0.08], [0.41, 0.49, 0.06], [0.5, 0.49, 0.06], [0.585, 0.49, 0.06], [0.68, 0.49, 0.06], [0.79, 0.49, 0.06], [0.92, 0.49, 0.06], [0.62, 0.27, 0.4]], water: [[0.0, 0.51, 1.0, 0.72, 0], [0, 0, 0, 0, 0]], mist: [0.35, 0.55, 0.08] },
+    europe: { glow: '#FFC24A', lamps: [[0.08, 0.653, 0.1], [0.24, 0.653, 0.1], [0.42, 0.653, 0.1], [0.6, 0.653, 0.1], [0.6, 0.25, 0.2], [0.76, 0.34, 0.1], [0.84, 0.36, 0.1], [0.93, 0.34, 0.1], [0.72, 0.72, 0.2], [0.5, 0.88, 0.4]], water: [[0.45, 0.32, 1.0, 0.45, 0], [0, 0, 0, 0, 0]], mist: [0.25, 0.5, 0.05] },
+    vietnam: { glow: '#FFC83D', lamps: [[0.33, 0.17, 0.22], [0.13, 0.22, 0.14], [0.52, 0.23, 0.14], [0.78, 0.07, 0.18], [0.28, 0.715, 0.1], [0.12, 0.79, 0.2], [0.4, 0.77, 0.18], [0.75, 0.79, 0.24], [0.3, 0.88, 0.26], [0.75, 0.93, 0.2]], water: [[0.6, 0.25, 1.0, 0.3, 0], [0.4, 0.9, 1.0, 1.0, 0]], mist: [0.35, 0.65, 0.05] },
+    asia: { glow: '#FF9A45', lamps: [[0.28, 0.71, 0.12], [0.35, 0.77, 0.1], [0.93, 0.7, 0.12], [0.22, 0.23, 0.12], [0.33, 0.23, 0.1], [0.67, 0.2, 0.1], [0.74, 0.85, 0.16], [0.6, 0.94, 0.18], [0.15, 0.85, 0.16], [0.6, 0.08, 0.3]], water: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], mist: [0.12, 0.75, 0.30] }
+  };
+  var PLACES = GEO.LAND ? WIDE : TALL;
+
+  var FRAG = [
+    '#pragma phaserTemplate(shaderName)',
+    '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+    'precision highp float;',
+    '#else',
+    'precision mediump float;',
+    '#endif',
+    'uniform sampler2D uMain; uniform sampler2D uLight; uniform sampler2D uNoise;',
+    'uniform float uTime; uniform float uLit; uniform float uDim; uniform vec2 uShift; uniform float uZoom; uniform vec2 uCover;',
+    'uniform vec4 uWaterA; uniform vec4 uWaterB; uniform vec2 uFall; uniform vec3 uMist; uniform vec3 uGlow; uniform float uKick;',
+    'varying vec2 outTexCoord;',
+    'float n(vec2 p) { return texture2D(uNoise, fract(p / 32.0)).r; }',   // 32 soft bumps a side, seamless
+    'float inBox(vec4 r, vec2 p) { vec2 s = vec2(0.03, 0.015); vec2 a = smoothstep(r.xy, r.xy + s, p) * (1.0 - smoothstep(r.zw - s, r.zw, p)); return a.x * a.y * step(0.001, r.z); }',
+    'void main() {',
+    '  vec2 v = (outTexCoord - 0.5) * uCover / uZoom + 0.5 + uShift;',
+    '  vec2 p = vec2(v.x, 1.0 - v.y);',                        // p runs from the top left, like the places above
+    '  float wa = inBox(uWaterA, p), wb = inBox(uWaterB, p);',
+    '  float fall = wa * uFall.x + wb * uFall.y, sea = wa + wb - fall;',
+    '  vec2 q = p;',
+    '  q.x += sea * sin(p.y * 260.0 + uTime * 1.7) * 0.0016 + fall * sin(p.y * 60.0 - uTime * 6.0) * 0.0012;',
+    '  q.y += sea * sin(p.x * 60.0 + p.y * 190.0 + uTime * 1.3) * 0.0010;',
+    '  vec3 c = texture2D(uMain, vec2(q.x, 1.0 - q.y)).rgb;',
+    '  float lum = dot(c, vec3(0.3, 0.59, 0.11));',
+    '  vec3 lamp = texture2D(uLight, vec2(p.x, 1.0 - p.y)).rgb;',
+    '  float near = clamp(max(lamp.r, lamp.g) * 1.5, 0.0, 1.0);',
+    '  float lit = clamp(uLit * uLit * 0.75 + uLit * 0.1 + near * 0.8, 0.0, 1.0);',
+    '  vec3 dark = lum * vec3(0.30, 0.36, 0.50) * 0.95;',
+    '  vec3 full = mix(vec3(lum), c, 1.18) * (0.86 + 0.14 * uLit);',
+    '  vec3 col = mix(dark, full, lit) * uDim;',
+    '  col += uGlow * lamp * (0.24 + 0.55 * lum) * (0.94 + 0.06 * sin(uTime * 9.0 + p.x * 40.0));',
+    '  float drops = n(vec2(p.x * 150.0, p.y * 22.0 - uTime * 5.5));',
+    '  col += fall * (drops - 0.45) * 0.34 * (0.35 + lum) * (0.4 + 0.6 * lit);',
+    '  float glint = smoothstep(0.72, 0.95, n(vec2(p.x * 70.0 + uTime * 0.5, p.y * 420.0 - uTime * 0.7)));',
+    '  col += sea * glint * (0.10 + 0.32 * lit) * mix(vec3(0.6, 0.75, 1.0), uGlow, lit * 0.6);',
+    '  float band = smoothstep(uMist.x, uMist.x + 0.12, p.y) * (1.0 - smoothstep(uMist.y - 0.12, uMist.y, p.y));',
+    '  float fog = n(vec2(p.x * 3.2 - uTime * 0.05, p.y * 9.0 + uTime * 0.02)) * 0.65 + n(vec2(p.x * 8.0 + uTime * 0.07, p.y * 20.0)) * 0.35;',
+    '  col = mix(col, vec3(0.42, 0.45, 0.52) * (0.35 + 0.65 * lit) * uDim, band * smoothstep(0.42, 0.85, fog) * uMist.z * 1.6);',
+    '  col += uGlow * uKick * (0.25 + lum);',
+    '  gl_FragColor = vec4(clamp(col, 0.0, 0.74), 1.0);',       // never as bright as the ball
+    '}'].join('\n');
+
+  // Soft noise that repeats without a seam; one lookup is far cheaper than computing it for every pixel
+  function bakeNoise(scene) {
+    if (scene.textures.exists('city_noise')) return;
+    var N = 32, S = 256, tex = scene.textures.createCanvas('city_noise', S, S), im = tex.context.createImageData(S, S), v = [], x, y;
+    for (x = 0; x < N * N; x++) v.push(Math.random());
+    function at(i, j) { return v[(j % N) * N + i % N]; }
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      var fx = x * N / S, fy = y * N / S, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, w = fy - j, o = (y * S + x) * 4; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w);
+      im.data[o] = im.data[o + 1] = im.data[o + 2] = 255 * ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - w) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * w); im.data[o + 3] = 255;
+    }
+    tex.context.putImageData(im, 0, 0); tex.refresh();
+  }
+  function rgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+
+  // Returns null where shaders are not available; the plain picture is used then
+  function create(scene, eraId, dim) {
+    if (scene.renderer.type !== Phaser.WEBGL) return null;
+    var pl = PLACES[eraId], key = 'bg-' + eraId, src = scene.textures.get(key).getSourceImage(), glow = rgb(pl.glow);
+    var lit = 0, target = 0, kick = 0, time = 0, on = pl.lamps.map(function () { return 0; }), shift = [0, 0], zoom = 1, wait = 0, stale = false;
+    if (scene.textures.exists('city_light')) scene.textures.remove('city_light');
+    var map = scene.textures.createCanvas('city_light', LM_W, LM_H), c = map.context;
+    function drawLamps() {
+      c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, LM_W, LM_H); c.globalCompositeOperation = 'lighter';
+      pl.lamps.forEach(function (l, i) {
+        if (on[i] <= 0) return;
+        var x = l[0] * LM_W, y = l[1] * LM_H, r = l[2] * LM_W, g = c.createRadialGradient(x, y, 0, x, y, r), a = on[i];
+        g.addColorStop(0, 'rgba(255,255,255,' + a * 0.85 + ')'); g.addColorStop(0.25, 'rgba(255,255,255,' + a * 0.38 + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+      });
+      map.refresh();
+    }
+    drawLamps(); bakeNoise(scene);
+    var sh = scene.add.shader({ name: 'City', fragmentSource: FRAG, setupUniforms: function (set) {
+      // The game keeps Phaser to one texture per draw (maxTextures: 1), so the two extra maps are bound here
+      scene.renderer.glTextureUnits.bind(map.source[0].glTexture, 1); scene.renderer.glTextureUnits.bind(scene.textures.get('city_noise').source[0].glTexture, 2);
+      var s = Math.max(GEO.VW / src.width, GEO.H / src.height) * 1.07;
+      set('uMain', 0); set('uLight', 1); set('uNoise', 2); set('uTime', time); set('uLit', lit); set('uDim', dim); set('uZoom', zoom); set('uShift', shift); set('uKick', kick);
+      set('uCover', [GEO.VW / (src.width * s), GEO.H / (src.height * s)]);
+      set('uWaterA', pl.water[0].slice(0, 4)); set('uWaterB', pl.water[1].slice(0, 4)); set('uFall', [pl.water[0][4], pl.water[1][4]]);
+      set('uMist', pl.mist); set('uGlow', glow);
+    } }, GEO.CX, 960, GEO.VW, GEO.H, [key]).setDepth(1);
+
+    return {
+      sprite: sh,
+      setLit: function (v) { target = v; },
+      litShare: function () { return lit; },
+      refit: function () { if (sh.width !== GEO.VW) sh.setSize(GEO.VW, GEO.H).setOrigin(0.5, 0.5); },   // the origin does not follow the size by itself
+      surge: function (k) { kick = Math.max(kick, k); },   // the whole city brightens for a moment
+      update: function (dt, x, y, z, calm) {
+        if (!calm) time += dt; else time += dt * 0.3;
+        lit += (target - lit) * Math.min(1, dt * 1.6); kick = Math.max(0, kick - dt * 0.35);
+        shift = [x / (GEO.VW || 1), y / GEO.H]; zoom = z;
+        this.refit();
+        var dirty = false;
+        on.forEach(function (a, i) {   // lamp by lamp
+          var want = lit >= (i + 0.6) / (pl.lamps.length + 0.4) * 0.96 ? 1 : 0;
+          if (a !== want) { on[i] = want > a ? Math.min(1, a + dt * 2.2) : Math.max(0, a - dt * 3); dirty = true; }
+        });
+        // Sending the map to the graphics card is dear on a phone, so ten times a second at most
+        wait -= dt; stale = stale || dirty;
+        if (stale && wait <= 0) { drawLamps(); stale = false; wait = 0.1; }
+      },
+      destroy: function () { sh.destroy(); }
+    };
+  }
+
+  GB.City = { create: create };
+})();
+
 // === stages.js ===
-// Gridbreaker Stages: GB.Stages.
-// Full-height painted backdrops with parallax & hit reaction, 1976-to-fever rip-open,
-// living moving walls per era, and sub-1s Prism Warp transitions that never hide the ball.
+// Gridbreaker stages: GB.Stages. The backdrop of an era (lit by city.js) and the way its wall of bricks moves.
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
@@ -2252,7 +2409,7 @@ canvas{display:block;touch-action:none;outline:none}
 
   function createStageRenderer(scene) {
     var bgBase = scene.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x000000, 1).setDepth(0);
-    var bgImg = null;
+    var bgImg = null, city = null, cityEra = null, wantLit = 0;
     var pulseRect = scene.add.rectangle(GEO.CX, 920, GEO.W, GEO.H, 0xffffff, 0).setDepth(3).setVisible(false);
     var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
     if (pulseRect.setBlendMode) pulseRect.setBlendMode(ADD);
@@ -2292,6 +2449,9 @@ canvas{display:block;touch-action:none;outline:none}
         var ch = Math.round(dim * 255);
         bgImg.setTint((ch << 16) | (ch << 8) | ch);
       }
+      if (city && (cityEra !== eraId || classicMode)) { city.destroy(); city = null; }
+      if (!classicMode && !city) { city = GB.City.create(scene, eraId, clamp(1.04 - (era.backdropDim || 0.28) * 0.75, 0.6, 0.92)); cityEra = eraId; }
+      if (city && bgImg) bgImg.setVisible(false);
       bgBase.setVisible(classicMode || !bgImg);
     }
 
@@ -2308,7 +2468,10 @@ canvas{display:block;touch-action:none;outline:none}
         if (pulseAlpha <= 0.005) { pulseAlpha = 0; pulseRect.setVisible(false); }
         else pulseRect.setAlpha(calm ? pulseAlpha * 0.35 : pulseAlpha);
       }
-      if (bgImg && bgImg.visible) {
+      if (city) {
+        city.setLit(wantLit);
+        city.update(dt, calm ? 0 : (batX - GEO.CX) / (GEO.FX1 - GEO.CX) * 22, calm ? 0 : Math.sin(time * 0.55) * 14, calm ? 1 : 1 + pulseAlpha * 0.14, calm);
+      } else if (bgImg && bgImg.visible) {
         if (fittedVW !== GEO.VW) fitBackdrop(bgImg);
         var parX = calm ? 0 : ((batX - GEO.CX) / (GEO.FX1 - GEO.CX)) * -22;
         var parY = calm ? 0 : Math.sin(time * 0.55) * 14;
@@ -2319,14 +2482,17 @@ canvas{display:block;touch-action:none;outline:none}
     }
 
     function destroy() {
-      try { bgBase.destroy(); pulseRect.destroy(); if (bgImg) bgImg.destroy(); } catch (e) {}
+      try { if (city) city.destroy(); bgBase.destroy(); pulseRect.destroy(); if (bgImg) bgImg.destroy(); } catch (e) {}
     }
 
     return {
       applyEra: applyEra,
       pulse: pulse,
+      setLit: function (v) { wantLit = v; },
+      litShare: function () { return city ? city.litShare() : 0; },
+      surge: function (k) { if (city) city.surge(k); },
       update: update,
-      refit: function () { fitBackdrop(bgImg); },
+      refit: function () { fitBackdrop(bgImg); if (city) city.refit(); },
       destroy: destroy,
       isClassic: function () { return classicMode; }
     };
@@ -2396,628 +2562,455 @@ canvas{display:block;touch-action:none;outline:none}
     }
   }
 
-  // Sub-1s Prism Warp transition (depth 38: strictly BELOW the live ball at depth 45!)
-  function playTransition(scene, fromEraId, toEraId, calmMode, fireworks, onDone) {
-    var g = scene.add.graphics().setDepth(38);
-    var to = ERAS[toEraId] || ERAS.ny;
-    var dur = calmMode ? 320 : 760;
-    var finished = false;
-    var cols = (to.fwColors && to.fwColors.length) ? to.fwColors : [0x38e8ff, 0xffd93d, 0xff4d6d];
-
-    if (fireworks && !calmMode) {
-      fireworks.burst(GEO.CX, 560, { type: 'finale', colors: cols, scale: 1.35 });
-      fireworks.burst(GEO.fx(280), 760, { type: 'peony', colors: cols, scale: 1.05 });
-      fireworks.burst(GEO.fx(800), 760, { type: 'peony', colors: cols, scale: 1.05 });
-    }
-
-    function finish() {
-      if (finished) return;
-      finished = true;
-      try { g.clear(); g.destroy(); } catch (e) {}
-      if (onDone) onDone();
-    }
-
-    function render(p) {
-      if (!g || !g.clear) return;
-      g.clear();
-      p = clamp(p, 0, 1);
-      if (calmMode) {
-        var a = 0.42 * Math.sin(Math.PI * p);
-        g.fillStyle(hexInt(to.bg, 0x080c18), a);
-        g.fillRect(GEO.FX0, GEO.FY0, GEO.FX1 - GEO.FX0, GEO.FY1 - GEO.FY0);
-        return;
-      }
-      // Twin prism energy ribbons sweeping outward from center line without blinding the live ball
-      var ease = 1 - Math.pow(1 - p, 2);
-      var spread = ease * 520 * GEO.SX;
-      var alpha = Math.sin(Math.PI * p);
-      var bandW = 54 * (1 - p * 0.55);
-
-      [-1, 1].forEach(function (side) {
-        var x = GEO.CX + side * spread;
-        g.fillStyle(cols[0], alpha * 0.65);
-        g.fillRect(x - bandW, GEO.FY0, bandW * 2, GEO.FY1 - GEO.FY0);
-        g.fillStyle(cols[1 % cols.length], alpha * 0.85);
-        g.fillRect(x - bandW * 0.45, GEO.FY0, bandW * 0.9, GEO.FY1 - GEO.FY0);
-        g.fillStyle(0xffffff, alpha * 0.95);
-        g.fillRect(x - 5, GEO.FY0, 10, GEO.FY1 - GEO.FY0);
-      });
-      // Expanding diamond halo across mid-field
-      var rad = 60 + ease * 580;
-      g.lineStyle(8, cols[2 % cols.length], alpha * 0.9);
-      g.beginPath();
-      g.moveTo(GEO.CX, 860 - rad); g.lineTo(GEO.CX + rad * 0.72, 860);
-      g.lineTo(GEO.CX, 860 + rad); g.lineTo(GEO.CX - rad * 0.72, 860);
-      g.closePath(); g.strokePath();
-    }
-
-    var proxy = { t: 0 };
-    try {
-      if (scene && scene.tweens && scene.tweens.add) {
-        scene.tweens.add({
-          targets: proxy, t: 1, duration: dur,
-          onUpdate: function () { render(proxy.t); },
-          onComplete: function () { finish(); }
-        });
-        return;
-      }
-    } catch (e) {}
-    finish();
-  }
-
   GB.Stages = {
     createStageRenderer: createStageRenderer,
-    updateWallMotion: updateWallMotion,
-    playTransition: playTransition
+    updateWallMotion: updateWallMotion
   };
 })();
 
+// === bossrig.js ===
+// A boss is one painting cut into moving parts at run time: GB.BossRig.
+// Coordinates are tenths of the painted figure. A part turns about its pivot behind the body; break makes it armour that can be torn off.
+(function () {
+  'use strict';
+  var GB = (window.GB = window.GB || {});
+  function mirror(poly) { return poly.map(function (p) { return [10 - p[0], p[1]]; }); }
+
+  var ARM = [[-0.1, 1.8], [1.8, 1.8], [3.3, 2.7], [3.1, 4.5], [2.2, 4.7], [1.65, 5.2], [1.65, 7.3], [-0.1, 7.3]];
+  var SAIL = [[-0.1, -0.1], [2.2, -0.1], [3.05, 1.3], [3.05, 5.0], [2.3, 5.6], [2.2, 6.4], [-0.1, 6.5]];
+  // amp: swing in degrees, spd: swings per second x 2 pi, r: how much of the joint stays on the body
+  GB.BOSS_RIGS = {
+    baron: { body: [2.2, 2.3, 7.8, 9.7], parts: [
+      { name: 'LEFT ARM', poly: ARM, pivot: [2.9, 3.8], r: 0.75, amp: 7, spd: 2.1, raise: 16, breaks: true },
+      { name: 'RIGHT ARM', poly: mirror(ARM), pivot: [7.1, 3.8], r: 0.75, amp: -7, spd: 2.4, raise: -16, breaks: true },
+      { name: 'TOP HAT', poly: [[3.1, -0.1], [7.1, -0.1], [7.1, 2.0], [6.2, 2.2], [5, 2.05], [4.0, 2.3], [3.8, 2.9], [3.1, 2.9]], pivot: [5, 2.1], r: 0.2, amp: 3, spd: 4.2, raise: 5, breaks: true }] },
+    sturgeon: { body: [1.2, 2.9, 7.3, 9.0], parts: [
+      { name: 'TAIL', poly: [[0.9, -0.1], [3.5, -0.1], [3.2, 3.7], [2.8, 4.75], [1.9, 4.9], [1.4, 4.5], [1.0, 3.4]], pivot: [1.7, 4.5], r: 0.6, amp: 8, spd: 2.6, raise: 15, breaks: true },
+      { name: 'FIN', poly: [[7.3, 5.2], [10.1, 6.4], [10.1, 8.0], [8.6, 7.9], [7.25, 6.9]], pivot: [7.35, 6.0], r: 0.5, amp: 10, spd: 3.4, raise: -20, breaks: true },
+      { name: 'CHIMNEY', poly: [[3.3, 0.8], [4.2, -0.1], [6.05, -0.1], [6.05, 1.5], [4.98, 2.0], [4.98, 2.9], [4.35, 3.0], [3.3, 2.2]], pivot: [4.7, 2.8], r: 0.3, amp: 4, spd: 1.9, raise: 6, breaks: true },
+      { name: 'BIG CHIMNEY', poly: [[6.1, -0.1], [9.5, -0.1], [9.5, 2.6], [6.7, 2.4], [6.7, 2.75], [6.1, 2.6]], pivot: [6.4, 2.6], r: 0.3, amp: -4, spd: 2.2, raise: -6, breaks: true }] },
+    kraken: { body: [3.0, 3.1, 7.0, 8.9], parts: [
+      { name: 'OIL RIG', poly: [[3.1, -0.1], [7.1, -0.1], [7.1, 2.2], [6.3, 3.2], [3.8, 3.2], [3.1, 2.2]], pivot: [4.9, 3.1], r: 0.35, amp: 3, spd: 1.6, raise: 4, breaks: true },
+      { name: 'TENTACLE', poly: [[-0.1, 4.1], [1.4, 3.0], [2.9, 3.0], [2.9, 5.6], [3.2, 6.2], [2.7, 6.9], [1.7, 6.55], [-0.1, 6.5]], pivot: [2.9, 6.4], r: 0.5, amp: 9, spd: 1.7, raise: 20, breaks: true },
+      { name: 'TENTACLE', poly: [[-0.1, 6.55], [1.7, 6.6], [2.6, 7.0], [3.4, 7.8], [3.9, 8.2], [3.5, 9.7], [-0.1, 9.9]], pivot: [3.6, 8.6], r: 0.55, amp: 6, spd: 2.0, raise: 12, breaks: true },
+      { name: 'GREAT TENTACLE', poly: [[7.05, 2.1], [10.1, 2.1], [10.1, 8.2], [8.2, 8.3], [7.9, 9.7], [6.6, 9.8], [6.3, 8.4], [7.0, 7.4], [7.1, 5.6], [6.8, 5.2], [6.8, 4.5]], pivot: [6.8, 7.9], r: 0.7, amp: -5, spd: 1.5, raise: -12, breaks: true }] },
+    hydra: { body: [2.5, 4.9, 7.5, 10], parts: [
+      { name: 'LEFT HEAD', poly: [[0.4, 1.8], [2.9, 1.8], [4.2, 3.2], [4.3, 4.9], [3.4, 5.4], [2.95, 4.9], [2.7, 4.3], [1.8, 4.5], [1.6, 4.9], [0.4, 4.9]], pivot: [3.8, 4.8], r: 0.45, amp: 7, spd: 2.3, raise: 14, breaks: true },
+      { name: 'MIDDLE HEAD', poly: [[3.5, -0.1], [6.3, -0.1], [6.3, 3.4], [5.75, 4.7], [4.4, 4.7], [4.4, 3.2], [3.5, 3.1]], pivot: [5.05, 4.6], r: 0.45, amp: 5, spd: 1.9, raise: -9, breaks: true },
+      { name: 'RIGHT HEAD', poly: [[6.0, 1.0], [9.6, 1.0], [9.6, 4.3], [8.2, 4.2], [7.4, 3.6], [6.95, 4.9], [6.4, 5.4], [5.7, 4.9], [6.0, 3.6]], pivot: [6.2, 4.8], r: 0.45, amp: -7, spd: 2.6, raise: -14, breaks: true },
+      { name: 'ARM', poly: [[-0.1, 10.1], [-0.1, 5.6], [1.4, 5.5], [2.6, 5.2], [3.2, 5.5], [3.1, 6.6], [2.2, 7.1], [2.15, 10.1]], pivot: [3.0, 6.1], r: 0.5, amp: 3, spd: 1.4, raise: 7 },
+      { name: 'ARM', poly: mirror([[-0.1, 10.1], [-0.1, 5.6], [1.4, 5.5], [2.6, 5.2], [3.2, 5.5], [3.1, 6.6], [2.2, 7.1], [2.15, 10.1]]), pivot: [7.0, 6.1], r: 0.5, amp: -3, spd: 1.6, raise: -7 }] },
+    junk: { body: [2.2, 4.4, 7.8, 9.7], parts: [
+      { name: 'LEFT SAIL', poly: SAIL, pivot: [2.5, 5.7], r: 0.35, amp: 5, spd: 1.7, raise: 12, breaks: true },
+      { name: 'RIGHT SAIL', poly: mirror(SAIL), pivot: [7.5, 5.7], r: 0.35, amp: -5, spd: 1.9, raise: -12, breaks: true },
+      { name: 'COAL HEAP', poly: [[3.2, -0.1], [8.1, -0.1], [6.8, 2.7], [7.05, 4.8], [6.0, 4.5], [5.25, 4.1], [4.75, 4.1], [4.0, 4.5], [3.0, 4.8]], pivot: [5, 4.4], r: 0.3, amp: 1.5, spd: 2.8, raise: 2, breaks: true }] },
+    dragon: { body: [3.5, 1.0, 6.6, 9.8], parts: [
+      { name: 'LEFT COIL', poly: [[-0.1, 1.6], [3.0, 1.6], [4.2, 4.0], [4.2, 4.9], [3.6, 5.4], [3.6, 6.9], [4.0, 7.9], [3.2, 10.1], [-0.1, 10.1]], pivot: [3.8, 6.2], r: 0.8, amp: 3.5, spd: 1.6, raise: 9, breaks: true },
+      { name: 'RIGHT COIL', poly: [[10.1, 1.6], [8, 1.6], [6.6, 3.5], [6.1, 4.9], [6.2, 6.4], [6.4, 8.9], [10.1, 8.9]], pivot: [6.3, 5.8], r: 0.8, amp: -3.5, spd: 1.8, raise: -9, breaks: true },
+      { name: 'HEAD', poly: [[3.5, -0.1], [7.7, -0.1], [7.7, 1.9], [6.9, 3.6], [5.8, 4.0], [5.5, 4.9], [4.5, 4.9], [4.2, 4.0], [3.2, 3.6], [3.5, 1.9]], pivot: [5, 4.8], r: 0.5, amp: 4, spd: 2.2, raise: 8, front: true }] }
+  };
+
+  function trace(ctx, poly, w, h) {
+    ctx.beginPath();
+    poly.forEach(function (p, i) { ctx[i ? 'lineTo' : 'moveTo'](p[0] * w / 10, p[1] * h / 10); });
+    ctx.closePath();
+  }
+
+  function create(scene, id, texKey) {
+    var def = GB.BOSS_RIGS[id], src = scene.textures.get(texKey).getSourceImage(), W = src.width, H = src.height, keys = [];
+    function canvas(name, w, h) {
+      var k = 'rig_' + name; keys.push(k);
+      if (scene.textures.exists(k)) scene.textures.remove(k);
+      return scene.textures.createCanvas(k, Math.ceil(w), Math.ceil(h));
+    }
+    var base = canvas('body', W, H), bx = base.context;
+    bx.drawImage(src, 0, 0);
+    bx.globalCompositeOperation = 'destination-out';
+    def.parts.forEach(function (p) { trace(bx, p.poly, W, H); bx.fill(); });
+    bx.globalCompositeOperation = 'source-over';
+    def.parts.forEach(function (p) {   // the joint stays on the body, so a turning part never opens a gap
+      if (p.front) return;
+      bx.save(); bx.beginPath(); bx.arc(p.pivot[0] * W / 10, p.pivot[1] * H / 10, p.r * W / 10, 0, 7); bx.clip();
+      bx.clearRect(0, 0, W, H); bx.drawImage(src, 0, 0); bx.restore();
+    });
+    base.refresh();
+    var body = scene.add.image(0, 0, 'rig_body').setDepth(22);
+    var parts = def.parts.map(function (p, i) {
+      var xs = p.poly.map(function (q) { return Math.min(10, Math.max(0, q[0])); }), ys = p.poly.map(function (q) { return Math.min(10, Math.max(0, q[1])); });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var tex = canvas(i, (x1 - x0) * W / 10, (y1 - y0) * H / 10), c = tex.context;
+      c.translate(-x0 * W / 10, -y0 * H / 10); trace(c, p.poly, W, H); c.clip(); c.drawImage(src, 0, 0); tex.refresh();
+      var sp = scene.add.image(0, 0, 'rig_' + i).setOrigin((p.pivot[0] - x0) / (x1 - x0), (p.pivot[1] - y0) / (y1 - y0)).setDepth(p.front ? 22.1 : 21.8);
+      return { def: p, name: p.name, sp: sp, alive: true, flash: 0, kick: 0, phase: i * 1.7,
+        box: [x0 + (x1 - x0) * 0.1, y0 + (y1 - y0) * 0.1, x1 - (x1 - x0) * 0.1, y1 - (y1 - y0) * 0.1] };
+    });
+    var rig = { W: W, H: H, body: body, parts: parts, loose: [] };
+
+    // s: { x, y, sx, sy, lean, t, wind (0 to 1 while an attack winds up, below 0 as it lands), tint, calm }
+    rig.place = function (s, dt) {
+      var cos = Math.cos(s.lean), sin = Math.sin(s.lean);
+      body.setPosition(s.x, s.y).setScale(s.sx, s.sy).setRotation(s.lean).setAlpha(s.alpha == null ? 1 : s.alpha);
+      parts.forEach(function (p) {
+        if (!p.alive) return;
+        var ox = (p.def.pivot[0] / 10 - 0.5) * W * s.sx, oy = (p.def.pivot[1] / 10 - 0.5) * H * s.sy;
+        p.kick = Math.max(0, p.kick - dt * 5);
+        var deg = p.def.amp * Math.sin(s.t * p.def.spd + p.phase) + p.def.raise * s.wind + p.def.amp * 1.2 * p.kick;
+        p.sp.setPosition(s.x + ox * cos - oy * sin, s.y + ox * sin + oy * cos).setScale(s.sx, s.sy).setRotation(s.lean + deg * Math.PI / 180).setAlpha(s.alpha == null ? 1 : s.alpha);
+        paint(p.sp, p.flash > 0, s.tint); p.flash = Math.max(0, p.flash - dt);
+      });
+      paint(body, s.flash, s.tint);
+    };
+    function paint(sp, flash, tint) {
+      if (flash) sp.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      else sp.setTintMode(Phaser.TintModes.MULTIPLY).setTint(tint || 0xffffff);
+    }
+    rig.updateLoose = function (dt) {
+      rig.loose = rig.loose.filter(function (l) {
+        l.life -= dt;
+        if (l.life <= 0) { l.sp.destroy(); return false; }
+        l.vy += 1500 * dt; l.sp.x += l.vx * dt; l.sp.y += l.vy * dt; l.sp.rotation += l.spin * dt; l.sp.setAlpha(Math.min(1, l.life / 0.4));
+        return true;
+      });
+    };
+    rig.tearOff = function (p, dir) {
+      p.alive = false; paint(p.sp, false, 0x8f8f9a);
+      p.sp.setDepth(23);
+      rig.loose.push({ sp: p.sp, vx: dir * 420, vy: -620, spin: dir * 3.2, life: 1.3 });
+    };
+    rig.partCentre = function (p, s) {
+      return { x: s.x + ((p.box[0] + p.box[2]) / 20 - 0.5) * W * s.sx, y: s.y + ((p.box[1] + p.box[3]) / 20 - 0.5) * H * s.sy };
+    };
+    // Boxes the ball bounces off: the body and every part still attached
+    rig.boxes = function (s) {
+      function world(b, part) { return { x: s.x + ((b[0] + b[2]) / 20 - 0.5) * W * s.sx, y: s.y + ((b[1] + b[3]) / 20 - 0.5) * H * s.sy, hw: (b[2] - b[0]) / 20 * W * s.sx, hh: (b[3] - b[1]) / 20 * H * s.sy, part: part }; }
+      return [world(def.body, null)].concat(parts.filter(function (p) { return p.alive && p.def.breaks; }).map(function (p) { return world(p.box, p); }));
+    };
+    rig.destroy = function () {
+      body.destroy(); parts.forEach(function (p) { p.sp.destroy(); }); rig.loose = [];
+      keys.forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); });
+    };
+    return rig;
+  }
+
+  GB.BossRig = { create: create };
+})();
+
 // === bosses.js ===
-// Gridbreaker Bosses: GB.Bosses.
-// 6 large animated era bosses (baron, sturgeon, kraken, hydra, junk, dragon),
-// breathing/recoil/damage states, glowing weak spots (2.5x CRIT), health bar,
-// two telegraphed attacks each, two-phase Coal Dragon finale, and full firework death shows.
+// Gridbreaker bosses: GB.Bosses. One painted boss per era, moving in parts (bossrig.js).
+// The ball tears the armour parts off, each one opens the core wider and drops a weapon. Red spiked shots can be dodged,
+// or flicked back at the boss with the same swing that makes a power shot.
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
   var GEO = GB.GEO, BOSSES = GB.BOSSES;
+  var TOUGH = GEO.LAND ? 1.4 : 1;   // a wide field and a wide bat land more hits
+  var HOME_Y = GEO.LAND ? 700 : 590, BIG = GEO.LAND ? 1.55 : 1.04;
+  var PART_HP = 9, INTRO = 0.82, DEATH = 1.35, BAR_Y = 262;
+  var MOVES = { baron: ['lanes', 'fan', 'enemy'], sturgeon: ['fan', 'lanes', 'enemy'], kraken: ['sweep', 'lanes', 'enemy'], hydra: ['fan', 'sweep', 'enemy'], junk: ['sweep', 'fan', 'enemy'], dragon: ['fan', 'sweep', 'lanes', 'enemy'] };
+  var ENEMY = { baron: 'slick', sturgeon: 'smog', kraken: 'slick', hydra: 'chain', junk: 'smog', dragon: 'train' };
+  var DROPS = ['rockets', 'solar', 'hydro', 'wind', 'link'];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
 
-  // Bold procedural stand-in boss sprites (replaced automatically whenever boss-<id> real art is loaded!)
-  function ensureFallbackBossTextures(scene) {
-    if (!scene || !scene.textures || !scene.textures.createCanvas) return;
-    Object.keys(BOSSES).forEach(function (id) {
-      var key = 'boss_fb_' + id;
-      if (scene.textures.exists(key)) return;
-      var def = BOSSES[id];
-      var w = 360, h = 240;
-      var tex = scene.textures.createCanvas(key, w, h);
-      var ctx = tex.context || (tex.canvas && tex.canvas.getContext('2d'));
-      if (!ctx) return;
-      var cHex = '#' + ('000000' + def.color.toString(16)).slice(-6);
-      var wHex = '#' + ('000000' + def.weakColor.toString(16)).slice(-6);
-      ctx.clearRect(0, 0, w, h);
-
-      // Outer dark silhouette rim
-      ctx.fillStyle = '#0D0E14';
-      ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(22, 24, w - 44, h - 48, 32) : ctx.fillRect(22, 24, w - 44, h - 48);
-      ctx.fill();
-
-      // Hull gradient
-      var g = ctx.createLinearGradient(0, 24, 0, h - 24);
-      g.addColorStop(0, cHex);
-      g.addColorStop(0.55, '#2B2D3A');
-      g.addColorStop(1, '#151722');
-      ctx.fillStyle = g;
-      ctx.fillRect(32, 34, w - 64, h - 68);
-
-      // Unique silhouette appendages per boss
-      ctx.fillStyle = cHex;
-      if (id === 'baron') {
-        // Copper dynamo coils on shoulders
-        ctx.fillRect(6, 56, 36, 112); ctx.fillRect(w - 42, 56, 36, 112);
-        ctx.fillStyle = '#FFD93D';
-        for (var y = 68; y < 160; y += 18) { ctx.fillRect(10, y, 28, 7); ctx.fillRect(w - 38, y, 28, 7); }
-      } else if (id === 'sturgeon') {
-        // Twin smokestacks & iron jaw plates
-        ctx.fillRect(80, 4, 42, 42); ctx.fillRect(w - 122, 4, 42, 42);
-        ctx.fillStyle = '#E0F2FE';
-        for (var x = 60; x < w - 60; x += 28) ctx.fillRect(x, h - 52, 16, 20);
-      } else if (id === 'kraken') {
-        // Tentacles curling out
-        for (var t = 0; t < 6; t++) {
-          ctx.fillRect(26 + t * 56, h - 42, 22, 38);
-        }
-      } else if (id === 'hydra') {
-        // Three pipeline heads
-        [75, 180, 285].forEach(function (hx) {
-          ctx.beginPath(); ctx.arc(hx, 44, 34, 0, Math.PI * 2); ctx.fill();
-        });
-      } else if (id === 'junk') {
-        // Haunted coal ship sails & lantern prow
-        ctx.fillStyle = '#8E1616';
-        ctx.beginPath(); ctx.moveTo(180, 4); ctx.lineTo(290, 96); ctx.lineTo(70, 96); ctx.closePath(); ctx.fill();
-      } else if (id === 'dragon') {
-        // Horned dragon crown & armored wings
-        ctx.beginPath(); ctx.moveTo(40, 34); ctx.lineTo(6, 4); ctx.lineTo(95, 34); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(w - 40, 34); ctx.lineTo(w - 6, 4); ctx.lineTo(w - 95, 34); ctx.closePath(); ctx.fill();
-      }
-
-      // Glowing eyes & central weak core socket
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(92, 82, 40, 22); ctx.fillRect(w - 132, 82, 40, 22);
-      ctx.fillStyle = wHex;
-      ctx.fillRect(102, 88, 20, 12); ctx.fillRect(w - 122, 88, 20, 12);
-      ctx.beginPath(); ctx.arc(w / 2, h / 2 + 22, 32, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath(); ctx.arc(w / 2, h / 2 + 22, 16, 0, Math.PI * 2); ctx.fill();
-
-      if (tex.refresh) tex.refresh();
-    });
-  }
-
-  // Painted weak spot as an offset from the sprite centre; the art's own measurement wins.
-  function weakOffset(def) {
-    var w = GB.LOCAL_ART && GB.LOCAL_ART.weak[def.id];
-    return w ? { x: w[0] - 0.5, y: w[1] - 0.5 } : { x: 0, y: def.weakOffY != null ? def.weakOffY : -0.04 };
+  // The red spiked shot: the same shape language as a drop to dodge
+  function shotTexture(scene) {
+    if (scene.textures.exists('boss_shot')) return;
+    var tex = scene.textures.createCanvas('boss_shot', 96, 96), c = tex.context;
+    function star(r0, r1, fill) { c.beginPath(); for (var i = 0; i < 20; i++) { var a = i * Math.PI / 10, r = i % 2 ? r1 : r0; c.lineTo(48 + Math.cos(a) * r, 48 + Math.sin(a) * r); } c.closePath(); c.fillStyle = fill; c.fill(); }
+    star(47, 30, '#1a0508'); star(42, 27, '#ff2a1f'); star(30, 22, '#ff7a1f');
+    c.beginPath(); c.arc(48, 48, 15, 0, 7); c.fillStyle = '#fff3c4'; c.fill();
+    tex.refresh();
   }
 
   function createManager(scene, hooks) {
-    ensureFallbackBossTextures(scene);
-    hooks = hooks || {};
     var gfx = scene.add.graphics().setDepth(31).setVisible(false);
     var uiGfx = scene.add.graphics().setDepth(48).setVisible(false);
-    var nameImg = null, nameBg = null, introImg = null, introBg = null, auraSp = null;
-    var active = null; // Current boss instance
+    var active = null, extras = [];
+    shotTexture(scene);
 
-    function fw() { return hooks.getFireworks ? hooks.getFireworks() : null; }
-    function audio(ev) { if (hooks.playAudio) hooks.playAudio(ev); }
-    function callout(txt, col) { if (hooks.callout) hooks.callout(txt, col); }
-    function pop(txt, x, y, col) { if (hooks.pop) hooks.pop(txt, x, y, col); }
-    function shake(amt, ms) { if (hooks.shake) hooks.shake(amt, ms); }
-
-    function clearIntro() {
-      if (introImg) { try { introImg.destroy(); } catch (e) {} introImg = null; }
-      if (introBg) { try { introBg.destroy(); } catch (e) {} introBg = null; }
-    }
+    function burst(x, y, o) { var f = hooks.getFireworks(); if (f) f.burst(x, y, o); }
+    function audio(ev) { hooks.playAudio(ev); }
+    function keep(o) { extras.push(o); return o; }
+    function light(depth, tint) { return keep(scene.add.image(0, 0, 'fw_atlas', 'fw_light').setDepth(depth).setTint(tint).setBlendMode(Phaser.BlendModes.ADD)); }
 
     function clearVisuals() {
-      clearIntro();
-      if (active && active.sprite) { try { active.sprite.destroy(); } catch (e) {} }
-      if (auraSp) { try { auraSp.destroy(); } catch (e) {} auraSp = null; }
-      if (nameImg) { try { nameImg.destroy(); } catch (e) {} nameImg = null; }
-      if (nameBg) { try { nameBg.destroy(); } catch (e) {} nameBg = null; }
+      extras.forEach(function (o) { o.destroy(); }); extras = [];
+      if (active) { active.rig.destroy(); active.shots.forEach(function (h) { h.sp.destroy(); }); }
       gfx.clear().setVisible(false); uiGfx.clear().setVisible(false);
       active = null;
     }
 
     function startBoss(eraId) {
       clearVisuals();
-      var era = GB.ERAS[eraId] || GB.ERAS.ny;
-      var bossId = era.bossId || 'baron';
-      var def = BOSSES[bossId] || BOSSES.baron;
-
-      var realKey = 'boss-' + bossId;
-      var texKey = hasTex(scene, realKey) ? realKey : ('boss_fb_' + bossId);
-      var sp = scene.add.image(GEO.CX, 565, texKey).setDepth(22);
-
-      // V4: Colossal full-brightness boss filling 75-92% of playfield width
-      var scale = Math.min(def.w / (sp.width || def.w), def.h / (sp.height || def.h));
-      sp.setScale(scale * 0.45);
-      sp.clearTint();
-
-      if (hasTex(scene, 'fw_atlas')) {
-        var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
-        auraSp = scene.add.image(GEO.CX, 565, 'fw_atlas', 'fw_light').setDepth(21).setTint(def.color).setAlpha(0.32).setScale(def.w / 110);
-        if (auraSp.setBlendMode) auraSp.setBlendMode(ADD);
-      }
-
-      // Slim top-wall name tag (y=210, strictly ABOVE boss sprite!) + temporary big Boss Intro card (V5)
-      if (GB.Render && GB.Render.makeTextTexture) {
-        GB.Render.makeTextTexture(scene, 'boss_name_tex', def.name, '#FFFFFF', 4, 'D57', '#000000');
-        var nw = Math.min(600, Math.max(200, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', 4) : 200) + 34));
-        nameBg = scene.add.rectangle(GEO.CX, 210, nw, 38, 0x090b12, 0.94).setDepth(48);
-        nameBg.setStrokeStyle(2, def.color, 0.95);
-        nameImg = scene.add.image(GEO.CX, 210, 'boss_name_tex').setDepth(49);
-
-        // Big Boss Intro Banner shown BEFORE boss enters combat, then cleared!
-        GB.Render.makeTextTexture(scene, 'boss_intro_tex', def.name, '#FFD93D', 5, 'D57', '#000000');
-        var iw = Math.min(940, Math.max(380, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', 5) : 420) + 76));
-        introBg = scene.add.rectangle(GEO.CX, 920, iw, 92, 0x060812, 0.94).setDepth(78);
-        introBg.setStrokeStyle(5, def.color, 1);
-        introImg = scene.add.image(GEO.CX, 920, 'boss_intro_tex').setDepth(79);
-      }
-
-      var dispW = (sp.width || def.w) * scale;
-      var dispH = (sp.height || def.h) * scale;
-      var initWeakOffY = weakOffset(def).y * dispH;
+      var id = GB.ERAS[eraId].bossId, def = BOSSES[id], rig = GB.BossRig.create(scene, id, 'boss-' + id);
+      var scale = Math.min(def.w / rig.W, def.h / rig.H) * BIG, weak = GB.LOCAL_ART.weak[id];
       active = {
-        id: def.id,
-        eraId: eraId,
-        name: def.name,
-        def: def,
-        hp: def.maxHp,
-        maxHp: def.maxHp,
-        trailHp: def.maxHp,
-        phase: 1,
-        x: GEO.CX, y: 565,
-        baseX: GEO.CX, baseY: 565,
-        w: dispW, h: dispH,
-        baseScale: scale,
-        sprite: sp,
-        introTimer: 0.82,
-        time: 0,
-        recoil: 0,
-        flashTimer: 0,
-        weakX: GEO.CX + weakOffset(def).x * dispW, weakY: 565 + initWeakOffY, weakR: 54,
-        attackTimer: 2.6,
-        attackIndex: 0,
-        dropCd: 4.8,
-        dropIdx: 0,
-        telegraph: null,
-        hazards: [],
-        dying: false,
-        deathTimer: 0,
-        deathSalvoCd: 0
+        id: id, eraId: eraId, name: def.name, def: def, rig: rig, hp: def.maxHp * TOUGH, maxHp: def.maxHp * TOUGH, trailHp: def.maxHp * TOUGH, phase: 1,
+        x: GEO.CX, y: -400, w: rig.W * scale, h: rig.H * scale, scale: scale, pose: null,
+        weak: { x: weak[0] - 0.5, y: weak[1] - 0.5 }, weakX: 0, weakY: 0, weakR: GEO.LAND ? 74 : 56,
+        intro: INTRO, landed: false, time: 0, recoil: 0, flash: 0, flashCd: 0, wind: 0,
+        attackTimer: 2.2, attackIndex: 0, telegraph: null, queue: [], shots: [], dropCd: 9, dropIdx: 0, dying: false, deathTimer: 0, salvoCd: 0,
+        aura: light(21, def.color).setAlpha(0.32).setScale(def.w * BIG / 110),
+        core: light(23, def.weakColor), ring: keep(scene.add.image(0, 0, 'fw_atlas', 'fw_ring').setDepth(23).setTint(def.weakColor).setBlendMode(Phaser.BlendModes.ADD)),
+        nameText: keep(GB.Look.text(scene, eraId, GEO.CX, BAR_Y, def.name, 34, 0xffffff).setDepth(49)),
+        title: keep(GB.Look.text(scene, eraId, GEO.CX, 1130, def.name, 120, 0xffd93d).setDepth(79))
       };
-
+      if (active.title.width > 960) active.title.setFontSize(Math.floor(120 * 960 / active.title.width));
+      pose(0, true);
       audio('bossTelegraph');
-      shake(0.012, 220);
-      var f = fw();
-      if (f) f.burst(GEO.CX, 565, { type: 'ring', color: def.color, scale: 2.0 });
       return active;
     }
 
+    // Everything that moves the picture: breathing, sway, recoil, wind-up
+    function pose(dt, calm) {
+      var a = active, spd = a.phase === 2 ? 1.45 : 1, breath = calm ? 0 : Math.sin(a.time * 3.1 * spd) * 0.018;
+      a.pose = { x: a.x, y: a.y, sx: a.scale * (1 + breath + a.recoil * 0.04), sy: a.scale * (1 - breath - a.recoil * 0.05), lean: calm ? 0 : Math.sin(a.time * 0.95 * spd + 0.6) * 0.035,
+        t: a.time * spd, wind: a.wind, flash: a.flash > 0, tint: a.phase === 2 ? 0xffb58a : 0xffffff, alpha: a.dying ? clamp(a.deathTimer / 0.3, 0, 1) : 1 };
+      a.rig.place(a.pose, dt); a.rig.updateLoose(dt);
+      var ox = a.weak.x * a.rig.W * a.pose.sx, oy = a.weak.y * a.rig.H * a.pose.sy, c = Math.cos(a.pose.lean), s = Math.sin(a.pose.lean);
+      a.weakX = a.x + ox * c - oy * s; a.weakY = a.y + ox * s + oy * c;
+      var beat = 0.5 + 0.5 * Math.sin(a.time * 6);
+      a.aura.setPosition(a.x, a.y).setAlpha(a.pose.alpha * (0.26 + 0.08 * beat));
+      a.core.setPosition(a.weakX, a.weakY).setScale(a.weakR / 40 * (1 + 0.12 * beat)).setAlpha(a.pose.alpha * (0.55 + 0.25 * beat));
+      a.ring.setPosition(a.weakX, a.weakY).setDisplaySize(a.weakR * (2.3 + 0.25 * beat), a.weakR * (2.3 + 0.25 * beat)).setAlpha(a.pose.alpha * 0.9);
+    }
+
+    function tearOff(p, opts) {
+      var a = active, c = a.rig.partCentre(p, a.pose), dir = c.x < a.x - 20 ? -1 : c.x > a.x + 20 ? 1 : rand(0, 1) < 0.5 ? -1 : 1;
+      a.rig.tearOff(p, dir);
+      a.weakR += GEO.LAND ? 16 : 12;   // the core opens wider
+      hooks.callout(p.name + ' TORN OFF!', '#FFD93D');
+      audio('partBreak'); hooks.shake(0.016, 260);
+      burst(c.x, c.y, { type: 'finale', color: a.def.color, scale: 1.5 });
+      if (hooks.onPartBroken) hooks.onPartBroken(c.x, c.y, opts);
+      drop(c.x, c.y);
+    }
+    function drop(x, y) {
+      active.dropCd = 13;
+      hooks.spawnBossDrop(DROPS[active.dropIdx++ % DROPS.length], clamp(x, GEO.FX0 + 110, GEO.FX1 - 110), y);
+    }
+
+    // opts: ball (the ball that hit), bat (a shot flicked back), part (armour hit), skipIntro (tests)
     function damage(n, hitX, hitY, opts) {
       opts = opts || {};
-      if (!active || active.dying) return false;
-      if (active.introTimer > 0 && !opts.skipIntro) return false;
-      var rawAmt = Math.max(0.5, +n || 1);
-      var isWeak = !opts.skipIntro && (hitX != null && hitY != null) && (Math.hypot(hitX - active.weakX, hitY - active.weakY) <= active.weakR + 30);
-      var amt = Math.min(active.hp, isWeak ? rawAmt * 1.8 : rawAmt);
-      active.hp = active.hp - amt < 0.01 ? 0 : active.hp - amt;
-      active.recoil = 0.85;
-      active.flashTimer = 0.09;
-      var hx = hitX != null ? hitX : active.x;
-      var hy = hitY != null ? hitY : active.y;
-      var f = fw();
-
+      var a = active;
+      if (!a || a.dying || (a.intro > 0 && !opts.skipIntro)) return false;
+      var raw = Math.max(0.5, +n || 1), at = hitX != null && hitY != null;
+      var isWeak = !opts.skipIntro && at && Math.hypot(hitX - a.weakX, hitY - a.weakY) <= a.weakR + 30;
+      var amt = Math.min(a.hp, isWeak ? raw * 1.8 : raw), x = at ? hitX : a.x, y = at ? hitY : a.y;
+      a.hp = a.hp - amt < 0.01 ? 0 : a.hp - amt;
+      a.recoil = Math.min(1, a.recoil + 0.25 + raw * 0.06);
+      if (opts.part) { opts.part.flash = 0.06; opts.part.kick = 1; }
+      else if (a.flashCd <= 0) { a.flash = 0.05; a.flashCd = 0.4; }   // under 3 flashes a second, whatever hits it
       if (isWeak) {
-        audio('bossCrit');
-        pop('CRIT!', hx, hy, '#FFD93D');
-        shake(0.009, 110);
-        if (f) f.burst(hx, hy, { type: 'crackle', color: 0xffd93d, scale: 1.35 });
+        audio('bossCrit'); hooks.pop('CRIT!', x, y, '#FFD93D'); hooks.shake(0.009, 110);
+        burst(x, y, { type: 'crackle', color: 0xffd93d, scale: 1.35 });
       } else {
-        audio('bossHit');
-        shake(0.004, 60);
-        if (f) f.burst(hx, hy, { type: 'peony', color: active.def.color, scale: 0.95 });
+        audio('bossHit'); hooks.shake(0.004, 60);
+        burst(x, y, { type: 'peony', color: a.def.color, scale: 0.95 });
       }
-
-      if (hooks.onBossHit) hooks.onBossHit(amt, isWeak, opts);
-
-      // Coal Dragon Phase 2 transition at 50% HP!
-      if (active.def.twoPhase && active.phase === 1 && active.hp > 0 && active.hp <= active.maxHp * 0.5) {
-        active.phase = 2;
-        callout('PHASE 2 - MOLTEN DRAGON!', '#FF4D1C');
-        audio('ripOpen');
-        shake(0.018, 320);
-        if (f) {
-          f.burst(active.x, active.y, { type: 'finale', color: 0xff4d1c, scale: 1.8 });
-          f.burst(active.x - 180, active.y + 40, { type: 'palm', color: 0xffb703, scale: 1.4 });
-          f.burst(active.x + 180, active.y + 40, { type: 'palm', color: 0xffb703, scale: 1.4 });
-        }
+      hooks.onBossHit(amt, isWeak, opts);
+      if (opts.part && a.hp > 0 && (opts.part.hp = (opts.part.hp == null ? PART_HP : opts.part.hp) - raw) <= 0) tearOff(opts.part, opts);
+      if (a.def.twoPhase && a.phase === 1 && a.hp > 0 && a.hp <= a.maxHp * 0.5) {
+        a.phase = 2;
+        hooks.callout('PHASE 2 - MOLTEN DRAGON!', '#FF4D1C');
+        audio('ripOpen'); hooks.shake(0.018, 320);
+        burst(a.x, a.y, { type: 'finale', color: 0xff4d1c, scale: 1.8 });
+        [-1, 1].forEach(function (d) { burst(a.x + d * 180, a.y + 40, { type: 'palm', color: 0xffb703, scale: 1.4 }); });
       }
-
-      // Boss defeated -> full firework death show!
-      if (active.hp <= 0) {
-        active.dying = true;
-        active.deathTimer = 1.35;
-        active.deathSalvoCd = 0;
-        active.telegraph = null;
-        active.hazards.length = 0;
-        callout(active.name + ' SHATTERED!', '#FFD93D');
-        audio('bossKill');
-        shake(0.02, 420);
-        if (hooks.triggerSlowMo) hooks.triggerSlowMo(GB.CONFIG.bossKillSlowMoMs || 480);
-        if (f) f.burst(active.x, active.y, { type: 'finale', color: active.def.weakColor, scale: 2.1 });
+      if (a.hp <= 0) {
+        a.dying = true; a.deathTimer = DEATH; a.salvoCd = 0; a.telegraph = null; a.queue = []; a.wind = 0;
+        a.shots.forEach(function (h) { h.sp.destroy(); }); a.shots = [];
+        hooks.callout(a.name + ' SHATTERED!', '#FFD93D');
+        audio('bossKill'); hooks.shake(0.02, 420);
+        hooks.triggerSlowMo(GB.CONFIG.bossKillSlowMoMs || 480);
+        burst(a.x, a.y, { type: 'finale', color: a.def.weakColor, scale: 2.1 });
       }
       return true;
     }
 
-    function fireTelegraphedAttack(tel) {
-      var f = fw();
-      audio('bossAttack');
-      shake(0.01, 140);
-      if (tel.kind === 'lanes') {
-        tel.lanes.forEach(function (lx) {
-          active.hazards.push({
-            x: lx, y: active.y + active.h * 0.34, vx: 0, vy: 620,
-            r: 28, color: 0xff3b30, coreColor: active.def.weakColor, life: 2.8
-          });
-          if (f) f.burst(lx, active.y + active.h * 0.34, { type: 'ring', color: 0xff3b30, scale: 1.1 });
-        });
-      } else {
-        var enemyMap = { baron: 'slick', sturgeon: 'smog', kraken: 'slick', hydra: 'chain', junk: 'smog', dragon: 'train' };
-        var en = enemyMap[active.id] || 'smog';
-        if (hooks.spawnBossEnemy) hooks.spawnBossEnemy(en);
-        if (f) f.burst(active.x, active.y + 80, { type: 'palm', color: active.def.color, scale: 1.35 });
-      }
-    }
-
     function updateBallCollision(balls) {
-      if (!active || active.dying || !balls) return;
-      for (var i = 0; i < balls.length; i++) {
-        var b = balls[i];
-        if (b.dead) continue;
-        var br = b.beam ? 8 : (b.huge ? 30 : GEO.BALL / 2);
-        var nx = clamp(b.x, active.x - active.w * 0.44, active.x + active.w * 0.44);
-        var ny = clamp(b.y, active.y - active.h * 0.42, active.y + active.h * 0.42);
-        var dx = b.x - nx, dy = b.y - ny;
-        if (b.homeX != null || dx * dx + dy * dy > br * br) { b.inBoss = false; continue; }
-        if (!b.beam) {
-          var hw = active.w * 0.44, hh = active.h * 0.42, sx = b.x < active.x ? -1 : 1, sy = b.y < active.y ? -1 : 1;
-          var deepX = hw + br - Math.abs(b.x - active.x), deepY = hh + br - Math.abs(b.y - active.y);
+      var a = active, boxes = a.rig.boxes(a.pose);
+      balls.forEach(function (b) {
+        if (b.dead || a.dying) return;
+        if (b.bossHitCd > 0) b.bossHitCd = Math.max(0, b.bossHitCd - a.dt);
+        var br = b.beam ? 8 : b.huge ? GEO.BALL * 0.9 : GEO.BALL / 2, hit = null, best = 1e9;
+        if (b.homeX == null) boxes.forEach(function (q) {
+          var dx = b.x - clamp(b.x, q.x - q.hw, q.x + q.hw), dy = b.y - clamp(b.y, q.y - q.hh, q.y + q.hh);
+          if (dx * dx + dy * dy > br * br) return;
+          var deep = Math.min(q.hw + br - Math.abs(b.x - q.x), q.hh + br - Math.abs(b.y - q.y));
+          if (deep < best) { best = deep; hit = q; }
+        });
+        if (!hit) { b.inBoss = false; b.bossT = 0; return; }
+        b.bossT = (b.bossT || 0) + a.dt;
+        if (b.bossT > 0.25) b.vy = Math.abs(b.vy) || 600;   // caught between two parts: it falls through
+        else if (!b.beam) {
+          var sx = b.x < hit.x ? -1 : 1, sy = b.y < hit.y ? -1 : 1, deepX = hit.hw + br - Math.abs(b.x - hit.x), deepY = hit.hh + br - Math.abs(b.y - hit.y);
           if (deepX < deepY) { b.vx = sx * Math.abs(b.vx); if (deepX < 60) b.x += sx * deepX; }
           else { b.vy = sy * Math.abs(b.vy); if (deepY < 60) b.y += sy * deepY; }
         }
         // One hit per arrival: a ball the boss has swayed over leaves without hitting again
-        if (!b.inBoss && !(b.bossHitCd > 0)) { b.bossHitCd = 0.14; b.idle = 0; damage(b.huge ? 5.0 : 3.2, b.x, b.y, { ball: b }); }
+        if (!b.inBoss && !(b.bossHitCd > 0)) {
+          b.bossHitCd = 0.14; b.idle = 0;
+          var n = b.power ? 6.4 : b.huge ? 5.0 : 3.2;
+          b.power = 0;
+          damage(n, b.x, b.y, { ball: b, part: hit.part });
+        }
         b.inBoss = true;
-      }
+      });
     }
 
-    function update(dt, balls, batRect, calm) {
-      if (!active) { if (gfx.visible) gfx.clear().setVisible(false); if (uiGfx.visible) uiGfx.clear().setVisible(false); return; }
-      gfx.clear().setVisible(true);
-      uiGfx.clear().setVisible(true);
-
-      active.time += dt;
-      active.trailHp += (active.hp - active.trailHp) * Math.min(1, dt * 5);
-
-      if (balls) {
-        for (var bi = 0; bi < balls.length; bi++) {
-          if (balls[bi].bossHitCd > 0) balls[bi].bossHitCd = Math.max(0, balls[bi].bossHitCd - dt);
+    // ---------- attacks: a wind-up of 1.2 s that shows every path, then the shots ----------
+    function planAttack(batX) {
+      var a = active, kind = MOVES[a.id][a.attackIndex++ % MOVES[a.id].length], more = a.phase === 2 ? 1 : 0, shots = [], y0 = a.y + a.h * 0.3, i;
+      var lo = GEO.FX0 + 90, hi = GEO.FX1 - 90;
+      if (kind === 'lanes') for (i = 0; i < 2 + more; i++) { var lx = clamp(i ? a.x + (i % 2 ? 1 : -1) * (GEO.LAND ? 480 : 260) : batX + rand(-40, 40), lo, hi); shots.push({ x0: lx, y0: y0, x1: lx, wait: 0 }); }
+      else if (kind === 'fan') for (i = -1 - more; i <= 1 + more; i++) shots.push({ x0: a.weakX, y0: a.weakY, x1: clamp(batX + i * (GEO.LAND ? 460 : 300), lo, hi), wait: 0 });
+      else if (kind === 'sweep') {   // rolls in from the far side, so there is always a free side
+        var from = batX < GEO.CX ? 1 : -1, n = 4 + more;
+        for (i = 0; i < n; i++) { var x = GEO.CX + from * (hi - GEO.CX) * (1 - i / n); shots.push({ x0: x, y0: y0, x1: x, wait: i * 0.18 }); }
+      }
+      a.telegraph = { kind: kind, timer: 1.2, shots: shots };
+      audio('bossTelegraph');
+    }
+    function fire(tel) {
+      var a = active;
+      audio('bossAttack'); hooks.shake(0.01, 140); a.wind = -0.6;
+      if (tel.kind === 'enemy') { hooks.spawnBossEnemy(ENEMY[a.id]); burst(a.x, a.y + 80, { type: 'palm', color: a.def.color, scale: 1.35 }); }
+      else a.queue = tel.shots;
+    }
+    function updateShots(dt, bat) {
+      var a = active;
+      a.queue = a.queue.filter(function (s) {
+        if ((s.wait -= dt) > 0) return true;
+        var t = (GEO.BAT_Y - s.y0) / 680;
+        a.shots.push({ x: s.x0, y: s.y0, vx: (s.x1 - s.x0) / t, vy: 680, r: 34, life: 4, sp: scene.add.image(s.x0, s.y0, 'boss_shot').setDisplaySize(96, 96).setDepth(32) });
+        burst(s.x0, s.y0, { type: 'ring', color: 0xff3b30, scale: 0.9 });
+        return false;
+      });
+      a.shots = a.shots.filter(function (h) {
+        h.life -= dt; h.x += h.vx * dt; h.y += h.vy * dt;
+        h.sp.setPosition(h.x, h.y); h.sp.rotation += dt * (h.back ? 16 : 6);
+        var f = hooks.getFireworks(); if (f && h.back) f.trail(h.x, h.y, 0, 200, 0xffd93d, 0.8);
+        var gone = h.life <= 0 || h.y > GEO.FY1 + 60;
+        if (h.back) {
+          if (h.y <= a.weakY + 20) { gone = true; damage(10, a.weakX, a.weakY, { bat: true }); if (!active || a.dying) return false; }
+        } else if (bat && Math.abs(h.x - bat.x) < bat.w * 0.5 + h.r && Math.abs(h.y - bat.y) < bat.h * 0.5 + h.r) {
+          if (Math.abs(bat.flick || 0) >= GB.CONFIG.flickSpeed * GEO.SX) {
+            h.back = true; h.life = 3; h.vy = -1700; h.vx = (a.weakX - h.x) / ((h.y - a.weakY) / 1700); h.sp.setTint(0xffe066);
+            hooks.pop('RETURNED!', h.x, h.y - 80, '#FFD93D'); audio('power'); hooks.shake(0.008, 90);
+          } else { gone = true; hooks.onHazardHitBat(h); burst(h.x, h.y, { type: 'ring', color: 0xff3b30, scale: 0.8 }); }
         }
-      }
-
-      // Death firework show sequence
-      if (active.dying) {
-        active.deathTimer -= dt;
-        active.deathSalvoCd -= dt;
-        if (active.sprite) {
-          active.sprite.setAlpha(Math.max(0, active.deathTimer / 1.35));
-          active.sprite.setPosition(active.x + rand(-14, 14), active.y + rand(-14, 14));
-        }
-        if (active.deathSalvoCd <= 0) {
-          active.deathSalvoCd = 0.16;
-          var f = fw();
-          var types = ['finale', 'peony', 'willow', 'crackle', 'ring'];
-          var cols = [0xff4d6d, 0xffd93d, 0x38e8ff, 0x52ffb8, 0xc77dff];
-          if (f) {
-            f.burst(
-              active.x + rand(-active.w * 0.45, active.w * 0.45),
-              active.y + rand(-active.h * 0.4, active.h * 0.4),
-              { type: types[Math.floor(Math.random() * types.length)], color: cols[Math.floor(Math.random() * cols.length)], scale: rand(1.1, 1.7) }
-            );
-          }
-          audio('fireworkBoom');
-        }
-        if (active.deathTimer <= 0) {
-          var defeatedId = active.id;
-          var defeatedEra = active.eraId;
-          clearVisuals();
-          if (hooks.onBossDefeated) hooks.onBossDefeated(defeatedId, defeatedEra);
-        }
-        return;
-      }
-
-      // Boss intro phase: show big boss name card BEFORE boss is in play, then clear it!
-      if (active.introTimer > 0) {
-        active.introTimer = Math.max(0, active.introTimer - dt);
-        var p = 1 - active.introTimer / 0.82;
-        if (active.sprite) active.sprite.setScale(active.baseScale * (0.45 + 0.55 * p));
-        var introDispH = active.sprite ? active.sprite.displayHeight : active.h;
-        active.weakX = active.x + weakOffset(active.def).x * active.w;
-        active.weakY = active.y + weakOffset(active.def).y * introDispH;
-        if (active.introTimer <= 0) clearIntro();
-        drawBossOverlays();
-        return;
-      }
-
-      // Live animation: breathing, compact figure-8 sway (stays inside frame!), recoil, full brightness
-      var spdMul = active.phase === 2 ? 1.45 : 1.0;
-      var swayX = Math.max(36, Math.min(GEO.LAND ? 520 : 82, (GEO.FX1 - GEO.FX0 - active.w) * 0.42));
-      active.x = GEO.CX + Math.sin(active.time * 0.95 * spdMul) * swayX;
-      active.y = 565 + Math.sin(active.time * 1.8 * spdMul) * 24 - active.recoil * 16;
-      active.recoil = Math.max(0, active.recoil - dt * 6);
-      active.flashTimer = Math.max(0, active.flashTimer - dt);
-
-      var breath = calm ? 1 : (1 + Math.sin(active.time * 3.1 * spdMul) * 0.035);
-      var stretchX = breath + active.recoil * 0.06;
-      var stretchY = (2 - breath) - active.recoil * 0.05;
-      if (active.sprite) {
-        active.sprite.setPosition(active.x, active.y);
-        active.sprite.setScale(active.baseScale * stretchX, active.baseScale * stretchY);
-        if (active.flashTimer > 0) active.sprite.setTint(0xffffff);
-        else if (active.phase === 2) active.sprite.setTint(0xffaa77);
-        else active.sprite.clearTint();
-      }
-      if (auraSp) {
-        auraSp.setPosition(active.x, active.y);
-        auraSp.setAlpha(0.28 + 0.1 * Math.sin(active.time * 4));
-      }
-
-      // Weak spot reticle stays locked dead-center on each boss's painted glowing core while swaying
-      var dispH = active.sprite ? active.sprite.displayHeight : active.h;
-      var wOffY = weakOffset(active.def).y * dispH;
-      active.weakX = active.x + weakOffset(active.def).x * active.w;
-      active.weakY = active.y + wOffY;
-
-      // Damage smoke/sparks below 66% / 33% HP
-      var hpRatio = active.hp / active.maxHp;
-      var f2 = fw();
-      if (f2 && hpRatio < 0.66 && Math.random() < (hpRatio < 0.33 ? 0.45 : 0.18)) {
-        f2.trail(active.x + rand(-active.w * 0.35, active.w * 0.35), active.y + rand(-active.h * 0.3, active.h * 0.3), rand(-70, 70), -110, hpRatio < 0.33 ? 0xff4d1c : 0xffd93d, 0.7);
-      }
-
-      // A weapon every few seconds keeps the fight loud
-      active.dropCd -= dt;
-      if (active.dropCd <= 0) {
-        active.dropCd = 5.2;
-        var bWeapons = ['rockets', 'solar', 'hydro', 'wind', 'link'];
-        var wid = bWeapons[active.dropIdx % bWeapons.length];
-        active.dropIdx++;
-        var dxDrop = clamp((batRect ? batRect.x : GEO.CX) + rand(-45, 45), GEO.FX0 + 110, GEO.FX1 - 110);
-        if (hooks.spawnBossDrop) hooks.spawnBossDrop(wid, dxDrop, active.y + 110);
-      }
-
-      // Telegraphed attacks
-      if (active.telegraph) {
-        active.telegraph.timer -= dt;
-        if (active.telegraph.timer <= 0) {
-          var t = active.telegraph;
-          active.telegraph = null;
-          fireTelegraphedAttack(t);
-          active.attackTimer = active.phase === 2 ? 3.2 : 4.2;
-        }
-      } else {
-        active.attackTimer -= dt;
-        if (active.attackTimer <= 0) {
-          var kind = (active.attackIndex % 3 === 2) ? 'enemy' : 'lanes';
-          active.attackIndex++;
-          var laneCount = active.phase === 2 ? 3 : 2;
-          var lanes = [];
-          var batTargetX = batRect ? batRect.x : GEO.CX;
-          for (var li = 0; li < laneCount; li++) {
-            var lx = li === 0 ? clamp(batTargetX + rand(-40, 40), GEO.FX0 + 90, GEO.FX1 - 90)
-              : clamp(active.x + (li % 2 ? 1 : -1) * (GEO.LAND ? 480 : 260), GEO.FX0 + 90, GEO.FX1 - 90);
-            lanes.push(lx);
-          }
-          active.telegraph = { kind: kind, timer: 1.2, maxTimer: 1.2, lanes: lanes };
-          audio('bossTelegraph');
-        }
-      }
-
-      // Update boss hazard orbs (telegraphed; hitting bat knocks bat back + triggers spark, never unfair instant death!)
-      for (var hi = active.hazards.length - 1; hi >= 0; hi--) {
-        var hz = active.hazards[hi];
-        hz.life -= dt;
-        hz.x += hz.vx * dt; hz.y += hz.vy * dt;
-        if (batRect && Math.abs(hz.x - batRect.x) < batRect.w * 0.5 + hz.r && Math.abs(hz.y - batRect.y) < batRect.h * 0.5 + hz.r) {
-          if (hooks.onHazardHitBat) hooks.onHazardHitBat(hz);
-          if (f2) f2.burst(hz.x, hz.y, { type: 'ring', color: hz.color, scale: 0.8 });
-          active.hazards.splice(hi, 1);
-          continue;
-        }
-        if (hz.y > GEO.FY1 + 40 || hz.life <= 0) active.hazards.splice(hi, 1);
-      }
-
-      // Check ball collision
-      updateBallCollision(balls);
-
-      // Draw weak spot reticle, telegraphs, hazards, and top boss health bar
-      drawBossOverlays();
+        if (gone) h.sp.destroy();
+        return !gone;
+      });
     }
 
-    function drawBossOverlays() {
-      var pulse = 0.65 + 0.35 * Math.sin(active.time * 10);
-      // Glowing weak spot reticle
-      gfx.lineStyle(5, active.def.weakColor, 0.95);
-      gfx.strokeCircle(active.weakX, active.weakY, active.weakR * (0.85 + 0.15 * pulse));
-      gfx.lineStyle(3, 0xffffff, 0.95);
-      gfx.strokeCircle(active.weakX, active.weakY, active.weakR * 0.45);
-      gfx.fillStyle(active.def.weakColor, 0.45 * pulse);
-      gfx.fillCircle(active.weakX, active.weakY, active.weakR * 0.72);
-      // Crosshair ticks
-      gfx.lineStyle(3, 0xffffff, 0.9);
-      gfx.lineBetween(active.weakX - 24, active.weakY, active.weakX + 24, active.weakY);
-      gfx.lineBetween(active.weakX, active.weakY - 24, active.weakX, active.weakY + 24);
+    function update(dt, balls, bat, calm) {
+      var a = active;
+      if (!a) return;
+      gfx.clear().setVisible(true); uiGfx.clear().setVisible(true);
+      a.dt = dt; a.time += dt;
+      a.trailHp += (a.hp - a.trailHp) * Math.min(1, dt * 5);
+      a.recoil = Math.max(0, a.recoil - dt * 6); a.flash = Math.max(0, a.flash - dt); a.flashCd = Math.max(0, a.flashCd - dt);
 
-      // Telegraph lanes warning (bold crimson threat columns + chevrons!)
-      if (active.telegraph) {
-        var blink = 0.45 + 0.5 * Math.abs(Math.sin(active.time * 18));
-        if (active.telegraph.kind === 'lanes') {
-          active.telegraph.lanes.forEach(function (lx) {
-            var topY = active.y + active.h * 0.25;
-            gfx.fillStyle(0xff2a1f, blink * 0.42);
-            gfx.fillRect(lx - 42, topY, 84, GEO.BAT_Y - topY + 20);
-            gfx.lineStyle(5, 0xffd93d, blink);
-            gfx.strokeRect(lx - 42, topY, 84, GEO.BAT_Y - topY + 20);
-            gfx.fillStyle(0xffd93d, blink);
-            gfx.fillTriangle(lx - 24, GEO.BAT_Y - 76, lx + 24, GEO.BAT_Y - 76, lx, GEO.BAT_Y - 34);
-          });
-        } else {
-          gfx.lineStyle(7, 0xffd93d, blink);
-          gfx.strokeCircle(active.x, active.y, active.w * 0.48);
+      if (a.dying) { die(dt, calm); return; }
+      if (a.intro > 0) {   // drops in from above, lands with a thud
+        a.intro = Math.max(0, a.intro - dt);
+        var p = clamp((INTRO - a.intro) / 0.5, 0, 1), over = p - 1;
+        a.y = -a.h * 0.6 + (HOME_Y + a.h * 0.6) * (1 + 2.2 * over * over * over + 1.2 * over * over);
+        if (p >= 1 && !a.landed) { a.landed = true; a.recoil = 1; hooks.shake(0.018, 260); audio('bossHit'); burst(a.x, a.y + a.h * 0.3, { type: 'ring', color: a.def.color, scale: 2.4 }); }
+        a.title.setScale(calm ? 1 : 1 + 0.5 * Math.max(0, 1 - p * 3)).setAlpha(clamp(a.intro / 0.15, 0, 1));
+        pose(dt, calm); drawBar();
+        return;
+      }
+      a.title.setVisible(false);
+      var spd = a.phase === 2 ? 1.45 : 1, sway = clamp((GEO.FX1 - GEO.FX0 - a.w) * 0.42, 36, GEO.LAND ? 460 : 82), st = a.swayT = (a.swayT || 0) + dt;
+      a.x = GEO.CX + Math.sin(st * 0.95 * spd) * sway;
+      a.y = HOME_Y + Math.sin(st * 1.8 * spd) * 22 - a.recoil * 16;
+      a.wind = a.telegraph ? clamp(1 - a.telegraph.timer / 1.2, 0, 1) : a.wind * Math.max(0, 1 - dt * 5);
+      pose(dt, calm);
+
+      var share = a.hp / a.maxHp, f = hooks.getFireworks();
+      if (f && share < 0.66 && Math.random() < (share < 0.33 ? 0.45 : 0.18)) f.trail(a.x + rand(-a.w, a.w) * 0.3, a.y + rand(-a.h, a.h) * 0.25, rand(-70, 70), -110, share < 0.33 ? 0xff4d1c : 0xffd93d, 0.8);
+      a.dropCd -= dt;
+      if (a.dropCd <= 0) drop((bat ? bat.x : GEO.CX) + rand(-45, 45), a.y + 110);
+      if (a.telegraph) {
+        a.telegraph.timer -= dt;
+        if (a.telegraph.timer <= 0) { var t = a.telegraph; a.telegraph = null; fire(t); a.attackTimer = a.phase === 2 ? 2.8 : 3.6; }
+      } else if ((a.attackTimer -= dt) <= 0) planAttack(bat ? bat.x : GEO.CX);
+      updateShots(dt, bat);
+      if (active !== a || a.dying) return;
+      updateBallCollision(balls || []);
+      drawWarnings(calm); drawBar();
+    }
+
+    // Comes apart piece by piece, then the last salvo
+    function die(dt, calm) {
+      var a = active;
+      a.deathTimer -= dt; a.salvoCd -= dt;
+      if (!calm) { a.x += rand(-9, 9); a.y += 60 * dt + rand(-6, 6); }
+      if (a.salvoCd <= 0) {
+        a.salvoCd = 0.16;
+        var left = a.rig.parts.filter(function (p) { return p.alive; })[0];
+        if (left) a.rig.tearOff(left, rand(0, 1) < 0.5 ? -1 : 1);
+        burst(a.x + rand(-a.w, a.w) * 0.42, a.y + rand(-a.h, a.h) * 0.38, { type: ['finale', 'peony', 'willow', 'crackle', 'ring'][Math.floor(rand(0, 5))], color: GB.ERAS[a.eraId].fwColors[Math.floor(rand(0, GB.ERAS[a.eraId].fwColors.length))], scale: rand(1.1, 1.8) });
+        audio('fireworkBoom');
+      }
+      pose(dt, calm);
+      if (a.deathTimer > 0) return;
+      var id = a.id, era = a.eraId;
+      clearVisuals();
+      hooks.onBossDefeated(id, era);
+    }
+
+    function drawWarnings(calm) {
+      var a = active, tel = a.telegraph;
+      if (!tel) return;
+      var k = 1 - tel.timer / 1.2;
+      if (tel.kind === 'enemy') { gfx.lineStyle(8, 0xffd93d, 0.35 + 0.5 * k); gfx.strokeCircle(a.x, a.y, a.w * (0.62 - 0.14 * k)); return; }
+      tel.shots.forEach(function (s) {
+        var dx = s.x1 - s.x0, dy = GEO.BAT_Y - s.y0, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+        for (var d = (calm ? 0 : a.time * 420) % 96; d < len; d += 96) {   // red arrowheads run down the path to where the shot lands
+          var x = s.x0 + ux * d, y = s.y0 + uy * d;
+          gfx.fillStyle(0xff2a1f, (0.25 + 0.6 * k) * clamp(d / 160, 0.2, 1));
+          gfx.fillTriangle(x + nx * 26, y + ny * 26, x - nx * 26, y - ny * 26, x + ux * 40, y + uy * 40);
         }
-      }
+        gfx.lineStyle(7, 0xff2a1f, 0.4 + 0.6 * k); gfx.strokeEllipse(s.x1, GEO.BAT_Y, 150 - 60 * k, 64 - 24 * k);
+      });
+    }
 
-      // High-visibility threat hazards
-      for (var i = 0; i < active.hazards.length; i++) {
-        var hz = active.hazards[i];
-        gfx.fillStyle(0xff2a1f, 0.45);
-        gfx.fillCircle(hz.x, hz.y, hz.r * 1.45);
-        gfx.fillStyle(hz.color, 0.96);
-        gfx.fillCircle(hz.x, hz.y, hz.r);
-        gfx.fillStyle(0xffffff, 0.98);
-        gfx.fillCircle(hz.x, hz.y, hz.r * 0.45);
-        gfx.lineStyle(4, 0xffd93d, 0.98);
-        gfx.strokeCircle(hz.x, hz.y, hz.r);
-      }
-
-      // Slim Boss Health Bar pinned to top playfield border (y = 230..250, NEVER covers boss art!)
-      var bw = 820, bh = 20, bx = GEO.CX - bw / 2, by = 230;
-      uiGfx.fillStyle(0x090b12, 0.92);
-      uiGfx.fillRoundedRect(bx - 4, by - 4, bw + 8, bh + 8, 8);
-      uiGfx.fillStyle(0xffe066, 0.75);
-      uiGfx.fillRoundedRect(bx, by, bw * clamp(active.trailHp / active.maxHp, 0, 1), bh, 6);
-      uiGfx.fillStyle(active.phase === 2 ? 0xff3b30 : active.def.color, 1);
-      uiGfx.fillRoundedRect(bx, by, bw * clamp(active.hp / active.maxHp, 0, 1), bh, 6);
-      uiGfx.lineStyle(3, 0xffffff, 0.9);
-      uiGfx.strokeRoundedRect(bx - 2, by - 2, bw + 4, bh + 4, 7);
-      if (active.def.twoPhase) {
-        uiGfx.lineStyle(4, 0xffffff, 0.95);
-        uiGfx.lineBetween(bx + bw * 0.5, by - 3, bx + bw * 0.5, by + bh + 3);
-      }
+    function drawBar() {
+      var a = active, w = GEO.LAND ? 1100 : 840, h = 44, x = GEO.CX - w / 2, y = BAR_Y - h / 2;
+      uiGfx.fillStyle(0x05070d, 0.9); uiGfx.fillRect(x - 6, y - 6, w + 12, h + 12);
+      uiGfx.fillStyle(0xffe066, 0.9); uiGfx.fillRect(x, y, w * clamp(a.trailHp / a.maxHp, 0, 1), h);
+      uiGfx.fillStyle(a.phase === 2 ? 0xc81e1e : 0x9f1d2c, 1); uiGfx.fillRect(x, y, w * clamp(a.hp / a.maxHp, 0, 1), h);
+      if (a.def.twoPhase) { uiGfx.fillStyle(0xffffff, 0.9); uiGfx.fillRect(GEO.CX - 2, y, 4, h); }
     }
 
     return {
-      startBoss: startBoss,
-      damage: damage,
-      update: update,
-      clear: clearVisuals,
+      startBoss: startBoss, damage: damage, update: update, clear: clearVisuals,
       isActive: function () { return !!active; },
       isDying: function () { return !!(active && active.dying); },
       hpShare: function () { return active ? active.hp / active.maxHp : null; },
       getHitbox: function () {
         if (!active || active.dying) return null;
-        return { x: active.x, y: active.y, w: active.w, h: active.h, weakX: active.weakX, weakY: active.weakY };
+        var b = active.pose && active.rig.boxes(active.pose)[0];
+        return { x: active.x, y: active.y, w: active.w, h: active.h, weakX: active.weakX, weakY: active.weakY, body: b };
       },
       getState: function () {
         if (!active) return null;
-        return {
-          id: active.id,
-          name: active.name,
-          hp: Math.ceil(active.hp),
-          maxHp: active.maxHp,
-          phase: active.phase
-        };
+        return { id: active.id, name: active.name, hp: Math.ceil(active.hp), maxHp: active.maxHp, phase: active.phase, armour: active.rig.parts.filter(function (p) { return p.alive && p.def.breaks; }).length };
       },
-      destroy: function () {
-        clearVisuals();
-        try { gfx.destroy(); uiGfx.destroy(); } catch (e) {}
-      }
+      parts: function () { return active ? active.rig.boxes(active.pose).slice(1) : []; },
+      shots: function () { return active ? active.shots : []; },
+      attack: function () { if (active && !active.telegraph) planAttack(GEO.CX); },
+      destroy: function () { clearVisuals(); gfx.destroy(); uiGfx.destroy(); }
     };
   }
 
-  GB.Bosses = {
-    createManager: createManager,
-    ensureFallbackBossTextures: ensureFallbackBossTextures
-  };
+  GB.Bosses = { createManager: createManager };
 })();
 
 // === challenges.js ===
@@ -3029,6 +3022,8 @@ canvas{display:block;touch-action:none;outline:none}
   var GB = (window.GB = window.GB || {});
   var GEO = GB.GEO, CHALLENGES = GB.CHALLENGES;
   var SHELL_FRAMES = ['shell-peony', 'shell-ring', 'shell-crackle', 'shell-willow', 'shell-comet'];
+
+  var Z = GEO.LAND ? 1.9 : 1;   // targets grow with the field, or the ball hardly ever finds them
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -3042,7 +3037,7 @@ canvas{display:block;touch-action:none;outline:none}
     hooks = hooks || {};
     var gfx = scene.add.graphics().setDepth(26).setVisible(false);
     var uiGfx = scene.add.graphics().setDepth(48).setVisible(false);
-    var titleImg = null, titleBg = null;
+    var titleImg = null;
     var active = null;
     var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
 
@@ -3071,7 +3066,6 @@ canvas{display:block;touch-action:none;outline:none}
         for (var i = 0; i < active.items.length; i++) destroyItemSprites(active.items[i]);
       }
       if (titleImg) { destroySprite(titleImg); titleImg = null; }
-      if (titleBg) { destroySprite(titleBg); titleBg = null; }
       gfx.clear().setVisible(false); uiGfx.clear().setVisible(false);
       active = null;
     }
@@ -3082,13 +3076,7 @@ canvas{display:block;touch-action:none;outline:none}
       var cid = era.challengeId || 'ny_windows';
       var def = CHALLENGES[cid] || CHALLENGES.ny_windows;
 
-      if (GB.Render && GB.Render.makeTextTexture) {
-        GB.Render.makeTextTexture(scene, 'chal_title_tex', def.name, '#FFD93D', 4, 'D57', '#000000');
-        var tw = Math.min(700, Math.max(240, (GB.Render.textWidth ? GB.Render.textWidth(def.name, 'D57', 4) : 240) + 40));
-        titleBg = scene.add.rectangle(GEO.CX, 212, tw, 38, 0x090b12, 0.94).setDepth(48);
-        titleBg.setStrokeStyle(2, def.color, 0.95);
-        titleImg = scene.add.image(GEO.CX, 212, 'chal_title_tex').setDepth(49);
-      }
+      titleImg = GB.Look.text(scene, eraId, GEO.CX, 262, def.name, 34).setDepth(49);
 
       active = {
         id: def.id,
@@ -3112,57 +3100,58 @@ canvas{display:block;touch-action:none;outline:none}
         for (var i = 0; i < 8; i++) {
           var col = i % 4, row = Math.floor(i / 4);
           var wx = GEO.fx(210 + col * 220), wy = 460 + row * 190;
-          var wsp = bKey ? makeImg(wx, wy, bKey, 'coal', 25, 110, 86, false) : null;
+          var wsp = bKey ? makeImg(wx, wy, bKey, 'coal', 25, 110 * Z, 86 * Z, false) : null;
           if (wsp) wsp.setTint(0x3a4d78);
-          var wglow = makeImg(wx, wy, 'fw_atlas', 'fw_light', 24, 210, 180, true);
+          var wglow = makeImg(wx, wy, 'fw_atlas', 'fw_light', 24, 210 * Z, 180 * Z, true);
           if (wglow) wglow.setTint(0xffb703).setAlpha(0.12);
-          active.items.push({ x: wx, y: wy, w: 120, h: 96, lit: false, hp: 2, cd: 0, sp: wsp, glow: wglow, litApplied: false });
+          active.items.push({ x: wx, y: wy, w: 120 * Z, h: 96 * Z, lit: false, hp: 1, cd: 0, sp: wsp, glow: wglow, litApplied: false });
         }
       } else if (cid === 'niagara_wave') {
         active.spawnCd = 0.25;
       } else if (cid === 'denmark_rings') {
         for (var r = 0; r < 3; r++) {
           var rx = GEO.fx(240 + r * 300), ry = 520 + (r % 2) * 180;
-          var rOuter = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 27, 186, 186, true);
-          var rInner = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 28, 128, 128, true);
-          var rGlow = makeImg(rx, ry, 'fw_atlas', 'fw_light', 25, 220, 220, true);
+          var rOuter = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 27, 186 * Z, 186 * Z, true);
+          var rInner = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 28, 128 * Z, 128 * Z, true);
+          var rGlow = makeImg(rx, ry, 'fw_atlas', 'fw_light', 25, 220 * Z, 220 * Z, true);
           if (rOuter) rOuter.setTint(0x52ffb8).setAlpha(0.95);
           if (rInner) rInner.setTint(0xffe77a).setAlpha(0.88);
           if (rGlow) rGlow.setTint(0x38e8ff).setAlpha(0.35);
-          active.items.push({ x: rx, y: ry, r: 78, vx: (r % 2 ? -1 : 1) * 140, cd: 0, sp: rOuter, sp2: rInner, glow: rGlow });
+          active.items.push({ x: rx, y: ry, r: 78 * Z, vx: (r % 2 ? -1 : 1) * 140, cd: 0, sp: rOuter, sp2: rInner, glow: rGlow });
         }
       } else if (cid === 'europe_storm') {
         if (hooks.spawnMultiBall) hooks.spawnMultiBall(6);
         for (var b = 0; b < 5; b++) {
           var bx = GEO.fx(180 + b * 180), by = 520 + (b % 2) * 150;
           var sFrame = SHELL_FRAMES[b % SHELL_FRAMES.length];
-          var bsp = makeImg(bx, by, GB.Look.aged(scene, 'weapons', active.eraId, 100), sFrame, 28, 120, 120, false);
-          var bglow = makeImg(bx, by, 'fw_atlas', 'fw_light', 25, 165, 165, true);
+          var bsp = makeImg(bx, by, GB.Look.aged(scene, 'weapons', active.eraId, 100), sFrame, 28, 120 * Z, 120 * Z, false);
+          var bglow = makeImg(bx, by, 'fw_atlas', 'fw_light', 25, 165 * Z, 165 * Z, true);
           if (bglow) bglow.setTint(0x9d4edd).setAlpha(0.5);
-          active.items.push({ x: bx, y: by, r: 52, cd: 0, sp: bsp, glow: bglow, phase: b * 1.1 });
+          active.items.push({ x: bx, y: by, r: 52 * Z, cd: 0, sp: bsp, glow: bglow, phase: b * 1.1 });
         }
       } else if (cid === 'vietnam_chain') {
         for (var v = 0; v < 7; v++) {
           var t = v / 6;
           var vx = GEO.fx(150 + t * 780), vy = 520 + Math.sin(t * Math.PI) * 180;
           var vFrame = SHELL_FRAMES[v % SHELL_FRAMES.length];
-          var vsp = makeImg(vx, vy, GB.Look.aged(scene, 'weapons', active.eraId, 100), vFrame, 28, 108, 108, false);
-          var vglow = makeImg(vx, vy, 'fw_atlas', 'fw_light', 25, 150, 150, true);
+          var vsp = makeImg(vx, vy, GB.Look.aged(scene, 'weapons', active.eraId, 100), vFrame, 28, 108 * Z, 108 * Z, false);
+          var vglow = makeImg(vx, vy, 'fw_atlas', 'fw_light', 25, 150 * Z, 150 * Z, true);
           if (vglow) vglow.setTint(0xff4d1c).setAlpha(0.55);
-          active.items.push({ x: vx, y: vy, r: 46, defused: false, hp: 2, cd: 0, sp: vsp, glow: vglow, defusedApplied: false });
+          active.items.push({ x: vx, y: vy, r: 46 * Z, defused: false, hp: 1, cd: 0, sp: vsp, glow: vglow, defusedApplied: false });
         }
       } else if (cid === 'asia_train') {
         for (var c = 0; c < 6; c++) {
-          var cx = GEO.ox(180 + c * 116), cy = 580;
+          var cx = GEO.ox(180 + c * 116) + c * 116 * (Z - 1), cy = 580;
           var cFrame = c === 0 ? 'furnace' : 'coal';
-          var csp = bKey ? makeImg(cx, cy, bKey, cFrame, 28, 104, 72, false) : null;
-          var cglow = c === 0 ? makeImg(cx, cy, 'fw_atlas', 'fw_light', 25, 160, 130, true) : null;
+          var csp = bKey ? makeImg(cx, cy, bKey, cFrame, 28, 104 * Z, 72 * Z, false) : null;
+          var cglow = c === 0 ? makeImg(cx, cy, 'fw_atlas', 'fw_light', 25, 160 * Z, 130 * Z, true) : null;
           if (cglow) cglow.setTint(0xff5a1f).setAlpha(0.55);
-          active.items.push({ x: cx, y: cy, w: 96, h: 68, alive: true, hp: 4, cd: 0, sp: csp, glow: cglow, isLoco: c === 0 });
+          active.items.push({ x: cx, y: cy, w: 96 * Z, h: 68 * Z, alive: true, hp: 2, cd: 0, sp: csp, glow: cglow, isLoco: c === 0 });
         }
         active.trainDir = 1;
       }
 
+      if (cid !== 'europe_storm' && hooks.spawnMultiBall) hooks.spawnMultiBall(3);
       callout(def.name + '!', '#FFD93D');
       audio('start');
       return active;
@@ -3175,8 +3164,8 @@ canvas{display:block;touch-action:none;outline:none}
       var f = fw();
       if (f && x != null && y != null) f.burst(x, y, { type: 'peony', color: active.def.color, scale: 1.15 });
       audio('brickBreak');
-      // V1: Never allow an instant <7.5s challenge skip — complete smoothly once pacing minimum is met
-      if (active.progress >= active.goal && active.time >= 9.5) {
+      // V1: Never allow an instant challenge skip — complete smoothly once pacing minimum is met
+      if (active.progress >= active.goal && active.time >= 7) {
         var cid = active.id;
         clearVisuals();
         callout('CHALLENGE CLEAR - FRENZY!', '#FF5EC4');
@@ -3195,7 +3184,7 @@ canvas{display:block;touch-action:none;outline:none}
           if (!w.lit && w.cd <= 0 && Math.abs(x - w.x) < w.w * 0.55 + rad * 0.5 && Math.abs(y - w.y) < w.h * 0.55 + rad * 0.5) {
             w.cd = 0.65; w.hp--;
             if (w.hp <= 0) { w.lit = true; addProgress(1, w.x, w.y); }
-            else { var f0 = fw(); if (f0) f0.burst(w.x, w.y, { type: 'ring', color: 0xffd93d, scale: 0.7 }); }
+            else { if (hooks.onTouch) hooks.onTouch(); var f0 = fw(); if (f0) f0.burst(w.x, w.y, { type: 'ring', color: 0xffd93d, scale: 0.7 }); }
           }
         });
       } else if (cid === 'denmark_rings') {
@@ -3215,7 +3204,7 @@ canvas{display:block;touch-action:none;outline:none}
           if (!nd.defused && nd.cd <= 0 && Math.hypot(x - nd.x, y - nd.y) < nd.r + rad * 0.55) {
             nd.cd = 0.75; nd.hp--;
             if (nd.hp <= 0) { nd.defused = true; addProgress(1, nd.x, nd.y); }
-            else { var f1 = fw(); if (f1) f1.burst(nd.x, nd.y, { type: 'ring', color: 0xf7c948, scale: 0.7 }); }
+            else { if (hooks.onTouch) hooks.onTouch(); var f1 = fw(); if (f1) f1.burst(nd.x, nd.y, { type: 'ring', color: 0xf7c948, scale: 0.7 }); }
           }
         });
       } else if (cid === 'asia_train') {
@@ -3229,9 +3218,9 @@ canvas{display:block;touch-action:none;outline:none}
             } else {
               if (!car.isLoco && car.sp && bKey) {
                 var nextFrame = car.hp <= 1 ? 'coal-broken' : (car.hp === 2 ? 'coal-cracked' : 'coal');
-                if (hasFrame(scene, bKey, nextFrame)) car.sp.setFrame(nextFrame).setDisplaySize(104, 72);
+                if (hasFrame(scene, bKey, nextFrame)) car.sp.setFrame(nextFrame).setDisplaySize(104 * Z, 72 * Z);
               }
-              var f2 = fw(); if (f2) f2.burst(car.x, car.y, { type: 'peony', color: 0xff4d1c, scale: 0.65 });
+              if (hooks.onTouch) hooks.onTouch(); var f2 = fw(); if (f2) f2.burst(car.x, car.y, { type: 'peony', color: 0xff4d1c, scale: 0.65 });
             }
           }
         });
@@ -3248,7 +3237,7 @@ canvas{display:block;touch-action:none;outline:none}
       for (var cdI = 0; cdI < active.items.length; cdI++) {
         if (active.items[cdI].cd > 0) active.items[cdI].cd = Math.max(0, active.items[cdI].cd - dt);
       }
-      if (active.progress >= active.goal && active.time >= 9.5) {
+      if (active.progress >= active.goal && active.time >= 7) {
         var wonCid = active.id;
         clearVisuals();
         callout('CHALLENGE CLEAR - FRENZY!', '#FF5EC4');
@@ -3266,12 +3255,12 @@ canvas{display:block;touch-action:none;outline:none}
           if (w.lit && !w.litApplied) {
             w.litApplied = true;
             if (w.sp && bKey && hasFrame(scene, bKey, 'coal')) {
-              w.sp.setFrame('coal').setDisplaySize(110, 86).setTint(0xffd23f).setTintMode(Phaser.TintModes.FILL);   // a lit pane is one flat yellow block
+              w.sp.setFrame('coal').setDisplaySize(110 * Z, 86 * Z).setTint(0xffd23f).setTintMode(Phaser.TintModes.FILL);   // a lit pane is one flat yellow block
             }
           }
           if (w.glow) {
             w.glow.setAlpha(w.lit ? (0.68 * pulseW) : 0.1);
-            w.glow.setScale(w.lit ? (1.85 + 0.2 * pulseW) : 1.1);
+            w.glow.setScale(Z * (w.lit ? 1.85 + 0.2 * pulseW : 1.1));
           }
           // Brownstone window casing, warm glow sill and muntin bars over painted brick pane
           gfx.lineStyle(6, w.lit ? 0xffe066 : 0x4b5d82, 0.96);
@@ -3291,12 +3280,12 @@ canvas{display:block;touch-action:none;outline:none}
       } else if (cid === 'niagara_wave') {
         active.spawnCd -= dt;
         if (active.spawnCd <= 0 && active.items.length < 10) {
-          active.spawnCd = 1.05;
+          active.spawnCd = 0.7;
           var bx0 = GEO.fx(rand(180, 900));
-          var osp = makeImg(bx0, 360, GB.Look.aged(scene, 'weapons', active.eraId, 100), 'plasma', 28, 86, 86, false);
-          var oglow = makeImg(bx0, 360, 'fw_atlas', 'fw_light', 25, 130, 130, true);
+          var osp = makeImg(bx0, 360, GB.Look.aged(scene, 'weapons', active.eraId, 100), 'plasma', 28, 86 * Z, 86 * Z, false);
+          var oglow = makeImg(bx0, 360, 'fw_atlas', 'fw_light', 25, 130 * Z, 130 * Z, true);
           if (oglow) oglow.setTint(0x38e8ff).setAlpha(0.55);
-          active.items.push({ baseX: bx0, x: bx0, y: 360, vy: 360, phase: rand(0, 6.28), r: 30, caught: false, sp: osp, glow: oglow });
+          active.items.push({ baseX: bx0, x: bx0, y: 360, vy: 360, phase: rand(0, 6.28), r: 30 * Z, caught: false, sp: osp, glow: oglow });
         }
         // Flowing alternating-current sine-wave ribbons
         gfx.lineStyle(4, 0x38e8ff, 0.36);
@@ -3334,14 +3323,14 @@ canvas{display:block;touch-action:none;outline:none}
           if (rg.x < GEO.FX0 + 110 || rg.x > GEO.FX1 - 110) rg.vx = -rg.vx;
           var rPulse = 1 + 0.07 * Math.sin(active.time * 8 + ri * 2);
           if (rg.sp) {
-            rg.sp.setPosition(rg.x, rg.y).setDisplaySize(186 * rPulse, 186 * rPulse);
+            rg.sp.setPosition(rg.x, rg.y).setDisplaySize(186 * Z * rPulse, 186 * Z * rPulse);
             rg.sp.rotation += dt * 1.4;
             rg.sp.setTint(rg.cd > 0 ? 0xffffff : 0x52ffb8);
           } else {
             gfx.lineStyle(9, rg.cd > 0 ? 0xffffff : 0x52ffb8, 0.92); gfx.strokeCircle(rg.x, rg.y, rg.r);
           }
           if (rg.sp2) {
-            rg.sp2.setPosition(rg.x, rg.y).setDisplaySize(128 / rPulse, 128 / rPulse);
+            rg.sp2.setPosition(rg.x, rg.y).setDisplaySize(128 * Z / rPulse, 128 * Z / rPulse);
             rg.sp2.rotation -= dt * 2.1;
           }
           if (rg.glow) {
@@ -3363,7 +3352,7 @@ canvas{display:block;touch-action:none;outline:none}
           var bob = Math.sin(active.time * 4 + bp.phase) * 7;
           var sc = bp.cd > 0 ? 1.18 : (1 + 0.06 * Math.sin(active.time * 6 + bp.phase));
           if (bp.sp) {
-            bp.sp.setPosition(bp.x, bp.y + bob).setDisplaySize(120 * sc, 120 * sc);
+            bp.sp.setPosition(bp.x, bp.y + bob).setDisplaySize(120 * Z * sc, 120 * Z * sc);
             bp.sp.rotation = Math.sin(active.time * 2.2 + bp.phase) * 0.16;
             if (bp.cd > 0) bp.sp.setTint(0xffffff); else bp.sp.clearTint();
           } else {
@@ -3406,7 +3395,7 @@ canvas{display:block;touch-action:none;outline:none}
             if (nd.glow) nd.glow.setTint(0x10b981).setAlpha(0.58);
           }
           if (nd.sp) {
-            var sz = nd.defused ? 96 : 112 * ndPulse;
+            var sz = Z * (nd.defused ? 96 : 112 * ndPulse);
             nd.sp.setDisplaySize(sz, sz);
           } else {
             gfx.fillStyle(nd.defused ? 0x10b981 : 0xe6392e, 0.95); gfx.fillCircle(nd.x, nd.y, nd.r);
@@ -3418,12 +3407,12 @@ canvas{display:block;touch-action:none;outline:none}
         // Rail track with wooden sleepers and twin steel rails
         gfx.fillStyle(0x3b2a1e, 0.9);
         for (var sl = GEO.FX0 + 24; sl < GEO.FX1 - 20; sl += 34) {
-          gfx.fillRect(sl - 5, 614, 10, 22);
+          gfx.fillRect(sl - 5, 580 + 34 * Z, 10, 22);
         }
         gfx.lineStyle(5, 0xcbd5e1, 0.92);
-        gfx.lineBetween(GEO.FX0 + 10, 619, GEO.FX1 - 10, 619);
+        gfx.lineBetween(GEO.FX0 + 10, 585 + 34 * Z, GEO.FX1 - 10, 585 + 34 * Z);
         gfx.lineStyle(4, 0x64748b, 0.9);
-        gfx.lineBetween(GEO.FX0 + 10, 629, GEO.FX1 - 10, 629);
+        gfx.lineBetween(GEO.FX0 + 10, 595 + 34 * Z, GEO.FX1 - 10, 595 + 34 * Z);
 
         var minCarX = 1e9, maxCarX = -1e9, loco = null;
         active.items.forEach(function (c) {
@@ -3461,16 +3450,16 @@ canvas{display:block;touch-action:none;outline:none}
           car.x += active.trainDir * 290 * dt;
           if (prevAlive) {
             gfx.lineStyle(6, 0x94a3b8, 0.95);
-            gfx.lineBetween(prevAlive.x + 44, car.y + 12, car.x - 44, car.y + 12);
+            gfx.lineBetween(prevAlive.x + 44 * Z, car.y + 12, car.x - 44 * Z, car.y + 12);
           }
           prevAlive = car;
           // Bogie wheels on rail
           gfx.fillStyle(0x1e293b, 1);
-          gfx.fillCircle(car.x - 28, car.y + 34, 11);
-          gfx.fillCircle(car.x + 28, car.y + 34, 11);
+          gfx.fillCircle(car.x - 28 * Z, car.y + 34 * Z, 11 * Z);
+          gfx.fillCircle(car.x + 28 * Z, car.y + 34 * Z, 11 * Z);
           gfx.lineStyle(3, 0xffb703, 0.9);
-          gfx.strokeCircle(car.x - 28, car.y + 34, 11);
-          gfx.strokeCircle(car.x + 28, car.y + 34, 11);
+          gfx.strokeCircle(car.x - 28 * Z, car.y + 34 * Z, 11 * Z);
+          gfx.strokeCircle(car.x + 28 * Z, car.y + 34 * Z, 11 * Z);
           if (car.sp) {
             car.sp.setPosition(car.x, car.y);
             if (car.cd > 0.35) car.sp.setTint(0xffffff); else car.sp.clearTint();
@@ -3485,16 +3474,11 @@ canvas{display:block;touch-action:none;outline:none}
 
       if (!active) return;
 
-      // Progress + Timer bar below slim challenge header (y = 234..252)
-      var bw = 820, bh = 18, bx = GEO.CX - bw / 2, by = 234;
-      uiGfx.fillStyle(0x090b12, 0.92);
-      uiGfx.fillRoundedRect(bx - 4, by - 4, bw + 8, bh + 8, 8);
-      uiGfx.fillStyle(active.def.color, 1);
-      uiGfx.fillRoundedRect(bx, by, bw * clamp(active.progress / active.goal, 0, 1), bh, 6);
-      uiGfx.fillStyle(0xffffff, 0.9);
-      uiGfx.fillRect(bx, by + bh + 6, bw * clamp(active.timeLeft / active.duration, 0, 1), 5);
-      uiGfx.lineStyle(3, 0xffffff, 0.9);
-      uiGfx.strokeRoundedRect(bx - 2, by - 2, bw + 4, bh + 4, 7);
+      // Progress with the name on it, and the time left underneath
+      var bw = GEO.LAND ? 1100 : 840, bh = 44, bx = GEO.CX - bw / 2, by = 240;
+      uiGfx.fillStyle(0x05070d, 0.9); uiGfx.fillRect(bx - 6, by - 6, bw + 12, bh + 24);
+      uiGfx.fillStyle(0x1d6b4f, 1); uiGfx.fillRect(bx, by, bw * clamp(active.progress / active.goal, 0, 1), bh);
+      uiGfx.fillStyle(0xffffff, 0.95); uiGfx.fillRect(bx, by + bh + 5, bw * clamp(active.timeLeft / active.duration, 0, 1), 7);
 
       // Timeout -> no punishment, proceed smoothly to Boss!
       if (active.timeLeft <= 0) {
@@ -4312,6 +4296,7 @@ canvas{display:block;touch-action:none;outline:none}
   }
 
   function bake(scene) {
+    GB.EraFrame.bakeProps(scene);
     ORDER.forEach(function (era) {
       bakeBricks(scene, era);
       canvasTex(scene, 'ball_' + era, 44, 44, BALL[era]);
@@ -4320,7 +4305,209 @@ canvas{display:block;touch-action:none;outline:none}
     });
   }
 
-  GB.Look = { STYLE: STYLE, bake: bake, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
+  GB.Look = { COL: COL, kit: { rect: rect, poly: poly, disc: disc, light: light, dark: dark, noise: noise, dither: dither, canvasTex: canvasTex }, STYLE: STYLE, bake: bake, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
+})();
+
+// === eraframe.js ===
+// Frame, buttons, turbines, portals and the change of era, each drawn with the means of its time: GB.EraFrame.
+(function () {
+  'use strict';
+  var GB = (window.GB = window.GB || {});
+  var GEO = GB.GEO, T = 36;   // the frame is 36 thick
+
+  function draw() { return GB.Look.kit; }
+
+  // A strip L long and T thick; its lower edge faces the field
+  var STRIP = {
+    ny: function (c, L, k) { for (var x = 0, i = 0; x < L; x += 54, i++) k.rect(c, x, 4, 48, T - 8, i % 2 ? '#FFFFFF' : '#C9CFDA'); },
+    niagara: function (c, L, k) {
+      for (var x = 0; x < L; x += T) {
+        k.rect(c, x, 0, T, T, '#000000'); k.rect(c, x + 2, 2, 32, 32, '#0058F8'); k.rect(c, x + 2, 2, 32, 4, '#A4E4FC'); k.rect(c, x + 2, 2, 4, 32, '#3CBCFC');
+        k.rect(c, x + 6, 30, 28, 4, '#0000A8'); k.rect(c, x + 30, 6, 4, 28, '#0000A8'); k.rect(c, x + 14, 14, 8, 8, '#F8B800'); k.rect(c, x + 14, 14, 4, 4, '#FCFCFC');
+      }
+    },
+    denmark: function (c, L, k) {
+      k.dither(c, 0, 0, L, T, 3, ['#0A1230', '#24407C', '#4A78C0', '#94BCF0', '#E8F4FF'], function (u, v) { return Math.sin((v * 0.86 + 0.1) * Math.PI) * 0.95; });
+      for (var x = 30; x < L; x += 132) { k.disc(c, x, T / 2, 10, '#0A1230'); k.disc(c, x, T / 2, 7, '#FFB05A'); k.rect(c, x - 4, T / 2 - 4, 4, 3, '#FFFFFF'); }
+      k.rect(c, 0, T - 3, L, 3, '#FF7B29');
+    },
+    europe: function (c, L, k) {
+      for (var x = 0, i = 0; x < L + 60; x += 60, i++) {
+        var a = 0.16 + k.noise(i, 3) * 0.3, b = 0.2 + k.noise(i, 9) * 0.35;
+        k.poly(c, [[x - 30, 0], [x + 30, 0], [x, T]], k.light('#6E84AC', a)); k.poly(c, [[x + 30, 0], [x + 60, T], [x, T]], k.dark('#6E84AC', b));
+      }
+      k.rect(c, 0, 0, L, 2, '#D6E2F0'); k.rect(c, 0, T - 4, L, 4, '#141B2C');
+    },
+    vietnam: function (c, L, k) {   // lacquer and gold, with the sawtooth and rings of a Dong Son drum
+      c.fillStyle = GB.Look.grad(c, 0, 0, 0, T, ['#5A1210', '#2A0706', '#120303']); c.fillRect(0, 0, L, T);
+      c.shadowColor = '#FFC83D'; c.shadowBlur = 8;
+      k.rect(c, 0, 2, L, 2, '#FFD97A'); k.rect(c, 0, T - 6, L, 3, '#FFE9A8');
+      for (var x = 0; x < L; x += 24) k.poly(c, [[x, T - 8], [x + 12, T - 18], [x + 24, T - 8]], '#E0A93A');
+      c.strokeStyle = '#FFD97A'; c.lineWidth = 2;
+      for (var r = 12; r < L; r += 24) { c.beginPath(); c.arc(r, 11, 4, 0, 7); c.stroke(); }
+      c.shadowBlur = 0;
+    },
+    asia: function (c, L, k) {   // scorched iron, glowing where it faces the fire
+      c.fillStyle = GB.Look.grad(c, 0, 0, 0, T, ['#2A2A33', '#15151B', '#0B0A0E']); c.fillRect(0, 0, L, T);
+      for (var x = 0; x < L; x += 6) k.rect(c, x, k.noise(x, 1) * T, 3, 2, 'rgba(255,255,255,0.06)');
+      for (var p = 90; p < L; p += 180) { k.rect(c, p, 0, 3, T, '#000000'); k.disc(c, p - 14, 11, 4, '#4A4A55'); k.disc(c, p + 17, 11, 4, '#4A4A55'); }
+      c.shadowColor = '#FF6A1F'; c.shadowBlur = 16; k.rect(c, 0, T - 5, L, 3, '#FFB070'); k.rect(c, 0, T - 5, L, 3, '#FF8A3C'); c.shadowBlur = 0;
+      c.strokeStyle = 'rgba(255,120,40,0.75)'; c.lineWidth = 1.5;
+      for (var f = 40; f < L; f += 97) { c.beginPath(); c.moveTo(f, T - 4); c.lineTo(f + 9, T - 14); c.lineTo(f + 4, T - 22 - k.noise(f, 2) * 8); c.stroke(); }
+    }
+  };
+
+  // The three bars around the field. setEra redraws them.
+  function createFrame(scene) {
+    var W = GEO.FX1 - GEO.FX0 + T * 2, H = 1456, bars = [];
+    var out = { setEra: function (era) {
+      bars.forEach(function (b) { b.destroy(); });
+      [['top', W], ['side', H]].forEach(function (s) {
+        var key = 'frame_' + s[0];
+        if (scene.textures.exists(key)) scene.textures.remove(key);
+        var tex = scene.textures.createCanvas(key, s[1], T);
+        STRIP[era](tex.context, s[1], draw()); tex.refresh();
+      });
+      bars = [
+        scene.add.image(GEO.FX0 - T / 2, 192 + H / 2, 'frame_side').setAngle(-90), scene.add.image(GEO.FX1 + T / 2, 192 + H / 2, 'frame_side').setAngle(90),
+        scene.add.image(GEO.CX, 210, 'frame_top')
+      ];
+      bars.forEach(function (b) { b.setDepth(5); });
+    } };
+    return out;
+  }
+
+  // ---------- buttons ----------
+  function drawButton(c, era, w, h, col) {
+    var k = draw();
+    if (era === 'ny') { k.rect(c, 0, 0, w, h, '#FFFFFF'); k.rect(c, 5, 5, w - 10, h - 10, '#000000'); k.rect(c, 10, h - 14, w - 20, 5, col); }
+    else if (era === 'niagara') { k.rect(c, 4, 0, w - 8, h, '#000000'); k.rect(c, 0, 4, w, h - 8, '#000000'); k.rect(c, 4, 4, w - 8, h - 8, col); k.rect(c, 4, 4, w - 8, 4, k.light(col, 0.6)); k.rect(c, 4, h - 12, w - 8, 8, k.dark(col, 0.5)); }
+    else if (era === 'denmark') { k.dither(c, 0, 0, w, h, 4, [k.dark(col, 0.8), k.dark(col, 0.45), col, k.light(col, 0.35), k.light(col, 0.7)], function (u, v) { return Math.min(u * w, (1 - u) * w, v * h, (1 - v) * h) < 4 ? 0 : 0.95 - v * 0.75; }); }
+    else if (era === 'europe') { k.poly(c, [[0, h], [12, h - 12], [w - 12, h - 12], [w, h]], k.dark(col, 0.6)); k.poly(c, [[w, 0], [w - 12, 12], [w - 12, h - 12], [w, h]], k.dark(col, 0.4)); k.poly(c, [[0, 0], [w, 0], [w - 12, 12], [12, 12]], k.light(col, 0.55)); k.poly(c, [[0, 0], [12, 12], [12, h - 12], [0, h]], k.light(col, 0.25)); k.rect(c, 12, 12, w - 24, h - 24, col); }
+    else {
+      var gold = era === 'vietnam', rim = gold ? '#FFD97A' : '#FF9A55';
+      GB.Look.round(c, 8, 8, w - 16, h - 16, gold ? 24 : 10); c.shadowColor = rim; c.shadowBlur = 10; c.fillStyle = GB.Look.grad(c, 0, 8, 0, h - 8, [k.light(col, gold ? 0.35 : 0.08), col, k.dark(col, 0.6)]); c.fill(); c.shadowBlur = 0;
+      c.strokeStyle = rim; c.lineWidth = gold ? 3 : 2; c.stroke();
+    }
+  }
+  // Puts an era's face over a plain button; the rectangle underneath keeps taking the clicks
+  function skinButton(scene, btn, era, col) {
+    var r = btn.rect, key = 'btn_' + btn.label + '_' + era, k = draw();
+    k.canvasTex(scene, key, r.width, r.height, function (c) { drawButton(c, era, r.width, r.height, col); });
+    if (btn.face) btn.face.destroy();
+    btn.face = scene.add.image(r.x, r.y, key).setDepth(btn.depth + 1);
+    r.setAlpha(0.001);
+    var str = btn.str;
+    if (btn.text) btn.text.destroy();
+    btn.text = GB.Look.text(scene, era, r.x, r.y, str, 38).setDepth(btn.depth + 5);
+    btn.setLabel = function (t) { btn.str = t; GB.Look.setText(btn.text, t); };
+  }
+
+  // ---------- things in the field ----------
+  function bakeProps(scene) {
+    var k = draw();
+    k.canvasTex(scene, 'rotor', 176, 176, function (c) {
+      c.translate(88, 88);
+      for (var i = 0; i < 3; i++) {
+        c.save(); c.rotate(i * Math.PI * 2 / 3);
+        c.beginPath(); c.moveTo(-5, 0); c.quadraticCurveTo(-15, -26, -3, -84); c.lineTo(2, -84); c.quadraticCurveTo(6, -30, 6, 0); c.closePath();
+        c.fillStyle = GB.Look.grad(c, -12, 0, 8, 0, ['#FFFFFF', '#DCE6F2', '#8FA3BE']); c.fill(); c.strokeStyle = '#1A2540'; c.lineWidth = 3; c.stroke();
+        c.fillStyle = '#E8502A'; c.fillRect(-4, -82, 7, 10); c.restore();
+      }
+      k.disc(c, 0, 0, 13, '#1A2540'); k.disc(c, 0, 0, 10, '#E6EDF6'); k.disc(c, -3, -3, 4, '#FFFFFF');
+    });
+    k.canvasTex(scene, 'tower', 36, 200, function (c) {
+      c.fillStyle = GB.Look.grad(c, 8, 0, 28, 0, ['#FFFFFF', '#C4D0E0', '#6E82A0']); c.beginPath(); c.moveTo(14, 0); c.lineTo(22, 0); c.lineTo(28, 200); c.lineTo(8, 200); c.closePath(); c.fill();
+      c.globalCompositeOperation = 'destination-out'; c.fillStyle = GB.Look.grad(c, 0, 90, 0, 200, ['rgba(0,0,0,0)', 'rgba(0,0,0,1)']); c.fillRect(0, 90, 36, 110);
+    });
+    k.canvasTex(scene, 'halo', 256, 256, function (c) {
+      var g = c.createRadialGradient(128, 128, 8, 128, 128, 126); g.addColorStop(0, 'rgba(255,255,255,0.6)'); g.addColorStop(0.35, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+    });
+    k.canvasTex(scene, 'portal', 176, 176, function (c) {
+      c.translate(88, 88);
+      var g = c.createRadialGradient(0, 0, 4, 0, 0, 84); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.28, 'rgba(255,255,255,0.25)'); g.addColorStop(0.62, 'rgba(255,255,255,0.5)'); g.addColorStop(0.76, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 84, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 5; c.lineCap = 'round';
+      for (var a = 0; a < 6; a++) { c.beginPath(); for (var t = 0; t <= 1; t += 0.1) { var an = a * Math.PI / 3 + t * 2.1, r = 12 + t * 48; c[t ? 'lineTo' : 'moveTo'](Math.cos(an) * r, Math.sin(an) * r); } c.stroke(); }
+    });
+  }
+  // The era's own obstacle as sprites. twist comes from the world: gust has turbines, portals has a and b.
+  function twistArt(scene, twist, era) {
+    var all = [], spin = [];
+    function add(key, x, y, depth) { var s = scene.add.image(x, y, GB.Look.aged(scene, key, era, 176)).setDepth(depth); all.push(s); return s; }
+    if (twist && twist.kind === 'gust') twist.turbines.forEach(function (t) { add('tower', t.x, t.y, 6).setOrigin(0.5, 0); spin.push(add('rotor', t.x, t.y, 7)); });
+    if (twist && twist.kind === 'portals') [[twist.a, 0x2fd0ff], [twist.b, 0xffa53c]].forEach(function (p) { var s = add('portal', p[0].x, p[0].y, 7).setTint(p[1]); s.way = p[1] === 0x2fd0ff ? 1 : -1; spin.push(s); });
+    return {
+      update: function (dt, tw, time) {
+        spin.forEach(function (s) {
+          if (tw.kind === 'gust') s.rotation += dt * (tw.state === 'gust' ? tw.dir * 15 : 2.6);
+          else { s.rotation += dt * 2.4 * s.way; s.setScale(1 + 0.05 * Math.sin(time * 5)); }
+        });
+      },
+      destroy: function () { all.forEach(function (s) { s.destroy(); }); }
+    };
+  }
+
+  // ---------- change of era: the field is walled up in the blocks of the new time, then they drop away. Bat and ball stay on top. ----------
+  function transition(scene, era, calm, onCovered) {
+    var cols = GEO.LAND ? 16 : 8, w = (GEO.FX1 - GEO.FX0) / cols, h = GEO.FY1 - 228, key = 'wipe_' + era, k = draw(), rows = 9, blocks = [];
+    k.canvasTex(scene, key, w, Math.ceil(h / rows), function (c) { drawButton(c, era, w, Math.ceil(h / rows), k.dark(GB.Look.COL[era].gas, 0.55)); });
+    var t = 0, half = calm ? 0.16 : 0.36, covered = false;
+    for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) blocks.push({ s: scene.add.image(GEO.FX0 + (i + 0.5) * w, 0, key).setDepth(29).setVisible(false), y: 228 + (j + 0.5) * h / rows, late: calm ? 0 : (Math.abs(i - (cols - 1) / 2) / cols * 0.5 + (rows - 1 - j) / rows * 0.5) });
+    function step(time, delta) {
+      t += Math.min(delta, 40) / 1000;
+      var closing = t < half, p = closing ? t / half : (t - half) / half;
+      if (!closing && !covered) { covered = true; onCovered(); }
+      blocks.forEach(function (b) {
+        var q = Math.max(0, Math.min(1, (p - b.late * 0.6) / 0.4));
+        if (calm) b.s.setAlpha(closing ? q : 1 - q).setPosition(b.s.x, b.y).setVisible(true);
+        else b.s.setPosition(b.s.x, closing ? b.y - (1 - q * q) * 700 : b.y + q * q * 900).setAlpha(closing ? Math.min(1, q * 3) : 1 - q).setVisible(closing ? q > 0 : q < 1);
+      });
+      if (t >= half * 2) stop();
+    }
+    function stop() { scene.events.off('update', step); scene.events.off('shutdown', stop); blocks.forEach(function (b) { b.s.destroy(); }); blocks = []; }
+    scene.events.on('update', step); scene.events.once('shutdown', stop);
+  }
+
+  GB.EraFrame = { createFrame: createFrame, skinButton: skinButton, bakeProps: bakeProps, twistArt: twistArt, transition: transition };
+})();
+
+// === debris.js ===
+// Broken bricks leave pieces of themselves: GB.Debris. A fixed pool of cropped brick pictures that tumble and fade.
+(function () {
+  'use strict';
+  var GB = (window.GB = window.GB || {});
+  var GEO = GB.GEO, POOL = 72, CUTS = 4;
+
+  function create(scene) {
+    var pool = [], next = 0;
+    for (var i = 0; i < POOL; i++) pool.push({ sp: scene.add.image(0, 0, 'bricks_ny').setDepth(33).setVisible(false), life: 0 });
+    return {
+      shatter: function (brick, era, hot) {
+        var key = 'bricks_' + era, frame = GB.Look.brickFrame(era, { type: brick.type, hp: 1, maxHp: 1, baseX: brick.baseX });
+        if (!scene.textures.get(key).has(frame)) return;
+        for (var i = 0; i < CUTS; i++) {
+          var p = pool[next], fx = (i % 2 + 0.5) / 2, fy = (Math.floor(i / 2) + 0.5) / 2; next = (next + 1) % POOL;
+          p.sp.setTexture(key, frame); var w = p.sp.frame.width, h = p.sp.frame.height;
+          p.sp.setOrigin(fx, fy).setCrop((fx - 0.25) * w, (fy - 0.25) * h, w / 2, h / 2).setPosition(brick.x + (fx - 0.5) * GEO.BW, brick.y + (fy - 0.5) * GEO.BH).setRotation(0).setAlpha(1).setVisible(true);
+          var f = hot ? 1.9 : 1;
+          p.vx = (fx - 0.5) * 900 * f * Math.sqrt(GEO.SX) + (Math.random() - 0.5) * 260; p.vy = (fy - 0.9) * 620 * f - Math.random() * 200; p.spin = (Math.random() - 0.5) * 16; p.life = p.max = 0.55 + Math.random() * 0.35;
+        }
+      },
+      update: function (dt) {
+        pool.forEach(function (p) {
+          if (p.life <= 0) return;
+          p.life -= dt; p.vy += 2100 * dt;
+          if (p.life <= 0) { p.sp.setVisible(false); return; }
+          p.sp.x += p.vx * dt; p.sp.y += p.vy * dt; p.sp.rotation += p.spin * dt;
+          var k = p.life / p.max; p.sp.setAlpha(Math.min(1, k * 2)).setScale(0.55 + 0.45 * k);
+        });
+      },
+      setEra: function () { pool.forEach(function (p) { p.life = 0; p.sp.setVisible(false); }); }
+    };
+  }
+  GB.Debris = { create: create };
 })();
 
 // === overlays.js ===
@@ -4567,6 +4754,52 @@ canvas{display:block;touch-action:none;outline:none}
   };
 })();
 
+// === chains.js ===
+// Chain reactions, lit only by the ball: gas burns along its row, oil burns downward, furnaces blow up everything around them.
+// GB.Chains.attach(world) adds world.ignite and world.updateChains. Every brick a chain breaks is a link: it adds MULT and a higher note.
+(function () {
+  'use strict';
+  var GB = (window.GB = window.GB || {});
+  var STEP = 0.06;        // seconds between two links, slow enough to see the fire travel
+  var REACH = 3;          // gas bricks the flame runs through on each side
+  var MAX_LINKS = 16;
+
+  GB.Chains = { attach: function (W, note) {
+    var queue = [];
+
+    function push(run, row, col, dmg, dir, left, wait) {
+      var b = W.brickAt(row, col);
+      if (b && b.alive && run.n < MAX_LINKS) queue.push({ run: run, brick: b, dmg: dmg, dir: dir, left: left, t: wait || STEP });
+    }
+    // brick has just broken. opts.run is set when a chain broke it, otherwise this ball hit starts a new run.
+    W.ignite = function (brick, opts) {
+      if (!opts.ball || opts.ball.beam || opts.fromBlast) return;
+      var run = opts.run || { n: 0, ball: opts.ball }, r = brick.row, c = brick.col;
+      if (brick.type === 'gas') {
+        var left = opts.left == null ? REACH : opts.left - 1;
+        [-1, 1].forEach(function (d) { if (left > 0 && (!opts.dir || opts.dir === d)) push(run, r, c + d, 2, d, left); });
+      } else if (brick.type === 'oil') push(run, r + 1, c, 2, 0);
+      else if (brick.type === 'furnace') {
+        for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) if (dr || dc) push(run, r + dr, c + dc, 3, 0, null, STEP * 1.5);
+      }
+    };
+    W.updateChains = function (dt) {
+      for (var i = 0; i < queue.length; i++) queue[i].t -= dt;
+      var due = queue.filter(function (q) { return q.t <= 0; });
+      if (!due.length) return;
+      queue = queue.filter(function (q) { return q.t > 0; });
+      due.forEach(function (q) {
+        var b = q.brick;
+        if (!b.alive || b.locked || q.run.n >= MAX_LINKS) return;
+        if (b.hp <= q.dmg || b.type === 'furnace') { q.run.n++; q.run.x = b.x; q.run.y = b.y; note(q.run); }   // fire always sets a furnace off
+        W.hitBrick(b, b.type === 'furnace' ? 9 : q.dmg, { ball: q.run.ball, run: q.run, link: q.run.n, dir: q.dir, left: q.left });
+      });
+    };
+    W.clearChains = function () { queue = []; };
+    W.chainsLive = function () { return queue.length > 0; };
+  } };
+})();
+
 // === entities.js ===
 // Gridbreaker entities: data-driven walls, 15 drops (incl. rockets), 4 enemies, 6 era twists.
 // Attached as GB.Entities.createWorld(scene, hooks).
@@ -4663,7 +4896,7 @@ canvas{display:block;touch-action:none;outline:none}
     }
 
     W.buildWall = function (eraId) {
-      W.destroyAll();
+      W.destroyAll(); W.clearChains();
       W.eraId = eraId; W.effects = {}; W.armed = {}; W.drops = []; W.enemies = [];
       W.bricks = []; W.brickMap = new Map(); W.specs = []; W.time = 0; W.eraBricksBroken = 0;
       W.smogCd = 0; W.firstCounterDone = {};
@@ -4703,7 +4936,9 @@ canvas{display:block;touch-action:none;outline:none}
       }
       return spawned > 0;
     };
+    GB.Chains.attach(W, function (run) { if (W.hooks.onChainLink) W.hooks.onChainLink(run); });
     W.clearWallOnly = function () {
+      W.clearChains();
       W.bricks.forEach(destroyObj);
       W.bricks = [];
       W.brickMap = new Map();
@@ -4750,14 +4985,8 @@ canvas{display:block;touch-action:none;outline:none}
       opts = opts || {};
       brick.alive = false;
       destroyObj(brick);
-      audio('brickBreak');
-      if (brick.type === 'gas' && !opts.fromBlast) {
-        for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
-          if (!dr && !dc) continue;
-          var nb = W.brickAt(brick.row + dr, brick.col + dc);
-          if (nb && nb.alive) W.hitBrick(nb, 1, { fromBlast: true, shell: 'peony' });
-        }
-      }
+      if (!opts.link) audio('brickBreak');
+      W.ignite(brick, opts);
       var inClassic = isClassic() && W.eraId === 'ny';
       if (!inClassic && brick.type === 'oil' && Math.random() < 0.22 && !W.enemies.some(function (e) { return e.type === 'slick'; })) W.spawnEnemy('slick');
       if (!inClassic && brick.type === 'coal' && Math.random() < 0.28) leakSmog(brick.x, brick.y, false);
@@ -4786,6 +5015,7 @@ canvas{display:block;touch-action:none;outline:none}
       brick.hitBounce = 1.0;
       audio('brickHit');
       dress(brick);
+      if (W.hooks.onBrickCracked) W.hooks.onBrickCracked(brick, dmg, opts);
       return false;
     };
 
@@ -4855,7 +5085,7 @@ canvas{display:block;touch-action:none;outline:none}
     W.boostBallsNuclear = function () {
       var bs = balls();
       var b = bs[0] || (W.hooks.addBall ? W.hooks.addBall(W.hooks.getBatX ? W.hooks.getBatX() : GEO.CX, GEO.BAT_Y - 120, 80, -CFG.ballSpeed, {}) : null);
-      if (b) { b.piercing = true; b.huge = true; if (b.sprite && b.sprite.setScale) b.sprite.setScale(2.0); }
+      if (b) { b.piercing = true; b.huge = true; if (b.sprite && b.sprite.setDisplaySize) b.sprite.setDisplaySize(GEO.BALL * 2, GEO.BALL * 2); }
     };
 
     function applyOnce(id, opts) {
@@ -4980,11 +5210,14 @@ canvas{display:block;touch-action:none;outline:none}
     // ---------- era twists ----------
     function updateTwist(dt) {
       var tw = W.twist, gfx = W.twistGfx;
+      if (!tw && W.twistArt) { W.twistArt.destroy(); W.twistArt = null; W.artFor = null; }
       if (!tw || !gfx) return;
       var bs = balls();
       // Skip redundant static portal/drop redraws on odd frames when busy
       W._twFrame = (W._twFrame || 0) + 1;
       var redraw = (W._twFrame % 2 === 1) || (bs.length <= 8);
+      if (W.artFor !== tw) { if (W.twistArt) W.twistArt.destroy(); W.twistArt = GB.EraFrame.twistArt(scene, tw, W.eraId); W.artFor = tw; }
+      W.twistArt.update(dt, tw, W.time);
       if (redraw) gfx.clear();
       if (tw.kind === 'sine') {
         tw.phase += dt * 2.4;
@@ -5008,16 +5241,13 @@ canvas{display:block;touch-action:none;outline:none}
           if (tw.timer <= 0) { tw.state = 'gust'; tw.timer = 2; }
         } else {
           tw.timer -= dt;
-          var gustMul = W.bricksRemaining() > 0 ? 440 : 120;
+          var gustMul = W.bricksRemaining() > 0 ? 240 : 120;
           bs.forEach(function (b) { if (!b.beam) { b.vx += tw.dir * gustMul * dt; renormalize(b); } });
           gfx.lineStyle(5, 0x2f9bff, 0.75);
           for (var i2 = 0; i2 < 5; i2++) { var yy = 920 + i2 * 70; gfx.lineBetween(GEO.fx(180), yy, GEO.fx(900), yy); }
           if (tw.timer <= 0) { tw.state = 'idle'; tw.timer = 3.5; }
         }
         tw.turbines.forEach(function (t) {
-          gfx.lineStyle(5, 0xffffff, 0.88);
-          for (var k = 0; k < 3; k++) { var a = tw.angle + k * 2.094; gfx.lineBetween(t.x, t.y, t.x + Math.cos(a) * 68, t.y + Math.sin(a) * 68); }
-          gfx.fillStyle(0x2f9bff, 1); gfx.fillCircle(t.x, t.y, 13);
           if (W.bricksRemaining() > 0) bs.forEach(function (b) {
             b.turbineCd = Math.max(0, (b.turbineCd || 0) - dt);
             var ddx = b.x - t.x, ddy = b.y - t.y, dist = Math.hypot(ddx, ddy);
@@ -5031,13 +5261,6 @@ canvas{display:block;touch-action:none;outline:none}
           });
         });
       } else if (tw.kind === 'portals') {
-        if (redraw) {
-          [[tw.a, 0x00c2ff], [tw.b, 0xff9f1c]].forEach(function (p) {
-            var c = p[0], col = p[1];
-            gfx.lineStyle(8, col, 0.92); gfx.strokeCircle(c.x, c.y, 64);
-            gfx.lineStyle(3, 0xffffff, 0.8); gfx.strokeCircle(c.x, c.y, 46);
-          });
-        }
         bs.forEach(function (b) {
           b.portalCd = Math.max(0, (b.portalCd || 0) - dt);
           if (b.portalCd > 0 || b.beam) return;
@@ -5137,7 +5360,7 @@ canvas{display:block;touch-action:none;outline:none}
     W.update = function (dt) {
       if (!dt || dt <= 0) return;
       W.time += dt;
-      updateEffects(dt); updateDrops(dt); updateEnemies(dt); updateTwist(dt);
+      updateEffects(dt); W.updateChains(dt); updateDrops(dt); updateEnemies(dt); updateTwist(dt);
     };
     W.isFrozenRefills = function () { return (W.effects.curtail > 0) || (W.effects.bossRefillPaused > 0); };
     W.getActiveEffects = function () {
@@ -5192,7 +5415,7 @@ canvas{display:block;touch-action:none;outline:none}
     rect.setStrokeStyle(4, 0xffffff, 0.9);
     function btnScale(t) { return (String(t || '').length * 18) <= (w - 34) ? 3 : 2; }
     var btn = {
-      rect: rect, text: drawLabel(text), label: label, depth: depth, cb: cb,
+      rect: rect, text: drawLabel(text), str: text, label: label, depth: depth, cb: cb,
       setLabel: function (t) { if (btn.text) btn.text.destroy(); btn.text = drawLabel(t); },
       destroy: function () { rect.destroy(); if (btn.text) btn.text.destroy(); }
     };
@@ -5288,7 +5511,6 @@ canvas{display:block;touch-action:none;outline:none}
     try { if (GB.Render && GB.Render.initTextures) GB.Render.initTextures(this); } catch (e) {}
     try { if (GB.Fireworks && GB.Fireworks.ensureTextures) GB.Fireworks.ensureTextures(this); } catch (e) {}
     try { if (GB.Weapons && GB.Weapons.ensureWeaponTextures) GB.Weapons.ensureWeaponTextures(this); } catch (e) {}
-    try { if (GB.Bosses && GB.Bosses.ensureFallbackBossTextures) GB.Bosses.ensureFallbackBossTextures(this); } catch (e) {}
     this.scene.start('TitleScene');
   };
 
@@ -5603,14 +5825,15 @@ canvas{display:block;touch-action:none;outline:none}
     var rows = [['ARROWS', 'MOVE'], ['SHIFT', 'SLOW'], ['SPACE', 'SURGE'], ['P', 'PAUSE'], ['G', 'GUIDE'], ['M', 'SOUND'], ['F', 'FULL SCREEN']];
     var objs = [], x = GEO.FX0 - 36 - 200;
     rows.forEach(function (r, i) {
-      objs.push(UI.textImage(scene, 'lk' + i, r[0], '#FFD93D', 4, x, 620 + i * 120, 'D57').setDepth(6));
-      objs.push(UI.textImage(scene, 'la' + i, r[1], '#D6DCE8', 3, x, 666 + i * 120, 'D57').setDepth(6));
+      objs.push(UI.textImage(scene, 'lk' + i, r[0], '#FFD93D', 4, x, 620 + i * 120, 'D57').setDepth(90));
+      objs.push(UI.textImage(scene, 'la' + i, r[1], '#D6DCE8', 3, x, 666 + i * 120, 'D57').setDepth(90));
     });
-    var shownFor = 0;
-    return { update: function () {
-      if (shownFor === GEO.VW) return;
-      shownFor = GEO.VW;
-      var show = (GEO.VW - (GEO.FX1 - GEO.FX0)) / 2 - 36 >= 320;
+    var shownFor = '';
+    return { update: function () {   // only while the game is paused
+      var now = GEO.VW + (scene.pauseMenu ? 'p' : '');
+      if (shownFor === now) return;
+      shownFor = now;
+      var show = !!scene.pauseMenu && (GEO.VW - (GEO.FX1 - GEO.FX0)) / 2 - 36 >= 320;
       objs.forEach(function (o) { o.setVisible(show); });
     } };
   }
@@ -5948,8 +6171,8 @@ canvas{display:block;touch-action:none;outline:none}
     live.mw = say(CX - 40, 127, '0', 52, 0xffffff, 1, 53);
     live.x = say(CX, 127, 'x', 44, 0xffffff, 0.5, 53);
     live.mult = say(CX + 40, 127, '1', 52, 0xffffff, 0, 53);
-    var sweepBack = rectAt(CX - 300, 230, 600, 44, 0x000000, 49).setVisible(false), sweepFill = rectAt(CX - 300, 230, 600, 44, 0xb45309, 49).setVisible(false);
-    var sweepText = say(CX, 231, '', 36, 0xffffff, 0.5, 50); sweepText.setVisible(false);
+    var sweepBack = rectAt(CX - 300, 262, 600, 44, 0x000000, 49).setVisible(false), sweepFill = rectAt(CX - 300, 262, 600, 44, 0xb45309, 49).setVisible(false);
+    var sweepText = say(CX, 263, '', 36, 0xffffff, 0.5, 50); sweepText.setVisible(false);
     var bumpMw = 0, bumpMult = 0;
 
     function drawPanel(era, classic) {
@@ -5978,7 +6201,7 @@ canvas{display:block;touch-action:none;outline:none}
       for (var i = 0; i < GB.CardArt.SLOTS; i++) {
         var s = spot(i), c = cards[i];
         var o = c ? scene.add.image(s.x, s.y, GB.CardArt.texture(scene, c.id, c.lvl, 'chip', 380, 252)).setDisplaySize(s.w, s.h)
-          : scene.add.rectangle(s.x, s.y, s.w - 10, s.h - 10, 0x000000, 0.35).setStrokeStyle(4, 0xffffff, 0.22);
+          : scene.add.rectangle(s.x, s.y, s.w, s.h, 0x000000, 0);   // an empty place shows nothing
         o.setDepth(46);
         dock.push({ img: o, x: s.x, y: s.y, w: s.w, h: s.h, t: 0, full: !!c });
       }
@@ -6074,21 +6297,21 @@ canvas{display:block;touch-action:none;outline:none}
   // ---------- callouts: one main lane between wall and bat, plus small pops where things happen ----------
   function createCallouts(scene) {
     var LANE_Y = 1330, POPS = 4;
-    var bg = scene.add.rectangle(GEO.CX, LANE_Y, 420, 84, 0x05070d, 0.86).setDepth(76).setVisible(false);
     var main = GB.Look.text(scene, 'ny', GEO.CX, LANE_Y, '', 58).setDepth(77).setVisible(false), life = 0, MAX = 1.15, pops = [], cursor = 0;
     for (var i = 0; i < POPS; i++) pops.push({ t: GB.Look.text(scene, 'ny', -500, -500, '', 44).setDepth(78).setVisible(false), life: 0 });
     function int(c) { return typeof c === 'number' ? c : parseInt(String(c || '#FFD93D').slice(1), 16); }
 
     function show(text, color) {
-      var str = String(text || '').slice(0, 30), c = int(color), size = 58;
+      var str = String(text || '').slice(0, 30), c = int(color), size = GEO.LAND ? 104 : 80;
       main.setFont('font_' + scene.eraId, size); GB.Look.setText(main, str);
-      if (main.width > 940) main.setFontSize(Math.floor(size * 940 / main.width));
+      if (main.width > 980 * Math.sqrt(GEO.SX)) main.setFontSize(Math.floor(size * 980 * Math.sqrt(GEO.SX) / main.width));
       main.setTint(c).setVisible(true);
-      bg.setSize(main.width + 60, 84).setOrigin(0.5, 0.5).setStrokeStyle(scene.eraId === 'asia' || scene.eraId === 'vietnam' ? 2 : 5, c, 0.95).setVisible(true);
       life = MAX;
     }
-    function showPop(text, x, y, color) {
-      var p = pops[cursor]; cursor = (cursor + 1) % POPS;
+    function showPop(text, x, y, color, tag) {   // pops with the same tag replace each other, so a chain counts up in one place
+      var p = tag && pops.filter(function (q) { return q.life > 0 && q.tag === tag; })[0];
+      if (!p) { p = pops[cursor]; cursor = (cursor + 1) % POPS; }
+      p.tag = tag;
       p.t.setFont('font_' + scene.eraId, 44); GB.Look.setText(p.t, String(text).slice(0, 14));
       p.x = clamp(x, GEO.FX0 + 90, GEO.FX1 - 90); p.y = clamp(y, 280, 1480); p.life = 0.55;
       p.t.setTint(int(color)).setPosition(p.x, p.y).setVisible(true);
@@ -6097,8 +6320,8 @@ canvas{display:block;touch-action:none;outline:none}
       if (life > 0) {
         life -= dt;
         var t = 1 - life / MAX, sc = t < 0.12 && !scene.calmMode ? 1.25 - t / 0.12 * 0.25 : 1, al = t > 0.75 ? Math.max(0, (1 - t) / 0.25) : 1;
-        main.setScale(sc).setAlpha(al); bg.setScale(sc).setAlpha(al * 0.88);
-        if (life <= 0) { main.setVisible(false); bg.setVisible(false); }
+        main.setScale(sc).setAlpha(al);
+        if (life <= 0) main.setVisible(false);
       }
       pops.forEach(function (p) {
         if (!(p.life > 0)) return;
@@ -6107,7 +6330,7 @@ canvas{display:block;touch-action:none;outline:none}
         if (p.life <= 0) p.t.setVisible(false);
       });
     }
-    function clear() { life = 0; main.setVisible(false); bg.setVisible(false); pops.forEach(function (p) { p.life = 0; p.t.setVisible(false); }); }
+    function clear() { life = 0; main.setVisible(false); pops.forEach(function (p) { p.life = 0; p.t.setVisible(false); }); }
     return { show: show, showPop: showPop, update: update, clear: clear, destroy: clear };
   }
 
@@ -6116,7 +6339,8 @@ canvas{display:block;touch-action:none;outline:none}
 
 // === scoring.js ===
 // Volley scoring, era demand and the way a wall ends. Mixed into PlayScene by game.js.
-// A volley runs from bat to bat. Bricks add MW, ball hits add MULT, and the bat banks MW x MULT toward the era's demand.
+// A volley runs until a ball that hit something is back on the bat. Bricks and cracks add MW, bricks broken by the ball or its
+// chain reactions add MULT, and the bat banks MW x MULT toward the era's demand.
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
@@ -6124,9 +6348,10 @@ canvas{display:block;touch-action:none;outline:none}
   var P = (GB.PlayScoring = {});
 
   var BRICK_MW = { coal: 30, gas: 20, oil: 10, furnace: 60 };
+  var CRACK_MW = { coal: 8, gas: 6, oil: 4, furnace: 15 };
   var SWEEP_SEC = 8;         // on-screen countdown once only a few bricks are left
   var PICK_DELAY = 1.1;      // time to enjoy the last payout before the cards come up
-  var DROP_EVERY = 8.5;      // seconds without a weapon before the wall sends one
+  var DROP_EVERY = 19;       // seconds without a weapon before the wall sends one
 
   P.initScoring = function () {
     this.cards = []; this.cardPick = null; this.pendingPick = null;
@@ -6148,20 +6373,42 @@ canvas{display:block;touch-action:none;outline:none}
   P.volleyLive = function () { return this.volley.mw > this.volley.base || this.volley.hits > 0; };
 
   // Everything that earns goes through here. Only the ball builds MULT.
-  P.charge = function (mw, byBall, mult) {
+  P.charge = function (mw, byBall, mult, ball) {
     var v = this.volley;
     v.mw += mw; v.last = mw;
-    if (byBall) { v.mult += mult || 1; v.hits++; }
+    if (!byBall) return;
+    v.mult += mult || 1; v.hits++;
+    if (ball) ball.scored = true; else this.balls.forEach(function (b) { b.scored = true; });
+  };
+  P.onBrickCracked = function (brick, dmg, opts) {   // a crack is worth a little MW, but only a break builds MULT
+    if (!opts.ball) return;
+    var last = this.volley.last;
+    this.charge(CRACK_MW[brick.type] || 4, false);
+    this.volley.last = last;
+    opts.ball.scored = true;
+  };
+  // A fresh ball as a reward, straight into play
+  P.gainBall = function (x, y, below) {
+    if (this.balls.length >= below) return false;
+    this.addBall(x, y, (x < GEO.CX ? 1 : -1) * 300, GB.CONFIG.ballSpeed * 0.9, {});
+    return true;
+  };
+  P.onChainLink = function (run) {
+    UI.audioPlay('link', this.eraId, run.n);
+    if (this.callouts && this.callouts.showPop && run.n >= 2) this.callouts.showPop('CHAIN ' + run.n, run.x, run.y, run.n >= 8 ? '#FF7B29' : '#FFD93D', 'chain');
+    if (run.n % 5 === 0) this.triggerShake(0.006 + run.n * 0.0005, 120);
+    if (run.n === GB.CONFIG.chainBall && this.gainBall(run.x, run.y, 4)) this.showCallout('CHAIN REACTION! NEW BALL', '#FF9F1C');
   };
   P.scoreBrick = function (brick, opts) {
     var v = this.volley, mw = BRICK_MW[brick.type] || 10, byBall = !!(opts && opts.ball);
-    this.charge(this.sweepTimer > 0 ? mw * 3 : mw, byBall);
+    this.charge(this.sweepTimer > 0 ? mw * 3 : mw, byBall, opts && opts.power ? 5 : 1, opts && opts.ball);   // bricks ploughed by a power shot build MULT five times as fast
+    if (opts && opts.link) v.hits--;   // a link builds MULT, but it is not a hit of the ball
     this.fireCards('brick', { type: brick.type, ball: byBall, changed: brick.type !== v.lastType, x: brick.x, y: brick.y });
     v.lastType = brick.type;
   };
   P.onBossHitScore = function (amt, isWeak, opts) {
-    var byBall = !!(opts && opts.ball);
-    this.charge(Math.round(amt * (isWeak ? 12 : 8)), byBall, isWeak ? 2 : 1);
+    var byBall = !!(opts && (opts.ball || opts.bat));   // a shot flicked back counts like the ball
+    this.charge(Math.round(amt * (isWeak ? 12 : 8)), byBall, isWeak ? 2 : 1, opts && opts.ball);
     this.fireCards('boss', { ball: byBall });
   };
   P.onWallBounce = function () {
@@ -6170,6 +6417,12 @@ canvas{display:block;touch-action:none;outline:none}
   P.onDropCaught = function (family) { if (family === 'catch') this.eraCatches++; };
   P.onDropDodged = function () { this.fireCards('dodge'); };
 
+  // A ball that hit nothing since it left the bat cashes nothing in: the volley stays on the table.
+  P.landBall = function (ball, off) {
+    if (!ball.scored) return 0;
+    ball.scored = false;
+    return this.bankVolley(off);
+  };
   // The ball is back on the bat, or the beat is over: pay out. off is where on the bat it landed, -1 to 1.
   P.bankVolley = function (off, final) {
     if (!this.volleyLive()) { if (!final) this.resetVolley(); return 0; }
@@ -6185,6 +6438,7 @@ canvas{display:block;touch-action:none;outline:none}
     if (!this.demandMet && this.banked >= this.demand) {
       this.demandMet = true;
       this.showCallout('DEMAND MET!', '#52FFB8');
+      if (this.stage && !this.calmMode) this.stage.surge(0.3);   // the whole city comes on
       UI.audioPlay('demandMet', this.eraId);
     }
     this.storedMw = v.mw;
@@ -6208,7 +6462,7 @@ canvas{display:block;touch-action:none;outline:none}
       world.spawnDrop(pool[(this._wallDropIdx = (this._wallDropIdx || 0) + 1) % pool.length], this.batX, 760, { guaranteed: true });
     }
     if (rem > 0) {
-      if (!(this.sweepTimer > 0) && rem <= Math.max(4, Math.round(this.eraBrickTotal * 0.08))) {
+      if (!(this.sweepTimer > 0) && rem <= Math.max(4, Math.round(this.eraBrickTotal * (GEO.LAND ? 0.2 : 0.11)))) {
         this.sweepTimer = SWEEP_SEC;
         this.showCallout('LAST BRICKS PAY X3!', '#FFD93D');
         UI.audioPlay('sweep', this.eraId);
@@ -6294,6 +6548,15 @@ canvas{display:block;touch-action:none;outline:none}
   var MIN_CLIMB = 0.34;     // |vy| is never under this share of the speed (20 degrees), so no ball can stay level
   var IDLE_RESCUE = 5.5;    // seconds without touching the bat or doing damage before a ball is sent home
 
+  // What a ball measures on screen
+  P.ballSize = function (b) { return b.beam ? 18 : b.huge ? GEO.BALL * 2 : GEO.BALL * 1.28; };
+  // Bat speed over the last 80 ms, whatever moves it: mouse, thumb or keys
+  P.trackFlick = function (dt) {
+    var log = this.batLog || (this.batLog = []);
+    log.push({ x: this.batX, dt: dt });
+    for (var sum = 0, i = log.length - 1; i > 0; i--) { sum += log[i].dt; if (sum >= 0.08) { log.splice(0, i - 1); break; } }
+    this.batFlick = sum > 0.02 ? (this.batX - log[0].x) / Math.max(0.06, sum) : 0;
+  };
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   // Runs once a frame, after wind, sine, portals, turbines and bosses have had their say.
@@ -6326,13 +6589,13 @@ canvas{display:block;touch-action:none;outline:none}
     var liveCount = 0;
     for (var i = 0; i < this.balls.length; i++) if (!this.balls[i].dead) liveCount++;
     if (liveCount >= (CFG.maxBalls || 30)) return null;
-    var disp = opts.beam ? 18 : (opts.huge ? 64 : 36);
+    var disp = this.ballSize(opts);
     var sprite = this.add.image(x, y, 'ball_' + this.eraId).setDisplaySize(disp, disp).setDepth(45);
     var ball = {
       x: x, y: y, vx: vx, vy: vy, sprite: sprite,
       piercing: !!opts.piercing, huge: !!opts.huge, beam: !!opts.beam,
       life: opts.beam ? 1.4 : 0, portalCd: 0, turbineCd: 0, batCd: 0, bossHitCd: 0,
-      squash: 0, dead: false, prevX: x, prevY: y
+      squash: 0, dead: false, power: 0, scored: false, prevX: x, prevY: y
     };
     this.balls.push(ball);
     return ball;
@@ -6375,12 +6638,20 @@ canvas{display:block;touch-action:none;outline:none}
       var b = this.balls[i];
       if (b.dead || b.beam || kept >= keepN) { this.removeBall(b); continue; }
       kept++;
-      b.piercing = false; b.huge = false; b.parked = false;
+      b.piercing = false; b.huge = false; b.parked = false; b.power = 0;
       b.y = Math.min(b.y, GEO.BAT_Y - 220); b.vy = -Math.abs(b.vy || CFG.ballSpeed);
-      if (b.sprite && b.sprite.setDisplaySize) b.sprite.setDisplaySize(36, 36);
+      if (b.sprite && b.sprite.setDisplaySize) b.sprite.setDisplaySize(this.ballSize(b), this.ballSize(b));
     }
     if (!this.hasLiveRealBall()) this.spawnServeBall();
   };
+  P.onPowerShot = function (b) {
+    UI.audioPlay('power', this.eraId);
+    this.triggerShake(0.007, 90);
+    if (!this.calmMode) this.hitStopTimer = 0.03;
+    if (this.callouts && this.callouts.showPop) this.callouts.showPop('POWER SHOT', b.x, GEO.BAT_Y - 110, '#FF9F1C');
+    if (this.fireworks) this.fireworks.burst(b.x, GEO.BAT_Y - 30, { type: 'palm', color: 0xff9f1c, scale: 0.9 });
+  };
+  P.onPowerSpent = function (b) { if (this.fireworks) this.fireworks.burst(b.x, b.y, { type: 'ring', color: 0xff9f1c, scale: 0.8 }); };
   P.updateBalls = function (dt) {
     var r = GEO.BALL / 2, allBricks = this.world ? this.world.bricks : [];
     var canBreak = !(this.world && this.world.effects.curtail > 0);
@@ -6411,7 +6682,7 @@ canvas{display:block;touch-action:none;outline:none}
       var dist = this.ballSpeedOf(b) * dt;
       var stepPx = this.balls.length >= 12 ? 24 : 14;
       var steps = Math.min(this.balls.length >= 12 ? (this._throttled ? 3 : 5) : 16, Math.max(1, Math.ceil(dist / stepPx)));
-      var sdt = dt / steps, br = b.beam ? 8 : (b.huge ? 30 : r);
+      var sdt = dt / steps, br = b.beam ? 8 : (b.huge ? GEO.BALL * 0.9 : r);
       var top = GEO.BAT_Y - GEO.BAT_H / 2, bot = GEO.BAT_Y + GEO.BAT_H / 2;
 
       for (var s = 0; s < steps && !b.dead; s++) {
@@ -6423,13 +6694,15 @@ canvas{display:block;touch-action:none;outline:none}
         if (b.vy > 0 && b.batCd <= 0 && !b.beam && b.y + br >= top && b.y - br <= bot) {
           if (b.x + br > this.batX - this.batW / 2 && b.x - br < this.batX + this.batW / 2) {
             var off = clamp((b.x - this.batX) / (this.batW / 2), -1, 1);
-            this.bankVolley(off);
+            this.landBall(b, off);
+            var flick = !b.huge && Math.abs(this.batFlick || 0) >= CFG.flickSpeed * GEO.SX;
+            b.power = flick ? CFG.powerBricks : 0;
             if (Math.abs(off) < 0.05) off = (b.vx < 0 ? -1 : 1) * 0.05;   // never a dead straight ball that repeats itself
             var ang = off * (Math.PI / 3), sp = clamp(this.ballSpeedOf(b) + (CFG.rallySpeedStep || 18), CFG.ballSpeedMin, CFG.ballSpeedMax);
             b.vx = Math.sin(ang) * sp; b.vy = -Math.cos(ang) * sp;
             b.y = top - br - 1; b.batCd = 0.08; b.idle = 0; b.homeX = null;
             this.batSquash = 1.0; b.squash = 1.0;
-            UI.audioPlay('hit', this.eraId);
+            if (flick) this.onPowerShot(b); else UI.audioPlay('hit', this.eraId);
           }
         }
 
@@ -6445,7 +6718,8 @@ canvas{display:block;touch-action:none;outline:none}
           }
           if (brick) {
             var px = (brick.w / 2 + br) - Math.abs(b.x - brick.x), py = (brick.h / 2 + br) - Math.abs(b.y - brick.y);
-            var piercing = (b.piercing || b.beam) && canBreak;
+            var plough = b.power > 0 && canBreak && !brick.locked;
+            var piercing = (b.piercing || b.beam || plough) && canBreak;
             if (!piercing) {
               var side = b.x < brick.x ? -1 : 1, face = b.y < brick.y ? -1 : 1, outX = b.x + side * px;
               var beside = this.world.brickAt(brick.row, brick.col + side);
@@ -6455,7 +6729,8 @@ canvas{display:block;touch-action:none;outline:none}
             }
             if (canBreak) {
               var hpWas = brick.hp;
-              this.world.hitBrick(brick, b.huge && !b.beam ? 2 : 1, { piercing: piercing, ball: b });
+              this.world.hitBrick(brick, plough ? 4 : b.huge && !b.beam ? 2 : 1, { piercing: piercing, ball: b, power: plough });
+              if (plough && --b.power === 0) this.onPowerSpent(b);
               if (!brick.alive || brick.hp < hpWas) b.idle = 0;
             }
             if (b === this.aimBall) this.aimTimer = 0;
@@ -6467,17 +6742,17 @@ canvas{display:block;touch-action:none;outline:none}
       if (b.sprite) {
         b.sprite.setPosition(b.x, b.y);
         if (!this.calmMode && b.squash > 0.01 && b.sprite.setDisplaySize) {
-          var disp = b.beam ? 18 : (b.huge ? 64 : 36), bsq = b.squash * 0.22;
+          var disp = this.ballSize(b), bsq = b.squash * 0.22;
           b.sprite.setDisplaySize(disp * (1 + bsq), disp * (1 - bsq * 0.7));
           b._squashed = true;
         } else if (b._squashed && b.sprite.setDisplaySize) {
-          var disp0 = b.beam ? 18 : (b.huge ? 64 : 36);
+          var disp0 = this.ballSize(b);
           b.sprite.setDisplaySize(disp0, disp0);
           b._squashed = false;
         }
       }
       if (drawTrails) {
-        this.trailGfx.lineStyle(b.huge ? 18 : 9, b.huge ? 0xa3ff33 : 0xffffff, 0.35);
+        this.trailGfx.lineStyle(b.huge || b.power ? 18 : 9, b.huge ? 0xa3ff33 : b.power ? 0xff9f1c : 0xffffff, b.power ? 0.7 : 0.35);
         this.trailGfx.lineBetween(b.prevX, b.prevY, b.x, b.y);
       }
       if (!b.beam && b.y - r > GEO.FY1) {
@@ -6621,23 +6896,19 @@ canvas{display:block;touch-action:none;outline:none}
     this.fps = 60; this.batX = GEO.CX; this.batW = GEO.BAT_W; this.batSquash = 0;
     this.balls = []; this._flashTimes = []; this.aimTimer = 0; this.aimBall = null;
     this.shakeTimer = 0; this.shakeMag = 0; this.hitStopTimer = 0; this.slowMoTimer = 0; this.camPunch = 0;
-    this.rocketDropGuaranteed = false;
+    this.rocketDropGuaranteed = false; this.batShockTimer = 0; this.halos = null;
 
     this.hud = null; this.callouts = null; this.world = null; this.pickView = null;   // left over when the scene restarts
     this.initScoring();
 
     this.stage = GB.Stages.createStageRenderer(this);
     this.stage.applyEra('ny', true);
-    // 3 thin border strips instead of a full-screen 1080x1920 transparent frame texture (saves 93% overdraw + 50MB VRAM!)
-    this.frameBars = [
-      this.add.rectangle(GEO.FX0 - 18, 920, 36, 1456, 0xffffff, 1).setDepth(5),
-      this.add.rectangle(GEO.FX1 + 18, 920, 36, 1456, 0xffffff, 1).setDepth(5),
-      this.add.rectangle(GEO.CX, 210, GEO.FX1 - GEO.FX0 + 72, 36, 0xffffff, 1).setDepth(5)
-    ];
+    this.frame = GB.EraFrame.createFrame(this);
+    this.frame.setEra('ny');
     if (GEO.LAND) {
       // Dark margins beside the field keep the play area readable over a full-width backdrop
       var sideW = GEO.FX0 - 36;
-      [sideW / 2, GEO.W - sideW / 2].forEach(function (x) { self.add.rectangle(x, 1056, sideW, 1728, 0x05070d, 0.58).setDepth(4); });
+      [sideW / 2, GEO.W - sideW / 2].forEach(function (x) { self.add.rectangle(x, 1056, sideW, 1728, 0x05070d, 0.4).setDepth(4); });
     }
     this.dockImg = null;
     this.hud = GB.Hud.create(this);
@@ -6648,6 +6919,7 @@ canvas{display:block;touch-action:none;outline:none}
     this.dimRect = this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x000000, 0).setDepth(60).setVisible(false);
     this.bat = this.makeBatSprite('ny');
     this.fireworks.setEra('ny');
+    this.debris = GB.Debris.create(this);
     this.scan = this.add.tileSprite(GEO.CX, 960, GEO.W, GEO.H, 'scan_ny').setDepth(44);   // the picture tube, under the ball, the score bar and the cards
     this.lightRig = GB.Look.createLights(this);
 
@@ -6691,6 +6963,7 @@ canvas{display:block;touch-action:none;outline:none}
         self.batShockTimer = 3.2; self.eraHazardsHit = (self.eraHazardsHit || 0) + 1;
         self.showCallout('SHOCKWAVE - BAT SHRUNK!', '#FF4D6D');
       },
+      onPartBroken: function (x, y, opts) { self.charge(80, true, 4, opts && opts.ball); if (self.gainBall(x, y, 3)) self.callouts.showPop('NEW BALL', x, y, '#52FFB8', 'ball'); if (!self.calmMode) self.hitStopTimer = 0.06; },
       onBossDefeated: function (bossId, defeatedEra) { self.onBossDefeated(bossId, defeatedEra); }
     });
 
@@ -6700,6 +6973,7 @@ canvas{display:block;touch-action:none;outline:none}
       callout: function (txt, col) { self.showCallout(txt, col); },
       spawnMultiBall: function (n) { self.spawnMultiBall(n); },
       onProgress: function () { self.bumpCombo(); self.charge(25, true); },
+      onTouch: function () { self.charge(10, true); },
       onChallengeComplete: function (cid, won) { self.onChallengeComplete(cid, won); }
     });
 
@@ -6710,6 +6984,8 @@ canvas{display:block;touch-action:none;outline:none}
       getBatRect: function () { return { x: self.batX, y: GEO.BAT_Y, w: self.batW, h: GEO.BAT_H }; },
       addShare: function (d) { self.addShare(d); },
       onBrickBroken: function (brick, opts) { self.onBrickBroken(brick, opts); },
+      onBrickCracked: function (brick, dmg, opts) { self.onBrickCracked(brick, dmg, opts); },
+      onChainLink: function (run) { self.onChainLink(run); },
       onDropCaught: function (family) { self.onDropCaught(family); },
       onDropDodged: function () { self.onDropDodged(); },
       loseLife: function (reason) { self.loseLife(reason); }, getLives: function () { return self.lives; },
@@ -6727,7 +7003,12 @@ canvas{display:block;touch-action:none;outline:none}
       },
       onDropToast: function (id, text, fam) {
         self.lastToast = text;
-        if (GB.Overlays && GB.Overlays.showToast) GB.Overlays.showToast(self, text, fam);
+        if (GB.WEAPON_IDS.indexOf(id) >= 0) {   // catching a weapon is an event: its name in big letters, a kick and a held breath
+          var d = GB.DROPS[id];
+          if (!self.weapons.getFusion()) self.showCallout(text.split(' - ')[1], d.color);
+          self.fireworks.burst(self.batX, GEO.BAT_Y - 30, { type: 'ring', color: parseInt(d.color.slice(1), 16), scale: 1.7 });
+          if (!self.calmMode) { self.hitStopTimer = 0.08; self.triggerShake(0.01, 160); }
+        } else if (GB.Overlays && GB.Overlays.showToast) GB.Overlays.showToast(self, text, fam);
         self.getState();
       }
     });
@@ -6737,9 +7018,11 @@ canvas{display:block;touch-action:none;outline:none}
     this.eraBrickTotal = this.world.initialCount || 1;
     UI.musicSet('classic');
 
-    UI.makeButton(this, 'surgebtn', 'SURGE', GEO.ox(175), 1852, 240, 68, function () { self.pressSurgeOrReserve(); }, 0x15803d);
+    this.surgeBtn = UI.makeButton(this, 'surgebtn', 'SURGE', GEO.ox(175), 1852, 240, 68, function () { self.pressSurgeOrReserve(); }, 0x15803d);
     this.muteBtn = UI.makeButton(this, 'mutebtn', UI.audioMuted() ? 'MUTED' : 'AUDIO', GEO.CX, 1852, 220, 68, function () { self.toggleMute(); }, 0x162032);
-    UI.makeButton(this, 'guidebtn', 'GUIDE', GEO.ox(905), 1852, 240, 68, function () { self.openGuide(); }, 0x162032);
+    this.guideBtn = UI.makeButton(this, 'guidebtn', 'GUIDE', GEO.ox(905), 1852, 240, 68, function () { self.openGuide(); }, 0x162032);
+
+    this.skinEra('ny');
 
     this.aimBall = this.addBall(this.batX, GEO.BAT_Y - 170, 180, -CFG.ballSpeed, {});
     this.aimTimer = this.aimBall ? 2.0 : 0;
@@ -7014,6 +7297,8 @@ canvas{display:block;touch-action:none;outline:none}
           type: shell, color: opts.color, colors: era.fwColors, combo: this.combo,
           scale: brick.type === 'furnace' ? 1.35 : 0.95
         });
+        if (this.fireworks.getQuality() > 0.31) this.debris.shatter(brick, this.eraId, brick.type === 'furnace');
+        if (brick.type === 'furnace' && !this.calmMode) this.hitStopTimer = Math.max(this.hitStopTimer, 0.035);
         if (this.stage) this.stage.pulse(opts.color || era.fwColors[0], 0.05);
         if (this.lightRig && this.eraId === 'asia') this.lightRig.blast(brick.x, brick.y, era.fwColors[this.combo % era.fwColors.length]);
       }
@@ -7087,10 +7372,7 @@ canvas{display:block;touch-action:none;outline:none}
 
     this.stage.applyEra(nextId, nextId === 'ny' && !this.rippedOpen);
     if (this.world) { this.world.buildWall(nextId); this.eraBrickTotal = this.world.initialCount || 1; }
-    if (this.frameBars) {
-      var fCol = parseInt(String(era.frame || '#FFFFFF').replace('#', ''), 16) || 0xffffff;
-      for (var fi = 0; fi < this.frameBars.length; fi++) this.frameBars[fi].setFillStyle(fCol, 1);
-    }
+    this.skinEra(nextId);
     this.bat = this.makeBatSprite(nextId);
     this.pruneBallsTo(1);
     this.balls.forEach(function (b) { if (b.sprite) b.sprite.setTexture('ball_' + nextId); });
@@ -7104,16 +7386,29 @@ canvas{display:block;touch-action:none;outline:none}
     this.showCallout(era.name.toUpperCase(), '#FFD93D');
     return true;
   };
+  // Frame, buttons and screen effects of an era
+  PlayScene.prototype.skinEra = function (era) {
+    var self = this;
+    this.frame.setEra(era);
+    [['surgeBtn', '#15803D'], ['muteBtn', '#2A3A5C'], ['guideBtn', '#2A3A5C']].forEach(function (b) { GB.EraFrame.skinButton(self, self[b[0]], era, b[1]); });
+    this.debris.setEra();
+    if (!this.halos) this.halos = [0, 1, 2, 3].map(function () { return self.add.image(0, 0, 'halo').setBlendMode(Phaser.BlendModes.ADD).setDepth(8).setVisible(false); });
+    this.haloOn = era === 'vietnam' || era === 'asia';   // light only blooms once games could do it
+    this.halos.forEach(function (h) { h.setTint(era === 'asia' ? 0xffa050 : 0x3cc8ff).setVisible(false); });
+  };
+  PlayScene.prototype.updateHalos = function () {
+    if (!this.haloOn) return;
+    for (var i = 0; i < this.halos.length; i++) { var b = this.balls[i]; this.halos[i].setVisible(!!b); if (b) this.halos[i].setPosition(b.x, b.y).setAlpha(b.power ? 1 : 0.6); }
+  };
   PlayScene.prototype.triggerTear = function (nextEraId) {
     if (this.ended || this.tearing) return false;
     var next = nextEraId && ERAS[nextEraId] ? nextEraId : this.nextEraId();
     if (!next || next === this.eraId) return false;
-    var from = this.eraId;
-    UI.clearedErasAdd(from);
+    UI.clearedErasAdd(this.eraId);
     this.tearing = true;
     this.switchEra(next);
     this.tearing = false;
-    if (GB.Stages && GB.Stages.playTransition) GB.Stages.playTransition(this, from, next, this.calmMode, this.fireworks, function () {});
+    GB.EraFrame.transition(this, next, this.calmMode, function () {});
     return true;
   };
   PlayScene.prototype.jumpEra = function (eraId) {
@@ -7224,6 +7519,10 @@ canvas{display:block;touch-action:none;outline:none}
     }
 
     this.moveBatByKeys(dt);
+    this.trackFlick(rawDt);
+    this.updateHalos();
+    this.debris.update(dt);
+    this.stage.setLit(clamp(this.banked / this.demand, 0, 1));
     this.updateBatVisuals(dt);
     if (this.stage) this.stage.update(dt, this.batX, this.calmMode);
     if (this.world) {
@@ -7236,7 +7535,7 @@ canvas{display:block;touch-action:none;outline:none}
         for (var nb = 0; nb < this.balls.length; nb++) {
           if (this.balls[nb].huge) {
             this.balls[nb].huge = false; this.balls[nb].piercing = false;
-            if (this.balls[nb].sprite && this.balls[nb].sprite.setDisplaySize) this.balls[nb].sprite.setDisplaySize(36, 36);
+            if (this.balls[nb].sprite && this.balls[nb].sprite.setDisplaySize) this.balls[nb].sprite.setDisplaySize(this.ballSize(this.balls[nb]), this.ballSize(this.balls[nb]));
           }
         }
       }
@@ -7244,7 +7543,7 @@ canvas{display:block;touch-action:none;outline:none}
 
     if (this.weapons) this.weapons.update(dt);
     if (this.challenges) this.challenges.update(dt, this.balls, { x: this.batX, y: GEO.BAT_Y, w: this.batW, h: GEO.BAT_H });
-    if (this.bosses) this.bosses.update(dt, this.balls, { x: this.batX, y: GEO.BAT_Y, w: this.batW, h: GEO.BAT_H }, this.calmMode);
+    if (this.bosses) this.bosses.update(dt, this.balls, { x: this.batX, y: GEO.BAT_Y, w: this.batW, h: GEO.BAT_H, flick: this.batFlick }, this.calmMode);
     this.updateBalls(dt);
     if (this.lightRig) this.lightRig.update(dt, this.balls);
     if (this.fireworks) this.fireworks.update(rawDt);

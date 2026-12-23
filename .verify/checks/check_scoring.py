@@ -23,7 +23,7 @@ window.fresh = (era) => {
   return p;
 };
 window.CFG_drop = v => { GB.CONFIG.dropChance = v; GB.CONFIG.earlyDropBrick = 9999; };
-window.one = (p) => { p.balls.slice().forEach(b => p.removeBall(b)); return p.addBall(GB.GEO.CX, 1400, 0, 300, {}); };
+window.one = (p) => { p.balls.slice().forEach(b => p.removeBall(b)); const b = p.addBall(GB.GEO.CX, 1400, 0, 300, {}); b.scored = true; return b; };
 window.bank = (p, off) => { const b = one(p); b.x = p.batX + (off == null ? 0.5 : off) * p.batW / 2; b.prevX = b.x; b.y = GB.GEO.BAT_Y - 40; b.vx = 0; b.vy = 600; step(0.12); return b; };
 window.kill = (p, type, opts) => { const k = p.world.bricks.find(x => x.alive && x.type === type); p.world.hitBrick(k, 99, Object.assign({force: true, fromBlast: true, noDrop: true}, opts)); return k; };
 """
@@ -37,6 +37,37 @@ CASES = {
   bank(p);
   const s = p.getState();
   return [v.mw > 0 && v.mult === 4 && s.banked === want && s.volley.mw === 0 && s.volley.mult === 1, JSON.stringify([v, want, s.banked, s.volley])];""",
+"a ball that hit nothing leaves the volley on the table": """
+  const p = fresh(), b = one(p); kill(p, 'coal', {ball: b}); const mw = p.volley.mw, k = one(p);
+  k.scored = false; k.x = k.prevX = p.batX; k.y = GB.GEO.BAT_Y - 40; k.vx = 0; k.vy = 600; step(0.12);
+  return [k.vy < 0 && p.banked === 0 && p.volley.mw === mw && p.volley.mult === 2, JSON.stringify([k.vy, p.banked, p.volley])];""",
+"a crack scores MW, not MULT": """
+  const p = fresh(), b = one(p), k = p.world.bricks.find(x => x.type === 'coal'); b.scored = false; p.world.hitBrick(k, 1, {ball: b});
+  return [k.alive && p.volley.mw > 0 && p.volley.mult === 1 && b.scored, JSON.stringify(p.volley)];""",
+"a flick of the bat makes a power shot that ploughs through four bricks": """
+  const go = (flick) => { const p = fresh(), b = one(p), G = GB.GEO; p.batLog = []; b.x = G.CX; b.y = G.BAT_Y - 90; b.vx = 0; b.vy = 900;
+    for (let i = 0; i < 12 && b.vy > 0; i++) { p.testSetBatX(G.CX + (flick ? (i - 4) * 26 * G.SX : 0)); step(0.016); }
+    const power = b.power, n = p.world.bricksRemaining(), low = p.world.bricks.filter(k => k.type === 'coal').sort((q, r) => r.y - q.y)[0];
+    b.x = low.x; b.y = low.y + 120; b.vx = 0; b.vy = -900; b.batCd = 0; let hp = low.hp; step(0.2); return [power, low.alive]; };
+  const hard = go(true), soft = go(false);
+  return [hard[0] === GB.CONFIG.powerBricks && !hard[1] && soft[0] === 0 && soft[1], JSON.stringify([hard, soft])];""",
+"gas burns along its row, oil burns downward, a furnace blows up its neighbours, each link adds MULT": """
+  const wall = (rows) => { const p = fresh(), b = one(p); b.parked = true; b.vx = b.vy = 0; const was = GB.ERAS.niagara.layout; GB.ERAS.niagara.layout = rows; p.world.buildWall('niagara'); GB.ERAS.niagara.layout = was; p.resetVolley(); return [p, b]; };
+  const lit = (rows, row, col) => { const [p, b] = wall(rows), n = p.world.bricksRemaining(); p.world.hitBrick(p.world.brickAt(row, col), 9, {ball: b, noDrop: true}); step(1.5); const broke = n - p.world.bricksRemaining(); return [broke, p.volley.mult - 1]; };
+  const gas = lit(['CGGGGC....', 'OOOOOOOOOO'], 0, 2), oil = lit(['CO........', 'CO........', 'CO........', 'CC........'], 0, 1), fur = lit(['OOO......C', 'O*O......C', 'OOO......C'], 1, 1);
+  const [p, b] = wall(['CGGGGC....', 'OOOOOOOOOO']), n = p.world.bricksRemaining(); p.world.hitBrick(p.world.brickAt(0, 2), 9, {noDrop: true}); step(1.5);
+  return [gas[0] >= 4 && gas[0] <= 6 && gas[1] === gas[0] && oil[0] === 3 && oil[1] === 3 && fur[0] === 9 && fur[1] === 9 && n - p.world.bricksRemaining() === 1, JSON.stringify([gas, oil, fur, n - p.world.bricksRemaining()])];""",
+"three hits tear an armour part off, the core opens wider and a weapon drops": """
+  const p = fresh('ny'); p.startBossBeat(); step(1.2); const b = one(p); b.parked = true; const B = p.bosses, q = B.parts()[0], n = B.getState().armour, m = p.volley.mult, d = p.world.drops.length;
+  for (let i = 0; i < 3; i++) B.damage(3.2, q.x, q.y, {ball: b, part: q.part});
+  return [n === 3 && B.getState().armour === 2 && p.world.drops.length > d && p.volley.mult >= m + 7, JSON.stringify([n, B.getState(), p.world.drops.length - d, p.volley])];""",
+"a still bat is shrunk by a boss shot, a flicked bat sends it back": """
+  const go = (flick) => { const p = fresh('ny'); p.startBossBeat(); step(1.2); one(p).parked = true; const B = p.bosses, hp = B.getState().hp; p.batLog = []; p.testSetBatX(GB.GEO.CX); step(0.1); B.attack();
+    for (let i = 0; i < 400 && !B.shots().length; i++) step(0.0167); const s = B.shots()[0]; p.testSetBatX(s.x - (flick ? 100 * GB.GEO.SX : 0)); step(0.1);
+    for (let i = 0; i < 120 && B.shots().includes(s) && !s.back; i++) { p.testSetBatX(!flick ? s.x : s.y > GB.GEO.BAT_Y - 110 ? p.batX + 22 * GB.GEO.SX : s.x - 100 * GB.GEO.SX); step(0.016); }
+    step(1); return [!!s.back, (p.batShockTimer || 0) > 0, hp - B.getState().hp]; };
+  const hard = go(true), soft = go(false);
+  return [hard[0] && hard[2] >= 10 && !soft[0] && soft[1] && soft[2] === 0, JSON.stringify([hard, soft])];""",
 "weapons add MW but not MULT": """
   const p = fresh(); kill(p, 'coal', {}); const v = p.getState().volley;
   return [v.mw > 0 && v.mult === 1, JSON.stringify(v)];""",
@@ -128,7 +159,7 @@ CASES = {
   const t = p.children.list.filter(o => typeof o.text === 'string' && o.y === 127).map(o => o.text);
   return [t.includes(String(v.mw)) && t.includes(String(v.mult)), JSON.stringify([v.mw, v.mult, t])];""",
 "a lit window looks lit": """
-  const p = fresh('ny'); p.startChallengeBeat(); step(0.2);
+  const p = fresh('ny'); p.startChallengeBeat(); p.balls.forEach(q => { q.parked = true; q.vx = q.vy = 0; q.y = 1400; }); step(0.2);   // one hit lights a pane, so no ball may stray into the other
   const pane = x => p.children.list.find(o => o.frame && /^coal|^furnace/.test(o.frame.name) && Math.abs(o.x - GB.GEO.fx(x)) < 2 && Math.abs(o.y - 460) < 2);
   const a = pane(210), b = pane(430); for (let i = 0; i < 4; i++) { p.challenges.hitAt(a.x, a.y, 60, 9); step(0.4); }
   return [a.tintTopLeft !== b.tintTopLeft, JSON.stringify([a.tintTopLeft, b.tintTopLeft])];""",
