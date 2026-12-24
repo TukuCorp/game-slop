@@ -63,7 +63,7 @@ No agent skill package exists on the author’s GitHub (`NOT FOUND`, above); the
   ```
   **Licence warning**: header states evaluation/personal use allowed; **shipping it in a commercial product needs a commercial licence** from Simon Johnson. Treat as an evaluation/prototype reference here, not a bundled dependency.
 
-## Apply in game-slop
+## Apply in grid-breaker
 
 Fits `AGENTS.md` step 2 (“lock a visual style-key before generating assets”) — make the lock concrete:
 

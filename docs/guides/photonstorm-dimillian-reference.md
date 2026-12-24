@@ -11,7 +11,7 @@ Extracted from GitHub (`photonstorm`, `Dimillian`) and X (`@photonstorm`, `@Dimi
   - Exposes both CLI and MCP server front ends, plus `.claude-plugin` and `skills/`. Builds and passes tests on Windows 11 (x64) and macOS.
 - **`photonstorm/grip`** (`2026-11-25`) — https://github.com/photonstorm/grip
   - Zero-dependency (~10 KB gzipped) 2D/3D game camera director (`Director`, `follow`, shot blending/sequencing, teleport detection). Renderer-agnostic: outputs `view.position`, `view.rotation`, `view.fov`, `view.size`, `view.shift`.
-- **Phaser 4.3 "Arrakis" + 33 Official Skills + Docs MCP** (already installed in `game-slop`).
+- **Phaser 4.3 "Arrakis" + 33 Official Skills + Docs MCP** (already installed in `grid-breaker`).
 
 ### X Insights (Nov–Dec 2026)
 - **Model handoff** (`2026-11-26`, [post](https://x.com/photonstorm/status/2125914526705160670)): Started a game in Gemini 4 Neon (strong workhorse, needs handholding), then moved to Opus 5.5 for the final 20% visual refinement and gameplay changes.

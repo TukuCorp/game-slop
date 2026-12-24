@@ -1,4 +1,4 @@
-# game-slop
+# grid-breaker
 
 Small games, playable prototypes, and game-dev agent workflows, split out from `motion-bits`.
 

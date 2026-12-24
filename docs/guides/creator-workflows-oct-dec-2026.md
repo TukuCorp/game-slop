@@ -28,7 +28,7 @@ Synthesized from 3 parallel `/necro` research lanes (`gs-xikhar-fofr.md`, `gs-ke
 
 ---
 
-## 3. Immediate Setup Commands for `game-slop`
+## 3. Immediate Setup Commands for `grid-breaker`
 
 - **Phaser 4.3 Docs MCP** (verified live POST JSON-RPC endpoint):
   ```bash

@@ -19,7 +19,7 @@ U = f"http://127.0.0.1:{s.server_port}/first-game-workflow.html"
 
 bad = []
 ROOT = os.path.dirname(os.path.dirname(D))
-BLOB = "https://github.com/TukuCorp/game-slop/blob/main/"
+BLOB = "https://github.com/TukuCorp/grid-breaker/blob/main/"
 OLD = [
     "up next",
     "Up next",
@@ -138,7 +138,7 @@ with sync_playwright() as p:
         go(".arch summary")
         ok(name + " 6 eras & 6 fusions", g.locator(".era").count() == 6 and g.locator(".fusion").count() == 6)
         ok(name + " 19 sources", g.locator("#srcs li").count() == 19, g.locator("#srcs li").count())
-        ok(name + " live game link", g.locator('a[href="https://tukucorp.github.io/game-slop/gridbreaker/"]').count() >= 1)
+        ok(name + " live game link", g.locator('a[href="https://tukucorp.github.io/grid-breaker/gridbreaker/"]').count() >= 1)
 
         # Era art view toggles
         go('[data-view="bg"]')

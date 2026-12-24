@@ -1,5 +1,5 @@
 {
-  "name": "game-slop",
+  "name": "grid-breaker",
   "version": "1.0.0",
   "description": "Small games, prototypes, and game-dev agent workflows, split out from `motion-bits`.",
   "main": "index.js",

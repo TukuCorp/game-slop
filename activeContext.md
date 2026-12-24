@@ -1,4 +1,4 @@
-# game-slop active context
+# grid-breaker active context
 
 Earlier plans and results (2026-12-13 to 2026-12-17) are in `docs/archive/2026-12-13-to-17/activity-log.md`.
 
@@ -132,3 +132,11 @@ Medians of 6 seeds per bat (`check_ball_matters.py 6`). "Before" is the build at
 - **Added rules:** new ball at a 7-link chain and at a torn-off boss part; 3 balls in challenges; power-shot bricks at MULT x5; higher demands, 1.4x more on phones; the triple-pay countdown starts with 20% (desktop) or 11% (phone) of the wall left.
 - **Full real-time runs:** keyboard win in 675 s, 18 beats, on the build before the last edit; phone: `OK win in 429s, 18 beats` on the final build. A challenge now lasts at least 7 s (was 9.5 s; 5 s flew by).
 - The balance numbers were taken just before the last two speed fixes, which change drawing only, and before the 7 s challenge minimum.
+
+## 2026-12-25 Repo renamed to grid-breaker, new README
+
+- [x] README rewritten for players: play link, clips, screenshots, rules, controls, build steps
+- [x] Media recorded from the live build with `docs/media/capture.py`, cut with `docs/media/cut.sh`
+- [x] GitHub repo renamed from `game-slop`; Pages moved to `https://tukucorp.github.io/grid-breaker/` (Pages does not redirect the old address)
+- [x] Old name replaced in live pages, guides and package files; `docs/archive/` and run records left as history
+- [ ] Licence: not chosen yet
