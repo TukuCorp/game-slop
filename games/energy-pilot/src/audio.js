@@ -6,17 +6,10 @@
   var GB = (window.GB = window.GB || {});
   var ctx = null, master = null, noiseBuf = null, muted = false;
 
-  function AudioCtor() {
-    if (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) {
-      return window.AudioContext || window.webkitAudioContext;
-    }
-    if (typeof globalThis !== 'undefined') return globalThis.AudioContext || globalThis.webkitAudioContext || null;
-    return null;
-  }
   function ensure() {
     if (ctx) return ctx;
     try {
-      var Ctor = AudioCtor();
+      var Ctor = window.AudioContext || window.webkitAudioContext;
       if (!Ctor) return null;
       ctx = new Ctor();
       master = ctx.createGain();
@@ -36,8 +29,7 @@
     muted = !!m;
     if (master && ctx) {
       try {
-        if (master.gain.setTargetAtTime) master.gain.setTargetAtTime(muted ? 0 : 0.44, ctx.currentTime, 0.01);
-        else master.gain.value = muted ? 0 : 0.44;
+        master.gain.setTargetAtTime(muted ? 0 : 0.44, ctx.currentTime, 0.01);
       } catch (e) {}
     }
     try { if (GB.Music && GB.Music.setMuted) GB.Music.setMuted(muted); } catch (e) {}
@@ -112,7 +104,7 @@
   function play(event, eraId, combo) {
     if (muted) return;
     var nowMs = Date.now();
-    var isHighFreq = (event === 'brick' || event === 'brickBreak' || event === 'brickHit' || event === 'hit' || event === 'fireworkBoom' || event === 'solarBeam' || event === 'chainZap');
+    var isHighFreq = (event === 'brickBreak' || event === 'brickHit' || event === 'hit' || event === 'fireworkBoom' || event === 'solarBeam' || event === 'chainZap');
     var minGap = isHighFreq ? 85 : 35;
     if (lastPlayAt[event] && (nowMs - lastPlayAt[event]) < minGap) return;
     if (isHighFreq && (nowMs - lastGlobalAt) < 55) return;
@@ -127,7 +119,7 @@
     try {
       if (event === 'hit') {
         note(era, semi(base, 12), t0, 0.06, 0.16);
-      } else if (event === 'brick' || event === 'brickBreak') {
+      } else if (event === 'brickBreak') {
         var f = semi(base, 7 + pitchStep);
         note(era, f, t0, 0.1, 0.18);
         if (era !== 'ny') noise(t0, 0.08, 0.14, 1500 + pitchStep * 90, 1.1, 'bandpass');   // 1976 had beeps, not noise
@@ -188,7 +180,7 @@
         seq(era, [0, 4, 7, 12, 16, 19, 24], 0.08, 0.34, 0.2);
       } else if (event === 'challengeWin') {
         seq(era, [0, 4, 7, 12, 16], 0.06, 0.24, 0.2);
-      } else if (event === 'dropCatch' || (event && event.indexOf('drop_') === 0)) {
+      } else if (event === 'dropCatch') {
         seq(era, [0, 4, 7], 0.06, 0.15, 0.17);
       } else if (event === 'dropDodge') {
         seq(era, [7, 0], 0.1, 0.18, 0.17, 'sawtooth');

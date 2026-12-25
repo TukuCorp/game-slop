@@ -4,16 +4,13 @@
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, BOSSES = GB.BOSSES;
+  var GEO = GB.GEO, BOSSES = GB.BOSSES, clamp = GB.clamp, rand = GB.rand;
   var TOUGH = GEO.LAND ? 1.4 : 1;   // a wide field and a wide bat land more hits
   var HOME_Y = GEO.LAND ? 700 : 590, BIG = GEO.LAND ? 1.55 : 1.04;
   var PART_HP = 9, INTRO = 0.82, DEATH = 1.35, BAR_Y = 262;
   var MOVES = { baron: ['lanes', 'fan', 'enemy'], sturgeon: ['fan', 'lanes', 'enemy'], kraken: ['sweep', 'lanes', 'enemy'], hydra: ['fan', 'sweep', 'enemy'], junk: ['sweep', 'fan', 'enemy'], dragon: ['fan', 'sweep', 'lanes', 'enemy'] };
   var ENEMY = { baron: 'slick', sturgeon: 'smog', kraken: 'slick', hydra: 'chain', junk: 'smog', dragon: 'train' };
   var DROPS = ['rockets', 'solar', 'hydro', 'wind', 'link'];
-
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function rand(a, b) { return a + Math.random() * (b - a); }
 
   // The red spiked shot: the same shape language as a drop to dodge
   function shotTexture(scene) {
@@ -298,8 +295,7 @@
       hpShare: function () { return active ? active.hp / active.maxHp : null; },
       getHitbox: function () {
         if (!active || active.dying) return null;
-        var b = active.pose && active.rig.boxes(active.pose)[0];
-        return { x: active.x, y: active.y, w: active.w, h: active.h, weakX: active.weakX, weakY: active.weakY, body: b };
+        return { x: active.x, y: active.y, w: active.w, h: active.h, weakX: active.weakX, weakY: active.weakY };
       },
       getState: function () {
         if (!active) return null;

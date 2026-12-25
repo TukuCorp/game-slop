@@ -6,8 +6,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   'use strict';
   var GB = (window.GB = window.GB || {});
 
+  // Small helpers every file shares
+  GB.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  GB.rand = function (a, b) { return a + Math.random() * (b - a); };
+  GB.hasTex = function (scene, key) { return scene.textures.exists(key); };
+
   GB.GEO = {
-    W: 1080, H: 1920, U: 4,
+    W: 1080, H: 1920,
     FX0: 36, FX1: 1044, FY0: 192, FY1: 1648,
     COLS: 10, BW: 96, BH: 48, WALL_X0: 60,
     WALL_Y: 430,         // room above the wall for a ball that got through
@@ -44,7 +49,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
   GB.CONFIG = {
     lives: 3,
-    unlimitedLives: false,
     ballSpeed: 1000,
     ballSpeedMax: 1400,
     ballSpeedMin: 760,
@@ -52,7 +56,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     chainBall: 7,           // a chain reaction this long throws a new ball into play
     powerBricks: 4,         // bricks a power shot ploughs through before it is an ordinary ball again
     batSpeed: 1500,
-    batThumbOffset: 110,
     dropSpeed: 300,
     dropChance: 0.06,
     rallySpeedStep: 16,
@@ -61,30 +64,19 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     normalBallCap: 6,
     maxActiveWeapons: 2,
     maxDrops: 12,
-    maxFlashesPerSec: 3,
     nyClassicSec: 13.5,
     rocketGuaranteeSec: 15.0,
-    nyTearSeconds: 55,
     shakeMs: 140,
     shakeIntensity: 0.011,
-    hitStopMs: 28,
     bossKillSlowMoMs: 480,
     slickFriction: 0.65,
     slickTouchesToClear: 5,
     smogDurationMs: 6000,
     curtailDurationMs: 5000,
     brownoutDurationMs: 8000,
-    bossRefillMs: 7000,
-    bossAttackMs: 4800,
-    bossTelegraphMs: 1200,
-    bossPauseOnSegmentMs: 8000,
-    calmMode: false,
-    highContrast: false,
-    trailsOff: false,
     aimPreview: true,
     surgeNeed: 3,
     toastMs: 1200,
-    postcardMs: 1600,
     frenzySec: 4.5
   };
   if (GB.GEO.LAND) {
@@ -99,18 +91,18 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   if (!GB.GEO.LAND) Object.keys(GB.DEMAND).forEach(function (id) { GB.DEMAND[id] = Math.round(GB.DEMAND[id] * 1.4 / 1000) * 1000; });
 
   GB.ERA_ORDER = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'];
+  GB.ERA_CODES = { ny: 'NY', niagara: 'NI', denmark: 'DK', europe: 'EU', vietnam: 'VN', asia: 'AS' };
 
   // Walls leave alleys. Up an alley lies the fuse: gas burns along its row, oil burns downward, and fire sets furnaces off.
   GB.ERAS = {
     ny: {
-      id: 'ny', index: 0, name: 'New York, 1882', artEra: '1976 Breakout -> Neon Fever',
-      shareStart: 0, shareEnd: 18, targetSec: 68, capSec: 0,
-      bg: '#060812', frame: '#FFFFFF',
-      palette: ['#060812', '#FFFFFF', '#FF4D38', '#FF9F2E', '#30E878', '#FFE347', '#38B6FF'],
+      id: 'ny', name: 'New York, 1882',
+      shareStart: 0, shareEnd: 18,
+      bg: '#060812',
       fwColors: [0xff4d38, 0xffd93d, 0x38b6ff, 0x30e878, 0xff5ec4],
       backdropDim: 0.32,
-      font: 'D35', twist: 'classic', wallMotion: 'pulse', ruleCue: 'CLASSIC -> FEVER',
-      bossId: 'baron', challengeId: 'ny_windows', hpTier: 0, waves: 2,
+      twist: 'classic', wallMotion: 'pulse',
+      bossId: 'baron', challengeId: 'ny_windows', waves: 2,
       layout: [
         'CCCCCCCCCC',
         'CCOCCCCOCC',
@@ -123,14 +115,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       ]
     },
     niagara: {
-      id: 'niagara', index: 1, name: 'Niagara, 1896', artEra: '1986 Arkanoid / Hydro Surge',
-      shareStart: 18, shareEnd: 36, targetSec: 70, capSec: 0,
-      bg: '#082032', frame: '#7CE8FF',
-      palette: ['#082032', '#C6F2FF', '#8B5CF6', '#FF6B4A', '#FFD93D'],
+      id: 'niagara', name: 'Niagara, 1896',
+      shareStart: 18, shareEnd: 36,
+      bg: '#082032',
       fwColors: [0x38e8ff, 0x8b5cf6, 0xffd93d, 0x4dffb8, 0xff6b4a],
       backdropDim: 0.28,
-      font: 'D57', twist: 'sine', wallMotion: 'march', ruleCue: 'SINE WAVE',
-      bossId: 'sturgeon', challengeId: 'niagara_wave', hpTier: 1, waves: 2,
+      twist: 'sine', wallMotion: 'march',
+      bossId: 'sturgeon', challengeId: 'niagara_wave', waves: 2,
       layout: [
         '.CC*..*CC.',
         'CCOC..COCC',
@@ -142,14 +133,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       ]
     },
     denmark: {
-      id: 'denmark', index: 2, name: 'Denmark, 1991', artEra: '16-Bit Offshore Gale',
-      shareStart: 36, shareEnd: 54, targetSec: 72, capSec: 0,
-      bg: '#102A54', frame: '#8FD3FF',
-      palette: ['#102A54', '#A8C4E0', '#2F9BFF', '#FF7B29', '#FFE77A'],
+      id: 'denmark', name: 'Denmark, 1991',
+      shareStart: 36, shareEnd: 54,
+      bg: '#102A54',
       fwColors: [0x2f9bff, 0xffe77a, 0xff7b29, 0x52ffb8, 0xffffff],
       backdropDim: 0.28,
-      font: 'D57', twist: 'gust', wallMotion: 'orbit', ruleCue: 'WIND GUST',
-      bossId: 'kraken', challengeId: 'denmark_rings', hpTier: 1, waves: 2,
+      twist: 'gust', wallMotion: 'orbit',
+      bossId: 'kraken', challengeId: 'denmark_rings', waves: 2,
       layout: [
         '..CC**CC..',
         '.CCOCCOCC.',
@@ -161,14 +151,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       ]
     },
     europe: {
-      id: 'europe', index: 3, name: 'Europe, Open Grid', artEra: '1996 Chrome Supergrid',
-      shareStart: 54, shareEnd: 72, targetSec: 74, capSec: 0,
-      bg: '#080B18', frame: '#D6E2F0',
-      palette: ['#080B18', '#D6E2F0', '#9D4EDD', '#00C2FF', '#FF9F1C'],
+      id: 'europe', name: 'Europe, Open Grid',
+      shareStart: 54, shareEnd: 72,
+      bg: '#080B18',
       fwColors: [0x00c2ff, 0x9d4edd, 0xff9f1c, 0x38ff9c, 0xff4d94],
       backdropDim: 0.28,
-      font: 'D57', twist: 'portals', wallMotion: 'breathe', ruleCue: 'PORTALS',
-      bossId: 'hydra', challengeId: 'europe_storm', hpTier: 2, waves: 2,
+      twist: 'portals', wallMotion: 'breathe',
+      bossId: 'hydra', challengeId: 'europe_storm', waves: 2,
       layout: [
         '...CCCC...',
         '.CO*CC*OC.',
@@ -180,14 +169,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       ]
     },
     vietnam: {
-      id: 'vietnam', index: 4, name: 'Vietnam, 2020', artEra: 'Solar Lacquer Boom',
-      shareStart: 72, shareEnd: 88, targetSec: 76, capSec: 0,
-      bg: '#0B1024', frame: '#F7C948',
-      palette: ['#0B1024', '#243C7A', '#565E7D', '#16A8A8', '#E6392E', '#F7C948'],
+      id: 'vietnam', name: 'Vietnam, 2020',
+      shareStart: 72, shareEnd: 88,
+      bg: '#0B1024',
       fwColors: [0xf7c948, 0xff5a36, 0x16d9c8, 0xffd166, 0xff3b8d],
       backdropDim: 0.34,
-      font: 'D57', twist: 'solarSplit', wallMotion: 'rebuild', ruleCue: 'SOLAR SPLIT',
-      bossId: 'junk', challengeId: 'vietnam_chain', hpTier: 2, waves: 3,
+      twist: 'solarSplit', wallMotion: 'rebuild',
+      bossId: 'junk', challengeId: 'vietnam_chain', waves: 3,
       layout: [
         '.CC....CC.',
         'CO*CCCC*OC',
@@ -199,14 +187,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       ]
     },
     asia: {
-      id: 'asia', index: 5, name: 'Asia, Coal Belt', artEra: 'Modern Furnace Finale',
-      shareStart: 88, shareEnd: 100, targetSec: 88, capSec: 0,
-      bg: '#141118', frame: '#FF9E3D',
-      palette: ['#141118', '#8A92A8', '#2EC4B6', '#FF4D1C', '#FFB703', '#10E88A'],
+      id: 'asia', name: 'Asia, Coal Belt',
+      shareStart: 88, shareEnd: 100,
+      bg: '#141118',
       fwColors: [0xff4d1c, 0xffb703, 0x10e88a, 0x00e5ff, 0xff3b9a],
       backdropDim: 0.36,
-      font: 'D57', twist: 'dragonBoss', wallMotion: 'fortress', ruleCue: 'COAL DRAGON',
-      bossId: 'dragon', challengeId: 'asia_train', hpTier: 2, waves: 2,
+      twist: 'dragonBoss', wallMotion: 'fortress',
+      bossId: 'dragon', challengeId: 'asia_train', waves: 2,
       layout: [
         'C.C*CC*C.C',
         'CCOCCCCOCC',
@@ -221,8 +208,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
   // One look per drop family in every era, toast and guide: green round = catch, red spiked = dodge.
   GB.FAMILY = {
-    catch: { fill: '#22C55E', dark: '#14803C', rim: '#F0FDF4', toastBg: 0x0c3b1e, label: 'CATCH' },
-    dodge: { fill: '#B91C1C', dark: '#1C0606', rim: '#FF6B5E', toastBg: 0x4a0a0a, label: 'DODGE' }
+    catch: { fill: '#22C55E', dark: '#14803C', rim: '#F0FDF4', toastBg: 0x0c3b1e },
+    dodge: { fill: '#B91C1C', dark: '#1C0606', rim: '#FF6B5E', toastBg: 0x4a0a0a }
   };
 
   GB.DROPS = {
@@ -244,77 +231,62 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
   // Named weapon fusions when two active weapons combine.
   GB.FUSIONS = {
-    'link+rockets':   { id: 'thunder_barrage',  name: 'THUNDER BARRAGE',  color: '#7CE8FF', shell: 'crackle', desc: 'LIGHTNING ROCKETS' },
-    'rockets+solar':  { id: 'solar_salvo',      name: 'SOLAR SALVO',      color: '#FFD93D', shell: 'willow',  desc: 'GOLDEN BEAM ROCKETS' },
-    'geo+rockets':    { id: 'volcano_sky',      name: 'VOLCANO SKY',      color: '#FF6B2B', shell: 'palm',    desc: 'MAGMA ROCKET STORM' },
-    'link+solar':     { id: 'prism_storm',      name: 'PRISM STORM',      color: '#C77DFF', shell: 'crackle', desc: 'FORKED BEAM ARCS' },
-    'hydro+wind':     { id: 'typhoon_deluge',   name: 'TYPHOON DELUGE',   color: '#38E8FF', shell: 'glitter', desc: 'MEGA CYCLONE WAVE' },
-    'nuclear+rockets':{ id: 'supernova_finale', name: 'SUPERNOVA FINALE', color: '#A3FF33', shell: 'finale',  desc: 'PLASMA STARBURST' }
+    'link+rockets':   { id: 'thunder_barrage',  name: 'THUNDER BARRAGE',  color: '#7CE8FF', shell: 'crackle' },
+    'rockets+solar':  { id: 'solar_salvo',      name: 'SOLAR SALVO',      color: '#FFD93D', shell: 'willow' },
+    'geo+rockets':    { id: 'volcano_sky',      name: 'VOLCANO SKY',      color: '#FF6B2B', shell: 'palm' },
+    'link+solar':     { id: 'prism_storm',      name: 'PRISM STORM',      color: '#C77DFF', shell: 'crackle' },
+    'hydro+wind':     { id: 'typhoon_deluge',   name: 'TYPHOON DELUGE',   color: '#38E8FF', shell: 'glitter' },
+    'nuclear+rockets':{ id: 'supernova_finale', name: 'SUPERNOVA FINALE', color: '#A3FF33', shell: 'finale' }
   };
 
   GB.BOSSES = {
-    baron:     { id: 'baron',     eraId: 'ny',      name: 'DYNAMO BARON',      maxHp: 179,  w: 770, h: 510, weakOffY: -0.08, color: 0xff9f2e, weakColor: 0x38e8ff, attacks: ['arcLanes', 'dynamoPulse'] },
-    sturgeon:  { id: 'sturgeon',  eraId: 'niagara', name: 'BOILER STURGEON',   maxHp: 166,  w: 800, h: 520, weakOffY:  0.20, color: 0x8b5cf6, weakColor: 0xffd93d, attacks: ['steamVent', 'hullDrop'] },
-    kraken:    { id: 'kraken',    eraId: 'denmark', name: 'OIL KRAKEN',        maxHp: 169,  w: 830, h: 530, weakOffY: -0.20, color: 0x2f9bff, weakColor: 0xff7b29, attacks: ['tentacleSlam', 'inkSmog'] },
-    hydra:     { id: 'hydra',     eraId: 'europe',  name: 'GAS HYDRA',         maxHp: 173,  w: 780, h: 560, weakOffY:  0.11, color: 0x9d4edd, weakColor: 0x00e5ff, attacks: ['pipelineLock', 'gasBarrage'] },
-    junk:      { id: 'junk',      eraId: 'vietnam', name: 'SMOG JUNK',         maxHp: 163,  w: 840, h: 540, weakOffY:  0.19, color: 0xe6392e, weakColor: 0xf7c948, attacks: ['broadside', 'harborSmog'] },
-    dragon:    { id: 'dragon',    eraId: 'asia',    name: 'COAL DRAGON',       maxHp: 326, w: 940, h: 610, weakOffY:  0.11, color: 0xff4d1c, weakColor: 0x10e88a, attacks: ['fireBreath', 'coalRefill'], twoPhase: true }
+    baron:     { id: 'baron', name: 'DYNAMO BARON',      maxHp: 179,  w: 770, h: 510, color: 0xff9f2e, weakColor: 0x38e8ff },
+    sturgeon:  { id: 'sturgeon', name: 'BOILER STURGEON',   maxHp: 166,  w: 800, h: 520, color: 0x8b5cf6, weakColor: 0xffd93d },
+    kraken:    { id: 'kraken', name: 'OIL KRAKEN',        maxHp: 169,  w: 830, h: 530, color: 0x2f9bff, weakColor: 0xff7b29 },
+    hydra:     { id: 'hydra', name: 'GAS HYDRA',         maxHp: 173,  w: 780, h: 560, color: 0x9d4edd, weakColor: 0x00e5ff },
+    junk:      { id: 'junk', name: 'SMOG JUNK',         maxHp: 163,  w: 840, h: 540, color: 0xe6392e, weakColor: 0xf7c948 },
+    dragon:    { id: 'dragon', name: 'COAL DRAGON',       maxHp: 326, w: 940, h: 610, color: 0xff4d1c, weakColor: 0x10e88a, twoPhase: true }
   };
   // The ball meets the boss less often across the wide field, so landscape bosses carry less health
   if (GB.GEO.LAND) Object.keys(GB.BOSSES).forEach(function (id) { GB.BOSSES[id].maxHp = Math.round(GB.BOSSES[id].maxHp * 0.41); });
 
   GB.CHALLENGES = {
-    ny_windows:    { id: 'ny_windows',    eraId: 'ny',      name: 'LIGHT THE WINDOWS',   goal: 6,  duration: 12, color: 0xffd93d },
-    niagara_wave:  { id: 'niagara_wave',  eraId: 'niagara', name: 'RIDE THE WAVE',       goal: 5, duration: 12, color: 0x38e8ff },
-    denmark_rings: { id: 'denmark_rings', eraId: 'denmark', name: 'THREAD THE RINGS',    goal: 6, duration: 12, color: 0x52ffb8 },
-    europe_storm:  { id: 'europe_storm',  eraId: 'europe',  name: 'HIT THE STORM CELLS',  goal: 7, duration: 12, color: 0x9d4edd },
-    vietnam_chain: { id: 'vietnam_chain', eraId: 'vietnam', name: 'DEFUSE THE CHAIN',    goal: 5,  duration: 12, color: 0xf7c948 },
-    asia_train:    { id: 'asia_train',    eraId: 'asia',    name: 'RACE THE COAL TRAIN', goal: 3,  duration: 13, color: 0xff4d1c }
+    ny_windows:    { id: 'ny_windows', name: 'LIGHT THE WINDOWS',   goal: 6,  duration: 12, color: 0xffd93d },
+    niagara_wave:  { id: 'niagara_wave', name: 'RIDE THE WAVE',       goal: 5, duration: 12, color: 0x38e8ff },
+    denmark_rings: { id: 'denmark_rings', name: 'THREAD THE RINGS',    goal: 6, duration: 12, color: 0x52ffb8 },
+    europe_storm:  { id: 'europe_storm', name: 'HIT THE STORM CELLS',  goal: 7, duration: 12, color: 0x9d4edd },
+    vietnam_chain: { id: 'vietnam_chain', name: 'DEFUSE THE CHAIN',    goal: 5,  duration: 12, color: 0xf7c948 },
+    asia_train:    { id: 'asia_train', name: 'RACE THE COAL TRAIN', goal: 3,  duration: 13, color: 0xff4d1c }
   };
 
   GB.COMBO_RANKS = [
-    { min: 0,  label: '',            color: '#FFFFFF' },
-    { min: 3,  label: 'SPARK',       color: '#38E8FF' },
-    { min: 8,  label: 'BLAZE',       color: '#FFD93D' },
-    { min: 15, label: 'INFERNO',     color: '#FF7B29' },
-    { min: 25, label: 'SUPERNOVA',   color: '#FF4D94' },
-    { min: 40, label: 'FEVER DREAM', color: '#A3FF33' }
+    { min: 0,  label: '' },
+    { min: 3,  label: 'SPARK' },
+    { min: 8,  label: 'BLAZE' },
+    { min: 15, label: 'INFERNO' },
+    { min: 25, label: 'SUPERNOVA' },
+    { min: 40, label: 'FEVER DREAM' }
   ];
 
   GB.ENEMIES = {
-    smog:  { id: 'smog',  hardCounter: 'wind',    softSec: 6 },
-    train: { id: 'train', hardCounter: 'nuclear', softCounter: 'curtail' },
-    slick: { id: 'slick', hardCounter: 'hydro',   softTouches: 5 },
-    chain: { id: 'chain', hardCounter: 'link',    softCounter: 'tear' }
+    smog:  { id: 'smog',  hardCounter: 'wind' },
+    train: { id: 'train', hardCounter: 'nuclear' },
+    slick: { id: 'slick', hardCounter: 'hydro' },
+    chain: { id: 'chain', hardCounter: 'link' }
   };
 
   GB.DIGITS = {
-    D57: {
-      '0': '.###.|##.##|##.##|##.##|##.##|##.##|.###.',
-      '1': '..##.|.###.|..##.|..##.|..##.|..##.|.####',
-      '2': '####.|...##|...##|.###.|##...|##...|#####',
-      '3': '####.|...##|...##|.###.|...##|...##|####.',
-      '4': '##.##|##.##|##.##|#####|...##|...##|...##',
-      '5': '#####|##...|##...|####.|...##|...##|####.',
-      '6': '.###.|##...|##...|####.|##.##|##.##|.###.',
-      '7': '#####|...##|...##|..##.|..##.|.##..|.##..',
-      '8': '.###.|##.##|##.##|.###.|##.##|##.##|.###.',
-      '9': '.###.|##.##|##.##|.####|...##|...##|.###.',
-      '%': '##..#|##.##|..##.|.##..|##.##|#..##|.....'
-    },
-    D35: {
-      '0': '###|#.#|#.#|#.#|###',
-      '1': '..#|..#|..#|..#|..#',
-      '2': '###|..#|###|#..|###',
-      '3': '###|..#|###|..#|###',
-      '4': '#.#|#.#|###|..#|..#',
-      '5': '###|#..|###|..#|###',
-      '6': '###|#..|###|#.#|###',
-      '7': '###|..#|..#|..#|..#',
-      '8': '###|#.#|###|#.#|###',
-      '9': '###|#.#|###|..#|###',
-      '%': '#.#|..#|.#.|#..|#.#'
-    }
+    '0': '.###.|##.##|##.##|##.##|##.##|##.##|.###.',
+    '1': '..##.|.###.|..##.|..##.|..##.|..##.|.####',
+    '2': '####.|...##|...##|.###.|##...|##...|#####',
+    '3': '####.|...##|...##|.###.|...##|...##|####.',
+    '4': '##.##|##.##|##.##|#####|...##|...##|...##',
+    '5': '#####|##...|##...|####.|...##|...##|####.',
+    '6': '.###.|##...|##...|####.|##.##|##.##|.###.',
+    '7': '#####|...##|...##|..##.|..##.|.##..|.##..',
+    '8': '.###.|##.##|##.##|.###.|##.##|##.##|.###.',
+    '9': '.###.|##.##|##.##|.####|...##|...##|.###.',
+    '%': '##..#|##.##|..##.|.##..|##.##|#..##|.....'
   };
 })();
 
@@ -451,17 +423,10 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   var GB = (window.GB = window.GB || {});
   var ctx = null, master = null, noiseBuf = null, muted = false;
 
-  function AudioCtor() {
-    if (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) {
-      return window.AudioContext || window.webkitAudioContext;
-    }
-    if (typeof globalThis !== 'undefined') return globalThis.AudioContext || globalThis.webkitAudioContext || null;
-    return null;
-  }
   function ensure() {
     if (ctx) return ctx;
     try {
-      var Ctor = AudioCtor();
+      var Ctor = window.AudioContext || window.webkitAudioContext;
       if (!Ctor) return null;
       ctx = new Ctor();
       master = ctx.createGain();
@@ -481,8 +446,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     muted = !!m;
     if (master && ctx) {
       try {
-        if (master.gain.setTargetAtTime) master.gain.setTargetAtTime(muted ? 0 : 0.44, ctx.currentTime, 0.01);
-        else master.gain.value = muted ? 0 : 0.44;
+        master.gain.setTargetAtTime(muted ? 0 : 0.44, ctx.currentTime, 0.01);
       } catch (e) {}
     }
     try { if (GB.Music && GB.Music.setMuted) GB.Music.setMuted(muted); } catch (e) {}
@@ -557,7 +521,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   function play(event, eraId, combo) {
     if (muted) return;
     var nowMs = Date.now();
-    var isHighFreq = (event === 'brick' || event === 'brickBreak' || event === 'brickHit' || event === 'hit' || event === 'fireworkBoom' || event === 'solarBeam' || event === 'chainZap');
+    var isHighFreq = (event === 'brickBreak' || event === 'brickHit' || event === 'hit' || event === 'fireworkBoom' || event === 'solarBeam' || event === 'chainZap');
     var minGap = isHighFreq ? 85 : 35;
     if (lastPlayAt[event] && (nowMs - lastPlayAt[event]) < minGap) return;
     if (isHighFreq && (nowMs - lastGlobalAt) < 55) return;
@@ -572,7 +536,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     try {
       if (event === 'hit') {
         note(era, semi(base, 12), t0, 0.06, 0.16);
-      } else if (event === 'brick' || event === 'brickBreak') {
+      } else if (event === 'brickBreak') {
         var f = semi(base, 7 + pitchStep);
         note(era, f, t0, 0.1, 0.18);
         if (era !== 'ny') noise(t0, 0.08, 0.14, 1500 + pitchStep * 90, 1.1, 'bandpass');   // 1976 had beeps, not noise
@@ -633,7 +597,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         seq(era, [0, 4, 7, 12, 16, 19, 24], 0.08, 0.34, 0.2);
       } else if (event === 'challengeWin') {
         seq(era, [0, 4, 7, 12, 16], 0.06, 0.24, 0.2);
-      } else if (event === 'dropCatch' || (event && event.indexOf('drop_') === 0)) {
+      } else if (event === 'dropCatch') {
         seq(era, [0, 4, 7], 0.06, 0.15, 0.17);
       } else if (event === 'dropDodge') {
         seq(era, [7, 0], 0.1, 0.18, 0.17, 'sawtooth');
@@ -729,27 +693,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   function pickTrackFor(intensity) {
     discoverTracks();
     if (!trackOrder.length) return null;
-    if (intensity === 'win') {
-      for (var w = 0; w < trackOrder.length; w++) {
-        if (/finale|win|victory|end/i.test(trackOrder[w])) return trackOrder[w];
-      }
-    }
-    if (intensity === 'boss' || intensity === 'frenzy') {
-      for (var i = 0; i < trackOrder.length; i++) {
-        if (/boss|intense|fever|high/i.test(trackOrder[i])) return trackOrder[i];
-      }
-      return trackOrder[trackOrder.length - 1];
-    }
-    if (intensity === 'challenge') {
-      for (var j = 0; j < trackOrder.length; j++) {
-        if (/battle|action|fever|main|mid/i.test(trackOrder[j])) return trackOrder[j];
-      }
-      return trackOrder[Math.min(1, trackOrder.length - 1)];
-    }
-    for (var m = 0; m < trackOrder.length; m++) {
-      if (/drive|main|wall|theme|loop|base|ny/i.test(trackOrder[m])) return trackOrder[m];
-    }
-    return trackOrder[0];
+    return { boss: 'music-boss', win: 'music-finale' }[intensity] || 'music-drive';
   }
 
   function stopAllAudio() {
@@ -769,7 +713,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         var ctx = GB.Audio && GB.Audio.getContext ? GB.Audio.getContext() : null;
         if (!ctx || ctx.state !== 'running') return;
         var t = ctx.currentTime + 0.01;
-        var fast = (currentIntensity === 'boss' || currentIntensity === 'frenzy');
+        var fast = currentIntensity === 'boss';
         var o = ctx.createOscillator(), g = ctx.createGain();
         o.type = fast ? 'sawtooth' : 'triangle';
         var freq = BASS[grooveStep % BASS.length] * (fast ? 1.122 : 1.0);
@@ -813,8 +757,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       el.src = GB.Assets.music(key);
     }
     try {
-      el.volume = muted ? 0 : (currentIntensity === 'boss' || currentIntensity === 'frenzy' ? 0.34 : BASE_VOL);
-      el.playbackRate = currentIntensity === 'frenzy' ? 1.08 : (currentIntensity === 'boss' ? 1.04 : 1.0);
+      el.volume = muted ? 0 : (currentIntensity === 'boss' ? 0.34 : BASE_VOL);
+      el.playbackRate = currentIntensity === 'boss' ? 1.04 : 1.0;
       if (el.paused) {
         var p = el.play();
         if (p && p.catch) p.catch(function () {});
@@ -824,7 +768,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
   function setIntensity(level) {
     currentIntensity = level || 'wall';
-    playing = (level !== 'stop');
+    playing = true;
     if (unlocked) applyPlayback();
   }
 
@@ -846,9 +790,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     if (!muted && unlocked && playing) applyPlayback();
   }
 
-  function isMuted() { return muted; }
   function isPlaying() { return playing && !muted && currentIntensity !== 'classic'; }
-  function getTrackCount() { discoverTracks(); return trackOrder.length; }
 
   // A page nobody looks at plays nothing: the game stands still there, and phones would keep the music going
   document.addEventListener('visibilitychange', function () {
@@ -860,9 +802,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     unlock: unlock,
     setIntensity: setIntensity,
     setMuted: setMuted,
-    isMuted: isMuted,
-    isPlaying: isPlaying,
-    getTrackCount: getTrackCount
+    isPlaying: isPlaying
   };
 })();
 
@@ -878,17 +818,15 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   var MAX_PARTICLES = 420;
   var MAX_RINGS = 24;
   var MAX_LIGHTS = 8;
-  var PI2 = Math.PI * 2;
+  var PI2 = Math.PI * 2, rand = GB.rand;
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-  function rand(a, b) { return a + Math.random() * (b - a); }
 
   // Pack all 5 firework sprites into ONE CanvasTexture atlas ('fw_atlas') so WebGL batches every firework in 1 draw call!
   function ensureTextures(scene) {
-    if (!scene || !scene.textures || !scene.textures.createCanvas) return;
     if (scene.textures.exists('fw_atlas')) return;
     var tex = scene.textures.createCanvas('fw_atlas', 256, 128);
-    var ctx = tex.context || (tex.canvas && tex.canvas.getContext('2d'));
+    var ctx = tex.context;
     if (!ctx) return;
     ctx.clearRect(0, 0, 256, 128);
 
@@ -945,7 +883,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   function createEngine(scene, opts) {
     opts = opts || {};
     ensureTextures(scene);
-    var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
     var depthBase = opts.depth != null ? opts.depth : 34;
     var lightDepth = opts.lightDepth != null ? opts.lightDepth : 4;
 
@@ -964,7 +901,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       sp.setDepth(depth);
       sp.setVisible(false);
       sp.setActive(false);
-      if (sp.setBlendMode) sp.setBlendMode(ADD);
+      sp.setBlendMode(Phaser.BlendModes.ADD);
       return sp;
     }
 
@@ -992,6 +929,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       });
     }
 
+    function kill(o) { o.alive = false; o.sp.setVisible(false).setActive(false); }
+
     function reportFrameMs(ms) {
       var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       var wall = lastWallMs ? (now - lastWallMs) : (ms || 16.7);
@@ -1005,15 +944,10 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         var targetKill = activeCount - 30;
         var killed = 0;
         for (var i = 0; i < MAX_PARTICLES && killed < targetKill; i++) {
-          if (particles[i].alive) { particles[i].alive = false; particles[i].sp.setVisible(false).setActive(false); killed++; }
+          if (particles[i].alive) { kill(particles[i]); killed++; }
         }
         activeCount = Math.max(0, activeCount - killed);
-        for (var r = 0; r < MAX_RINGS; r++) {
-          if (rings[r].alive) { rings[r].alive = false; rings[r].sp.setVisible(false).setActive(false); }
-        }
-        for (var l = 0; l < MAX_LIGHTS; l++) {
-          if (lights[l].alive) { lights[l].alive = false; lights[l].sp.setVisible(false).setActive(false); }
-        }
+        rings.concat(lights).forEach(function (o) { if (o.alive) kill(o); });
         pendingSub.length = 0;
       }
     }
@@ -1306,12 +1240,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         var p = particles[i];
         if (!p.alive) continue;
         p.life -= dt;
-        if (p.life <= 0) {
-          p.alive = false;
-          p.sp.setVisible(false);
-          p.sp.setActive(false);
-          continue;
-        }
+        if (p.life <= 0) { kill(p); continue; }
         count++;
         var f = Math.pow(p.drag, dragPow);
         p.vx *= f;
@@ -1332,7 +1261,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         var rg = rings[r];
         if (!rg.alive) continue;
         rg.life -= dt;
-        if (rg.life <= 0) { rg.alive = false; rg.sp.setVisible(false).setActive(false); continue; }
+        if (rg.life <= 0) { kill(rg); continue; }
         count++;
         var rt = 1 - rg.life / rg.maxLife;
         var ease = 1 - (1 - rt) * (1 - rt);
@@ -1344,7 +1273,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         var lt = lights[l];
         if (!lt.alive) continue;
         lt.life -= dt;
-        if (lt.life <= 0) { lt.alive = false; lt.sp.setVisible(false).setActive(false); continue; }
+        if (lt.life <= 0) { kill(lt); continue; }
         var ltT = 1 - lt.life / lt.maxLife;
         lt.sp.setScale(lt.scale0 + (lt.scale1 - lt.scale0) * ltT);
         lt.sp.setAlpha(lt.alpha0 * (1 - ltT));
@@ -1352,20 +1281,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       activeCount = count;
     }
 
-    function clear() {
-      pendingSub.length = 0;
-      for (var i = 0; i < MAX_PARTICLES; i++) { particles[i].alive = false; particles[i].sp.setVisible(false).setActive(false); }
-      for (var r = 0; r < MAX_RINGS; r++) { rings[r].alive = false; rings[r].sp.setVisible(false).setActive(false); }
-      for (var l = 0; l < MAX_LIGHTS; l++) { lights[l].alive = false; lights[l].sp.setVisible(false).setActive(false); }
-      activeCount = 0;
-    }
-
-    function destroy() {
-      clear();
-      for (var i = 0; i < MAX_PARTICLES; i++) { try { particles[i].sp.destroy(); } catch (e) {} }
-      for (var r = 0; r < MAX_RINGS; r++) { try { rings[r].sp.destroy(); } catch (e) {} }
-      for (var l = 0; l < MAX_LIGHTS; l++) { try { lights[l].sp.destroy(); } catch (e) {} }
-    }
+    function destroy() { particles.concat(rings, lights).forEach(function (o) { o.sp.destroy(); }); }
 
     // Early eras throw square sparks; the soft backdrop light stays as it is
     function setEra(era) {
@@ -1377,11 +1293,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       setEra: setEra,
       burst: burst,
       trail: trail,
-      ring: spawnRing,
-      light: spawnBackdropLight,
       reportFrameMs: reportFrameMs,
       update: update,
-      clear: clear,
       destroy: destroy,
       setCalm: function (flag) { calm = !!flag; },
       getCount: function () { return activeCount; },
@@ -1402,11 +1315,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO;
-
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function rand(a, b) { return a + Math.random() * (b - a); }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
+  var GEO = GB.GEO, clamp = GB.clamp, rand = GB.rand, hasTex = GB.hasTex;
 
   function ensureWeaponTextures(scene) {
     if (!scene || !scene.textures || !scene.textures.createCanvas) return;
@@ -1461,12 +1370,11 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
   function createSystem(scene, hooks) {
     ensureWeaponTextures(scene);
-    hooks = hooks || {};
     var gfx = scene.add.graphics().setDepth(35);
-    var batGfx = gfx; // Share one Graphics object to save a WebGL batch flush every frame!
     var wkey = 'weapons';   // the weapon pictures of the current era
-    function hasWpnFrame(name) { try { return hasTex(scene, 'weapons') && scene.textures.get('weapons').has(name); } catch (e) { return false; } }
+    function hasWpnFrame(name) { return hasTex(scene, 'weapons') && scene.textures.get('weapons').has(name); }
     var cannonL = null, cannonR = null, lanceL = null, lanceR = null, boltSp = null;
+    function hideAll(sprites) { sprites.forEach(function (s) { if (s) s.setVisible(false); }); }   // there are none before the first era is set
     function sprite(frame, w, h) { return scene.add.image(0, 0, wkey, frame).setDisplaySize(w, h).setDepth(36).setVisible(false); }
     function setEra(era) {
       if (!hasTex(scene, 'weapons')) return;   // only before the first weapon can be caught, see PlayScene.ripOpen
@@ -1499,23 +1407,11 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     var time = 0, ONCE = 99;   // one big strike per catch; only rockets and lances keep firing
     var WIDE = GEO.LAND ? 1.5 : 1;   // bricks are twice as wide there, so blasts have to be too
 
-    function fw() { return hooks.getFireworks ? hooks.getFireworks() : null; }
-    function bricks() { return hooks.getBricks ? hooks.getBricks() : []; }
-    function bat() { return hooks.getBatRect ? hooks.getBatRect() : { x: GEO.CX, y: GEO.BAT_Y, w: GEO.BAT_W, h: GEO.BAT_H }; }
-    function bossTarget() { return hooks.getBossHitbox ? hooks.getBossHitbox() : null; }
+    var fw = hooks.getFireworks, bricks = hooks.getBricks, bat = hooks.getBatRect, bossTarget = hooks.getBossHitbox;
+    var hitBoss = hooks.damageBoss, hitChallenge = hooks.hitChallenge, audio = hooks.playAudio, callout = hooks.callout, shake = hooks.shake;
     function hitBrick(b, dmg, shell, col) {
-      if (hooks.hitBrick) hooks.hitBrick(b, dmg, { force: true, ignoreCurtail: true, shell: shell, color: col });
+      hooks.hitBrick(b, dmg, { force: true, ignoreCurtail: true, shell: shell, color: col });
     }
-    function hitBoss(dmg, x, y) {
-      if (hooks.damageBoss) return hooks.damageBoss(dmg, x, y);
-      return false;
-    }
-    function hitChallenge(x, y, r) {
-      if (hooks.hitChallenge) hooks.hitChallenge(x, y, r);
-    }
-    function audio(ev) { if (hooks.playAudio) hooks.playAudio(ev); }
-    function callout(txt, col) { if (hooks.callout) hooks.callout(txt, col); }
-    function shake(amt, ms) { if (hooks.shake) hooks.shake(amt, ms); }
 
     function nearestTarget(x, y) {
       var bs = bricks();
@@ -1540,9 +1436,9 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       for (var i = 0; i < ids.length; i++) {
         if (ids[i] === newId) continue;
         var pair = [newId, ids[i]].sort().join('+');
-        var def = GB.FUSIONS && GB.FUSIONS[pair];
+        var def = GB.FUSIONS[pair];
         if (!def) {
-          def = { id: 'overdrive_' + pair.replace('+', '_'), name: 'OVERDRIVE FUSION', color: '#FF5EC4', shell: 'finale', desc: 'SUPER COMBO' };
+          def = { id: 'overdrive_' + pair.replace('+', '_'), name: 'OVERDRIVE FUSION', color: '#FF5EC4', shell: 'finale' };
         }
         if (!fusion || fusion.id !== def.id) {
           fusion = { id: def.id, name: def.name, color: def.color, shell: def.shell, timer: 6.5 };
@@ -1652,7 +1548,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         r: (powered ? 165 : 138) * WIDE, sprite: tsp, hitSet: new Set(),
         life: 2.2, maxLife: 2.2, phase: 0, powered: !!powered
       });
-      if (hooks.clearEnemies) hooks.clearEnemies('smog');
+      hooks.clearEnemies('smog');
     }
 
     function launchHydroWave(powered) {
@@ -1671,16 +1567,16 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         sprites: wSprites,
         hitSet: new Set()
       });
-      if (hooks.clearEnemies) hooks.clearEnemies('slick');
-      if (hooks.liftBalls) hooks.liftBalls();
+      hooks.clearEnemies('slick');
+      hooks.liftBalls();
       shake(0.008, 120);
     }
 
     function launchNuclearPlasma(powered) {
       var br = bat();
       audio('nuclearPulse');
-      if (hooks.clearEnemies) hooks.clearEnemies('train');
-      if (hooks.boostBallsNuclear) hooks.boostBallsNuclear(powered);
+      hooks.clearEnemies('train');
+      hooks.boostBallsNuclear(powered);
       var px = clamp(br.x, GEO.FX0 + 60, GEO.FX1 - 60);
       var sp = hasWpnFrame('plasma') ? scene.add.image(px, br.y - 52, wkey, 'plasma').setDepth(36) : scene.add.image(px, br.y - 52, 'wpn_plasma').setDepth(36);
       sp.setDisplaySize((powered ? 210 : 172) * WIDE, (powered ? 226 : 186) * WIDE);
@@ -1710,7 +1606,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           powered: !!powered, damaged: false
         });
       }
-      if (hooks.armGeoVent) hooks.armGeoVent();
+      hooks.armGeoVent();
       shake(0.011, 180);
     }
 
@@ -1762,8 +1658,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
     function launchLinkLightning(powered) {
       var br = bat();
-      if (hooks.clearEnemies) hooks.clearEnemies('chain');
-      if (hooks.splitBalls) hooks.splitBalls();
+      hooks.clearEnemies('chain');
+      hooks.splitBalls();
       fireChainFrom(br.x - 64, br.y - 24, powered ? 9 : 7, powered);
     }
 
@@ -1799,8 +1695,18 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       audio('solarBeam');
     }
 
-    function activate(id, opts) {
-      opts = opts || {};
+    // One shot of a weapon, and the wait until its next
+    function fire(id, pow) {
+      if (id === 'rockets') { launchRocketSalvo(pow); timers.rockets = pow ? 1.3 : 1.7; }
+      else if (id === 'solar') { fireSolarTick(pow); timers.solar = pow ? 0.5 : 0.62; }
+      else if (id === 'wind') { launchTornado(pow); timers.wind = ONCE; }
+      else if (id === 'hydro') { launchHydroWave(pow); timers.hydro = ONCE; }
+      else if (id === 'nuclear') { launchNuclearPlasma(pow); timers.nuclear = ONCE; }
+      else if (id === 'geo') { launchGeoEruptions(pow); timers.geo = ONCE; }
+      else if (id === 'link') { launchLinkLightning(pow); timers.link = ONCE; }
+    }
+
+    function activate(id, keepOvercharge) {
       if (id === 'battery') {
         overcharged = true;
         callout('OVERCHARGE READY!', '#FFE066');
@@ -1812,15 +1718,15 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       }
       if (GB.WEAPON_IDS.indexOf(id) < 0) return;
 
-      var powered = !!opts.powered || overcharged;
-      if (overcharged && !opts.keepOvercharge) {
+      var powered = overcharged;
+      if (overcharged && !keepOvercharge) {
         overcharged = false;
         callout('SUPERCHARGED ' + id.toUpperCase() + '!', '#FFE066');
       }
       if (powered) overchargedIds[id] = true;
 
       var durations = { rockets: 4.8, solar: 4.4, wind: 4.2, hydro: 4.0, nuclear: 4.8, geo: 4.2, link: 4.2 };
-      var maxW = (GB.CONFIG && GB.CONFIG.maxActiveWeapons) || 2;
+      var maxW = GB.CONFIG.maxActiveWeapons || 2;
       var curKeys = Object.keys(active).filter(function (k) { return active[k] > 0 && k !== id; });
       while (curKeys.length >= maxW) {
         curKeys.sort(function (a, b) { return active[a] - active[b]; });
@@ -1831,23 +1737,14 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       active[id] = Math.max(active[id] || 0, (durations[id] || 4.4) + (powered ? 1.2 : 0));
       checkFusion(id);
 
-      // Immediate signature burst on activation (also guarantees check A4!)
-      if (id === 'rockets') { launchRocketSalvo(powered); timers.rockets = powered ? 1.3 : 1.7; }
-      else if (id === 'solar') { fireSolarTick(powered); timers.solar = powered ? 0.5 : 0.62; }
-      else if (id === 'wind') { launchTornado(powered); timers.wind = ONCE; }
-      else if (id === 'hydro') { launchHydroWave(powered); timers.hydro = ONCE; }
-      else if (id === 'nuclear') { launchNuclearPlasma(powered); timers.nuclear = ONCE; }
-      else if (id === 'geo') { launchGeoEruptions(powered); timers.geo = ONCE; }
-      else if (id === 'link') { launchLinkLightning(powered); timers.link = ONCE; }
+      fire(id, powered);   // the first one at once
     }
 
     function startFrenzy(sec) {
-      frenzyTimer = Math.max(frenzyTimer, sec || (GB.CONFIG.frenzySec || 4.5));
+      frenzyTimer = Math.max(frenzyTimer, sec);
       callout('FRENZY - SOLAR SALVO!', '#FF5EC4');
       audio('frenzy');
-      ['rockets', 'solar'].forEach(function (id) {
-        activate(id, { powered: false, keepOvercharge: true });
-      });
+      activate('rockets', true); activate('solar', true);
     }
 
     function updateRockets(dt) {
@@ -1886,7 +1783,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         if (!boom && bt && Math.abs(rk.x - bt.x) < bt.w * 0.45 && Math.abs(rk.y - bt.y) < bt.h * 0.45) boom = true;
         if (boom) {
           explodeRocket(rk);
-          try { if (rk.sprite) rk.sprite.destroy(); } catch (e) {}
+          if (rk.sprite) rk.sprite.destroy();
           rockets.splice(i, 1);
         }
       }
@@ -1949,7 +1846,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           tn.sprite.setRotation(Math.sin(tn.phase * 0.7) * 0.16);
           tn.sprite.setAlpha(Math.min(1, tn.life * 2));
         }
-        if (tn.life <= 0) { try { if (tn.sprite) tn.sprite.destroy(); } catch (e) {} tornadoes.splice(i, 1); }
+        if (tn.life <= 0) { if (tn.sprite) tn.sprite.destroy(); tornadoes.splice(i, 1); }
       }
       // Torn brick debris smashing into other bricks
       for (var di = debris.length - 1; di >= 0; di--) {
@@ -1995,7 +1892,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           if (f) f.burst(bt.x, w.y, { type: 'glitter', color: 0x38e8ff, scale: 1.4 });
         }
         if (w.y < GEO.FY0 + 20 || w.life <= 0) {
-          if (w.sprites) w.sprites.forEach(function (sp) { try { sp.destroy(); } catch (e) {} });
+          if (w.sprites) w.sprites.forEach(function (sp) { sp.destroy(); });
           waves.splice(i, 1);
         }
       }
@@ -2048,7 +1945,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           if (f) f.burst(pl.x, pl.y, { type: 'ring', color: 0xa3ff33, scale: 1.5 });
         }
         if (pl.life <= 0 || pl.y > GEO.FY1) {
-          try { if (pl.sprite) pl.sprite.destroy(); } catch (e) {}
+          if (pl.sprite) pl.sprite.destroy();
           plasmas.splice(i, 1);
         }
       }
@@ -2082,7 +1979,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
             if (fusion && fusion.id === 'volcano_sky') launchRocketSalvo(false);
           }
           if (f && Math.random() < 0.55) f.trail(g.x + rand(-g.w * 0.35, g.w * 0.35), GEO.FY1 - rand(40, g.h), rand(-60, 60), -340, 0xff7b29, 0.9);
-          if (g.timer <= 0) { try { if (g.sprite) g.sprite.destroy(); } catch (e) {} geysers.splice(i, 1); }
+          if (g.timer <= 0) { if (g.sprite) g.sprite.destroy(); geysers.splice(i, 1); }
         }
       }
     }
@@ -2092,10 +1989,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       var hasAnything = ids.length > 0 || overcharged || frenzyTimer > 0 || tornadoes.length > 0 || debris.length > 0 || waves.length > 0 || geysers.length > 0 || bolts.length > 0 || embers.length > 0;
       if (!hasAnything) {
         if (gfx.visible) gfx.clear().setVisible(false);
-        if (cannonL && cannonL.visible) cannonL.setVisible(false);
-        if (cannonR && cannonR.visible) cannonR.setVisible(false);
-        if (lanceL && lanceL.visible) lanceL.setVisible(false);
-        if (lanceR && lanceR.visible) lanceR.setVisible(false);
+        hideAll([cannonL, cannonR, lanceL, lanceR]);
         return;
       }
       gfx.clear().setVisible(true);
@@ -2103,8 +1997,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
       // 1. Bat weapon hardware visual upgrades!
       if (overcharged || frenzyTimer > 0) {
-        batGfx.lineStyle(5, frenzyTimer > 0 ? 0xff5ec4 : 0xffe066, 0.75 + 0.25 * Math.sin(time * 14));
-        batGfx.strokeRect(br.x - br.w / 2 - 8, br.y - br.h / 2 - 8, br.w + 16, br.h + 16);
+        gfx.lineStyle(5, frenzyTimer > 0 ? 0xff5ec4 : 0xffe066, 0.75 + 0.25 * Math.sin(time * 14));
+        gfx.strokeRect(br.x - br.w / 2 - 8, br.y - br.h / 2 - 8, br.w + 16, br.h + 16);
       }
       if (active.rockets > 0) {
         if (cannonL && cannonR) {
@@ -2112,16 +2006,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           cannonR.setPosition(br.x + br.w * 0.42, br.y - br.h * 0.5 - 16).setVisible(true);
         } else {
           [-br.w * 0.36, br.w * 0.36].forEach(function (ox) {
-            batGfx.fillStyle(0xff3864, 1);
-            batGfx.fillRect(br.x + ox - 12, br.y - br.h / 2 - 22, 24, 24);
-            batGfx.fillStyle(0xffd93d, 1);
-            batGfx.fillTriangle(br.x + ox - 12, br.y - br.h / 2 - 22, br.x + ox + 12, br.y - br.h / 2 - 22, br.x + ox, br.y - br.h / 2 - 38);
+            gfx.fillStyle(0xff3864, 1);
+            gfx.fillRect(br.x + ox - 12, br.y - br.h / 2 - 22, 24, 24);
+            gfx.fillStyle(0xffd93d, 1);
+            gfx.fillTriangle(br.x + ox - 12, br.y - br.h / 2 - 22, br.x + ox + 12, br.y - br.h / 2 - 22, br.x + ox, br.y - br.h / 2 - 38);
           });
         }
-      } else {
-        if (cannonL && cannonL.visible) cannonL.setVisible(false);
-        if (cannonR && cannonR.visible) cannonR.setVisible(false);
-      }
+      } else hideAll([cannonL, cannonR]);
       if (active.solar > 0) {
         var sx = overchargedIds.solar ? [-92, 0, 92] : [-72, 72];
         if (lanceL && lanceR) {
@@ -2130,7 +2021,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         }
         sx.forEach(function (ox) {
           var lx = br.x + ox;
-          if (!lanceL) { batGfx.fillStyle(0xffd93d, 1); batGfx.fillRect(lx - 11, br.y - br.h / 2 - 19, 22, 22); }
+          if (!lanceL) { gfx.fillStyle(0xffd93d, 1); gfx.fillRect(lx - 11, br.y - br.h / 2 - 19, 22, 22); }
           // Twin blazing solar lances!
           gfx.lineStyle(52 + 10 * Math.sin(time * 30), 0xff9f1c, 0.32);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
@@ -2139,33 +2030,30 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           gfx.lineStyle(11, 0xffffff, 0.98);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
         });
-      } else {
-        if (lanceL && lanceL.visible) lanceL.setVisible(false);
-        if (lanceR && lanceR.visible) lanceR.setVisible(false);
-      }
+      } else hideAll([lanceL, lanceR]);
       if (active.link > 0) {
         [-br.w * 0.44, br.w * 0.44].forEach(function (ox) {
-          batGfx.lineStyle(4, 0x7ce8ff, 0.95);
-          batGfx.strokeRect(br.x + ox - 10, br.y - br.h / 2 - 24, 20, 20);
-          batGfx.fillStyle(0xffffff, 1);
-          batGfx.fillRect(br.x + ox - 4, br.y - br.h / 2 - 18, 8, 8);
+          gfx.lineStyle(4, 0x7ce8ff, 0.95);
+          gfx.strokeRect(br.x + ox - 10, br.y - br.h / 2 - 24, 20, 20);
+          gfx.fillStyle(0xffffff, 1);
+          gfx.fillRect(br.x + ox - 4, br.y - br.h / 2 - 18, 8, 8);
         });
       }
       if (active.wind > 0) {
-        batGfx.lineStyle(4, 0x52ffb8, 0.85);
-        batGfx.strokeRect(br.x - br.w * 0.3, br.y - br.h / 2 - 10, br.w * 0.6, 10);
+        gfx.lineStyle(4, 0x52ffb8, 0.85);
+        gfx.strokeRect(br.x - br.w * 0.3, br.y - br.h / 2 - 10, br.w * 0.6, 10);
       }
       if (active.hydro > 0) {
-        batGfx.fillStyle(0x38e8ff, 0.4);
-        batGfx.fillRect(br.x - br.w / 2 - 10, br.y - br.h / 2 - 4, br.w + 20, br.h + 8);
+        gfx.fillStyle(0x38e8ff, 0.4);
+        gfx.fillRect(br.x - br.w / 2 - 10, br.y - br.h / 2 - 4, br.w + 20, br.h + 8);
       }
       if (active.geo > 0) {
-        batGfx.fillStyle(0xff6b2b, 0.95);
-        batGfx.fillRect(br.x - 28, br.y - br.h / 2 - 10, 56, 10);
+        gfx.fillStyle(0xff6b2b, 0.95);
+        gfx.fillRect(br.x - 28, br.y - br.h / 2 - 10, 56, 10);
       }
       if (active.nuclear > 0) {
-        batGfx.fillStyle(0xa3ff33, 0.9);
-        batGfx.fillRect(br.x - 12, br.y - 12, 24, 24);
+        gfx.fillStyle(0xa3ff33, 0.9);
+        gfx.fillRect(br.x - 12, br.y - 12, 24, 24);
       }
 
       // 2. Tornadoes (skip heavy bars when painted tornado sprite is active)
@@ -2265,15 +2153,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         }
         var pow = !!overchargedIds[id] || frenzyTimer > 0;
         timers[id] -= dt;
-        if (timers[id] <= 0) {
-          if (id === 'rockets') { launchRocketSalvo(pow); timers.rockets = pow ? 1.3 : 1.7; }
-          else if (id === 'solar') { fireSolarTick(pow); timers.solar = pow ? 0.5 : 0.62; }
-          else if (id === 'wind') { launchTornado(pow); timers.wind = ONCE; }
-          else if (id === 'hydro') { launchHydroWave(pow); timers.hydro = ONCE; }
-          else if (id === 'nuclear') { launchNuclearPlasma(pow); timers.nuclear = ONCE; }
-          else if (id === 'geo') { launchGeoEruptions(pow); timers.geo = ONCE; }
-          else if (id === 'link') { launchLinkLightning(pow); timers.link = ONCE; }
-        }
+        if (timers[id] <= 0) fire(id, pow);
       });
 
       if (boltFlashTimer > 0) {
@@ -2291,7 +2171,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         if (sh.life <= 0) {
           var fsh = fw();
           if (fsh) fsh.burst(sh.x, sh.y, { type: sh.shell || 'peony', color: sh.color, scale: 1.05 });
-          try { if (sh.sprite) sh.sprite.destroy(); } catch (e) {}
+          if (sh.sprite) sh.sprite.destroy();
           shells.splice(si, 1);
         }
       }
@@ -2311,21 +2191,17 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     }
 
     function clearProjectiles() {
-      rockets.forEach(function (r) { try { if (r.sprite) r.sprite.destroy(); } catch (e) {} });
-      plasmas.forEach(function (p) { try { if (p.sprite) p.sprite.destroy(); } catch (e) {} });
-      tornadoes.forEach(function (t) { try { if (t.sprite) t.sprite.destroy(); } catch (e) {} });
-      geysers.forEach(function (g) { try { if (g.sprite) g.sprite.destroy(); } catch (e) {} });
-      waves.forEach(function (w) { if (w.sprites) w.sprites.forEach(function (sp) { try { sp.destroy(); } catch (e) {} }); });
-      shells.forEach(function (sh) { try { if (sh.sprite) sh.sprite.destroy(); } catch (e) {} });
-      if (cannonL) cannonL.setVisible(false);
-      if (cannonR) cannonR.setVisible(false);
-      if (lanceL) lanceL.setVisible(false);
-      if (lanceR) lanceR.setVisible(false);
-      if (boltSp) boltSp.setVisible(false);
+      rockets.forEach(function (r) { if (r.sprite) r.sprite.destroy(); });
+      plasmas.forEach(function (p) { if (p.sprite) p.sprite.destroy(); });
+      tornadoes.forEach(function (t) { if (t.sprite) t.sprite.destroy(); });
+      geysers.forEach(function (g) { if (g.sprite) g.sprite.destroy(); });
+      waves.forEach(function (w) { if (w.sprites) w.sprites.forEach(function (sp) { sp.destroy(); }); });
+      shells.forEach(function (sh) { if (sh.sprite) sh.sprite.destroy(); });
+      hideAll([cannonL, cannonR, lanceL, lanceR, boltSp]);
       boltFlashTimer = 0;
       rockets.length = 0; embers.length = 0; tornadoes.length = 0; debris.length = 0;
       waves.length = 0; plasmas.length = 0; geysers.length = 0; bolts.length = 0; shells.length = 0;
-      gfx.clear(); batGfx.clear();
+      gfx.clear();
     }
 
     function resetAll() {
@@ -2335,12 +2211,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
     function destroy() {
       resetAll();
-      try { if (cannonL) cannonL.destroy(); } catch (e) {}
-      try { if (cannonR) cannonR.destroy(); } catch (e) {}
-      try { if (lanceL) lanceL.destroy(); } catch (e) {}
-      try { if (lanceR) lanceR.destroy(); } catch (e) {}
-      try { if (boltSp) boltSp.destroy(); } catch (e) {}
-      try { gfx.destroy(); } catch (e) {}
+      [cannonL, cannonR, lanceL, lanceR, boltSp, gfx].forEach(function (s) { if (s) s.destroy(); });
     }
 
     return {
@@ -2348,14 +2219,10 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       setEra: setEra,
       startFrenzy: startFrenzy,
       update: update,
-      clearProjectiles: clearProjectiles,
       resetAll: resetAll,
       destroy: destroy,
       getActiveIds: function () { return Object.keys(active).filter(function (k) { return active[k] > 0; }); },
-      getFusion: function () { return fusion ? fusion.name : null; },
-      isOvercharged: function () { return overcharged; },
-      isFrenzy: function () { return frenzyTimer > 0; },
-      getRocketCount: function () { return rockets.length; }
+      getFusion: function () { return fusion ? fusion.name : null; }
     };
   }
 
@@ -2485,9 +2352,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     } }, GEO.CX, 960, GEO.VW, GEO.H, [key]).setDepth(1);
 
     return {
-      sprite: sh,
       setLit: function (v) { target = v; },
-      litShare: function () { return lit; },
       refit: function () { if (sh.width !== GEO.VW) sh.setSize(GEO.VW, GEO.H).setOrigin(0.5, 0.5); },   // the origin does not follow the size by itself
       surge: function (k) { kick = Math.max(kick, k); },   // the whole city brightens for a moment
       update: function (dt, x, y, z, calm) {
@@ -2516,24 +2381,12 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, ERAS = GB.ERAS;
-
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function hexInt(h, fb) {
-    if (typeof h === 'number') return h;
-    var n = parseInt(String(h || '').replace('#', ''), 16);
-    return isNaN(n) ? (fb || 0xffffff) : n;
-  }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
+  var GEO = GB.GEO, ERAS = GB.ERAS, clamp = GB.clamp;
 
   function createStageRenderer(scene) {
     var bgBase = scene.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x000000, 1).setDepth(0);
     var bgImg = null, city = null, cityEra = null, wantLit = 0;
-    var pulseRect = scene.add.rectangle(GEO.CX, 920, GEO.W, GEO.H, 0xffffff, 0).setDepth(3).setVisible(false);
-    var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
-    if (pulseRect.setBlendMode) pulseRect.setBlendMode(ADD);
-
-    var eraId = 'ny';
+    var pulseRect = scene.add.rectangle(GEO.CX, 920, GEO.W, GEO.H, 0xffffff, 0).setDepth(3).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
     var classicMode = true;
     var pulseAlpha = 0;
     var time = 0;
@@ -2547,13 +2400,12 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       img.setScale(s);
     }
 
-    function applyEra(newEraId, isClassic) {
-      eraId = newEraId || 'ny';
-      classicMode = !!isClassic;
-      var era = ERAS[eraId] || ERAS.ny;
-      bgBase.setFillStyle(classicMode ? 0x000000 : hexInt(era.bg, 0x080c18), 1);
+    function applyEra(eraId, isClassic) {
+      classicMode = isClassic;
+      var era = ERAS[eraId];
+      bgBase.setFillStyle(classicMode ? 0x000000 : parseInt(era.bg.slice(1), 16), 1);
 
-      var key = hasTex(scene, 'bg-' + eraId) ? 'bg-' + eraId : null;   // none in the dark first seconds of a run
+      var key = GB.hasTex(scene, 'bg-' + eraId) ? 'bg-' + eraId : null;   // none in the dark first seconds of a run
       if (!bgImg && key) {
         bgImg = scene.add.image(GEO.CX, 960, key).setDepth(1);
       } else if (bgImg && key) {
@@ -2608,12 +2460,10 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       applyEra: applyEra,
       pulse: pulse,
       setLit: function (v) { wantLit = v; },
-      litShare: function () { return city ? city.litShare() : 0; },
       surge: function (k) { if (city) city.surge(k); },
       update: update,
       refit: function () { fitBackdrop(bgImg); if (city) city.refit(); },
-      destroy: destroy,
-      isClassic: function () { return classicMode; }
+      destroy: destroy
     };
   }
 
@@ -2821,16 +2671,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, BOSSES = GB.BOSSES;
+  var GEO = GB.GEO, BOSSES = GB.BOSSES, clamp = GB.clamp, rand = GB.rand;
   var TOUGH = GEO.LAND ? 1.4 : 1;   // a wide field and a wide bat land more hits
   var HOME_Y = GEO.LAND ? 700 : 590, BIG = GEO.LAND ? 1.55 : 1.04;
   var PART_HP = 9, INTRO = 0.82, DEATH = 1.35, BAR_Y = 262;
   var MOVES = { baron: ['lanes', 'fan', 'enemy'], sturgeon: ['fan', 'lanes', 'enemy'], kraken: ['sweep', 'lanes', 'enemy'], hydra: ['fan', 'sweep', 'enemy'], junk: ['sweep', 'fan', 'enemy'], dragon: ['fan', 'sweep', 'lanes', 'enemy'] };
   var ENEMY = { baron: 'slick', sturgeon: 'smog', kraken: 'slick', hydra: 'chain', junk: 'smog', dragon: 'train' };
   var DROPS = ['rockets', 'solar', 'hydro', 'wind', 'link'];
-
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function rand(a, b) { return a + Math.random() * (b - a); }
 
   // The red spiked shot: the same shape language as a drop to dodge
   function shotTexture(scene) {
@@ -3115,8 +2962,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       hpShare: function () { return active ? active.hp / active.maxHp : null; },
       getHitbox: function () {
         if (!active || active.dying) return null;
-        var b = active.pose && active.rig.boxes(active.pose)[0];
-        return { x: active.x, y: active.y, w: active.w, h: active.h, weakX: active.weakX, weakY: active.weakY, body: b };
+        return { x: active.x, y: active.y, w: active.w, h: active.h, weakX: active.weakX, weakY: active.weakY };
       },
       getState: function () {
         if (!active) return null;
@@ -3139,18 +2985,15 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, CHALLENGES = GB.CHALLENGES;
+  var GEO = GB.GEO, CHALLENGES = GB.CHALLENGES, clamp = GB.clamp, rand = GB.rand;
   var SHELL_FRAMES = ['shell-peony', 'shell-ring', 'shell-crackle', 'shell-willow', 'shell-comet'];
 
   var Z = GEO.LAND ? 1.9 : 1;   // targets grow with the field, or the ball hardly ever finds them
 
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function rand(a, b) { return a + Math.random() * (b - a); }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
   function hasFrame(scene, key, frame) {
-    try { return hasTex(scene, key) && scene.textures.get(key).has(frame); } catch (e) { return false; }
+    return GB.hasTex(scene, key) && scene.textures.get(key).has(frame);
   }
-  function destroySprite(s) { if (s) { try { s.destroy(); } catch (e) {} } }
+  function destroySprite(s) { if (s) s.destroy(); }
 
   function createManager(scene, hooks) {
     hooks = hooks || {};
@@ -3158,42 +3001,35 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     var uiGfx = scene.add.graphics().setDepth(48).setVisible(false);
     var titleImg = null;
     var active = null;
-    var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
 
     function fw() { return hooks.getFireworks ? hooks.getFireworks() : null; }
     function audio(ev) { if (hooks.playAudio) hooks.playAudio(ev); }
     function callout(txt, col) { if (hooks.callout) hooks.callout(txt, col); }
-    function brickAtlas() { var k = active && 'bricks_' + active.eraId; return k && hasFrame(scene, k, 'coal') ? k : null; }
 
     function makeImg(x, y, key, frame, depth, w, h, additive) {
       if (!hasFrame(scene, key, frame)) return null;
       var sp = scene.add.image(x, y, key, frame).setDepth(depth);
       if (w && h) sp.setDisplaySize(w, h);
-      if (additive && sp.setBlendMode) sp.setBlendMode(ADD);
+      if (additive) sp.setBlendMode(Phaser.BlendModes.ADD);
       return sp;
     }
 
     function destroyItemSprites(it) {
-      if (!it) return;
       destroySprite(it.sp); it.sp = null;
       destroySprite(it.sp2); it.sp2 = null;
       destroySprite(it.glow); it.glow = null;
     }
 
     function clearVisuals() {
-      if (active && active.items) {
-        for (var i = 0; i < active.items.length; i++) destroyItemSprites(active.items[i]);
-      }
-      if (titleImg) { destroySprite(titleImg); titleImg = null; }
+      if (active) active.items.forEach(destroyItemSprites);
+      destroySprite(titleImg); titleImg = null;
       gfx.clear().setVisible(false); uiGfx.clear().setVisible(false);
       active = null;
     }
 
     function startChallenge(eraId) {
       clearVisuals();
-      var era = GB.ERAS[eraId] || GB.ERAS.ny;
-      var cid = era.challengeId || 'ny_windows';
-      var def = CHALLENGES[cid] || CHALLENGES.ny_windows;
+      var cid = GB.ERAS[eraId].challengeId, def = CHALLENGES[cid];
 
       titleImg = GB.Look.text(scene, eraId, GEO.CX, 262, def.name, 34).setDepth(49);
 
@@ -3213,29 +3049,24 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         spawnCd: 0
       };
 
-      var bKey = brickAtlas();
+      var bKey = 'bricks_' + eraId;
       // Populate era-specific interactive challenge targets using embedded painted art
       if (cid === 'ny_windows') {
         for (var i = 0; i < 8; i++) {
           var col = i % 4, row = Math.floor(i / 4);
           var wx = GEO.fx(210 + col * 220), wy = 460 + row * 190;
-          var wsp = bKey ? makeImg(wx, wy, bKey, 'coal', 25, 110 * Z, 86 * Z, false) : null;
-          if (wsp) wsp.setTint(0x3a4d78);
-          var wglow = makeImg(wx, wy, 'fw_atlas', 'fw_light', 24, 210 * Z, 180 * Z, true);
-          if (wglow) wglow.setTint(0xffb703).setAlpha(0.12);
-          active.items.push({ x: wx, y: wy, w: 120 * Z, h: 96 * Z, lit: false, hp: 1, cd: 0, sp: wsp, glow: wglow, litApplied: false });
+          var wsp = makeImg(wx, wy, bKey, 'coal', 25, 110 * Z, 86 * Z, false).setTint(0x3a4d78);
+          var wglow = makeImg(wx, wy, 'fw_atlas', 'fw_light', 24, 210 * Z, 180 * Z, true).setTint(0xffb703).setAlpha(0.12);
+          active.items.push({ x: wx, y: wy, w: 120 * Z, h: 96 * Z, lit: false, cd: 0, sp: wsp, glow: wglow, litApplied: false });
         }
       } else if (cid === 'niagara_wave') {
         active.spawnCd = 0.25;
       } else if (cid === 'denmark_rings') {
         for (var r = 0; r < 3; r++) {
           var rx = GEO.fx(240 + r * 300), ry = 520 + (r % 2) * 180;
-          var rOuter = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 27, 186 * Z, 186 * Z, true);
-          var rInner = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 28, 128 * Z, 128 * Z, true);
-          var rGlow = makeImg(rx, ry, 'fw_atlas', 'fw_light', 25, 220 * Z, 220 * Z, true);
-          if (rOuter) rOuter.setTint(0x52ffb8).setAlpha(0.95);
-          if (rInner) rInner.setTint(0xffe77a).setAlpha(0.88);
-          if (rGlow) rGlow.setTint(0x38e8ff).setAlpha(0.35);
+          var rOuter = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 27, 186 * Z, 186 * Z, true).setTint(0x52ffb8).setAlpha(0.95);
+          var rInner = makeImg(rx, ry, 'fw_atlas', 'fw_ring', 28, 128 * Z, 128 * Z, true).setTint(0xffe77a).setAlpha(0.88);
+          var rGlow = makeImg(rx, ry, 'fw_atlas', 'fw_light', 25, 220 * Z, 220 * Z, true).setTint(0x38e8ff).setAlpha(0.35);
           active.items.push({ x: rx, y: ry, r: 78 * Z, vx: (r % 2 ? -1 : 1) * 140, cd: 0, sp: rOuter, sp2: rInner, glow: rGlow });
         }
       } else if (cid === 'europe_storm') {
@@ -3244,8 +3075,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           var bx = GEO.fx(180 + b * 180), by = 520 + (b % 2) * 150;
           var sFrame = SHELL_FRAMES[b % SHELL_FRAMES.length];
           var bsp = makeImg(bx, by, GB.Look.aged(scene, 'weapons', active.eraId, 100), sFrame, 28, 120 * Z, 120 * Z, false);
-          var bglow = makeImg(bx, by, 'fw_atlas', 'fw_light', 25, 165 * Z, 165 * Z, true);
-          if (bglow) bglow.setTint(0x9d4edd).setAlpha(0.5);
+          var bglow = makeImg(bx, by, 'fw_atlas', 'fw_light', 25, 165 * Z, 165 * Z, true).setTint(0x9d4edd).setAlpha(0.5);
           active.items.push({ x: bx, y: by, r: 52 * Z, cd: 0, sp: bsp, glow: bglow, phase: b * 1.1 });
         }
       } else if (cid === 'vietnam_chain') {
@@ -3254,15 +3084,14 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           var vx = GEO.fx(150 + t * 780), vy = 520 + Math.sin(t * Math.PI) * 180;
           var vFrame = SHELL_FRAMES[v % SHELL_FRAMES.length];
           var vsp = makeImg(vx, vy, GB.Look.aged(scene, 'weapons', active.eraId, 100), vFrame, 28, 108 * Z, 108 * Z, false);
-          var vglow = makeImg(vx, vy, 'fw_atlas', 'fw_light', 25, 150 * Z, 150 * Z, true);
-          if (vglow) vglow.setTint(0xff4d1c).setAlpha(0.55);
-          active.items.push({ x: vx, y: vy, r: 46 * Z, defused: false, hp: 1, cd: 0, sp: vsp, glow: vglow, defusedApplied: false });
+          var vglow = makeImg(vx, vy, 'fw_atlas', 'fw_light', 25, 150 * Z, 150 * Z, true).setTint(0xff4d1c).setAlpha(0.55);
+          active.items.push({ x: vx, y: vy, r: 46 * Z, defused: false, cd: 0, sp: vsp, glow: vglow, defusedApplied: false });
         }
       } else if (cid === 'asia_train') {
         for (var c = 0; c < 6; c++) {
           var cx = GEO.ox(180 + c * 116) + c * 116 * (Z - 1), cy = 580;
           var cFrame = c === 0 ? 'furnace' : 'coal';
-          var csp = bKey ? makeImg(cx, cy, bKey, cFrame, 28, 104 * Z, 72 * Z, false) : null;
+          var csp = makeImg(cx, cy, bKey, cFrame, 28, 104 * Z, 72 * Z, false);
           var cglow = c === 0 ? makeImg(cx, cy, 'fw_atlas', 'fw_light', 25, 160 * Z, 130 * Z, true) : null;
           if (cglow) cglow.setTint(0xff5a1f).setAlpha(0.55);
           active.items.push({ x: cx, y: cy, w: 96 * Z, h: 68 * Z, alive: true, hp: 2, cd: 0, sp: csp, glow: cglow, isLoco: c === 0 });
@@ -3276,6 +3105,14 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       return active;
     }
 
+    function win() {
+      var cid = active.id;
+      clearVisuals();
+      callout('CHALLENGE CLEAR - FRENZY!', '#FF5EC4');
+      audio('challengeWin');
+      if (hooks.onChallengeComplete) hooks.onChallengeComplete(cid, true);
+    }
+
     function addProgress(n, x, y) {
       if (!active) return;
       active.progress = Math.min(active.goal, active.progress + (n || 1));
@@ -3284,26 +3121,17 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       if (f && x != null && y != null) f.burst(x, y, { type: 'peony', color: active.def.color, scale: 1.15 });
       audio('brickBreak');
       // V1: Never allow an instant challenge skip — complete smoothly once pacing minimum is met
-      if (active.progress >= active.goal && active.time >= 7) {
-        var cid = active.id;
-        clearVisuals();
-        callout('CHALLENGE CLEAR - FRENZY!', '#FF5EC4');
-        audio('challengeWin');
-        if (hooks.onChallengeComplete) hooks.onChallengeComplete(cid, true);
-      }
+      if (active.progress >= active.goal && active.time >= 7) win();
     }
 
     function hitAt(x, y, radius) {
       if (!active) return;
       var rad = radius || 65;
       var cid = active.id;
-      var bKey = brickAtlas();
       if (cid === 'ny_windows') {
         active.items.forEach(function (w) {
           if (!w.lit && w.cd <= 0 && Math.abs(x - w.x) < w.w * 0.55 + rad * 0.5 && Math.abs(y - w.y) < w.h * 0.55 + rad * 0.5) {
-            w.cd = 0.65; w.hp--;
-            if (w.hp <= 0) { w.lit = true; addProgress(1, w.x, w.y); }
-            else { if (hooks.onTouch) hooks.onTouch(); var f0 = fw(); if (f0) f0.burst(w.x, w.y, { type: 'ring', color: 0xffd93d, scale: 0.7 }); }
+            w.cd = 0.65; w.lit = true; addProgress(1, w.x, w.y);
           }
         });
       } else if (cid === 'denmark_rings') {
@@ -3321,9 +3149,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       } else if (cid === 'vietnam_chain') {
         active.items.forEach(function (nd) {
           if (!nd.defused && nd.cd <= 0 && Math.hypot(x - nd.x, y - nd.y) < nd.r + rad * 0.55) {
-            nd.cd = 0.75; nd.hp--;
-            if (nd.hp <= 0) { nd.defused = true; addProgress(1, nd.x, nd.y); }
-            else { if (hooks.onTouch) hooks.onTouch(); var f1 = fw(); if (f1) f1.burst(nd.x, nd.y, { type: 'ring', color: 0xf7c948, scale: 0.7 }); }
+            nd.cd = 0.75; nd.defused = true; addProgress(1, nd.x, nd.y);
           }
         });
       } else if (cid === 'asia_train') {
@@ -3335,10 +3161,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
               destroyItemSprites(car);
               addProgress(1, car.x, car.y);
             } else {
-              if (!car.isLoco && car.sp && bKey) {
-                var nextFrame = car.hp <= 1 ? 'coal-broken' : (car.hp === 2 ? 'coal-cracked' : 'coal');
-                if (hasFrame(scene, bKey, nextFrame)) car.sp.setFrame(nextFrame).setDisplaySize(104 * Z, 72 * Z);
-              }
+              if (!car.isLoco && car.sp) car.sp.setFrame('coal-broken').setDisplaySize(104 * Z, 72 * Z);   // no sprite: the car before it has just won the challenge
               if (hooks.onTouch) hooks.onTouch(); var f2 = fw(); if (f2) f2.burst(car.x, car.y, { type: 'peony', color: 0xff4d1c, scale: 0.65 });
             }
           }
@@ -3356,16 +3179,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       for (var cdI = 0; cdI < active.items.length; cdI++) {
         if (active.items[cdI].cd > 0) active.items[cdI].cd = Math.max(0, active.items[cdI].cd - dt);
       }
-      if (active.progress >= active.goal && active.time >= 7) {
-        var wonCid = active.id;
-        clearVisuals();
-        callout('CHALLENGE CLEAR - FRENZY!', '#FF5EC4');
-        audio('challengeWin');
-        if (hooks.onChallengeComplete) hooks.onChallengeComplete(wonCid, true);
-        return;
-      }
+      if (active.progress >= active.goal && active.time >= 7) { win(); return; }
       var cid = active.id;
-      var bKey = brickAtlas();
 
       if (cid === 'ny_windows') {
         for (var wi = 0; wi < active.items.length; wi++) {
@@ -3373,14 +3188,9 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           var pulseW = 0.72 + 0.28 * Math.sin(active.time * 6 + wi);
           if (w.lit && !w.litApplied) {
             w.litApplied = true;
-            if (w.sp && bKey && hasFrame(scene, bKey, 'coal')) {
-              w.sp.setFrame('coal').setDisplaySize(110 * Z, 86 * Z).setTint(0xffd23f).setTintMode(Phaser.TintModes.FILL);   // a lit pane is one flat yellow block
-            }
+            w.sp.setTint(0xffd23f).setTintMode(Phaser.TintModes.FILL);   // a lit pane is one flat yellow block
           }
-          if (w.glow) {
-            w.glow.setAlpha(w.lit ? (0.68 * pulseW) : 0.1);
-            w.glow.setScale(Z * (w.lit ? 1.85 + 0.2 * pulseW : 1.1));
-          }
+          w.glow.setAlpha(w.lit ? (0.68 * pulseW) : 0.1).setScale(Z * (w.lit ? 1.85 + 0.2 * pulseW : 1.1));
           // Brownstone window casing, warm glow sill and muntin bars over painted brick pane
           gfx.lineStyle(6, w.lit ? 0xffe066 : 0x4b5d82, 0.96);
           gfx.strokeRoundedRect(w.x - w.w / 2, w.y - w.h / 2, w.w, w.h, 8);
@@ -3402,8 +3212,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           active.spawnCd = 0.7;
           var bx0 = GEO.fx(rand(180, 900));
           var osp = makeImg(bx0, 360, GB.Look.aged(scene, 'weapons', active.eraId, 100), 'plasma', 28, 86 * Z, 86 * Z, false);
-          var oglow = makeImg(bx0, 360, 'fw_atlas', 'fw_light', 25, 130 * Z, 130 * Z, true);
-          if (oglow) oglow.setTint(0x38e8ff).setAlpha(0.55);
+          var oglow = makeImg(bx0, 360, 'fw_atlas', 'fw_light', 25, 130 * Z, 130 * Z, true).setTint(0x38e8ff).setAlpha(0.55);
           active.items.push({ baseX: bx0, x: bx0, y: 360, vy: 360, phase: rand(0, 6.28), r: 30 * Z, caught: false, sp: osp, glow: oglow });
         }
         // Flowing alternating-current sine-wave ribbons
@@ -3422,7 +3231,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           orb.x = clamp(orb.baseX + Math.sin(active.time * 3.5 + orb.phase) * 140, GEO.FX0 + 50, GEO.FX1 - 50);
           if (orb.sp) { orb.sp.setPosition(orb.x, orb.y); orb.sp.rotation += dt * 3.6; }
           else { gfx.fillStyle(0x38e8ff, 0.92); gfx.fillCircle(orb.x, orb.y, orb.r); }
-          if (orb.glow) orb.glow.setPosition(orb.x, orb.y);
+          orb.glow.setPosition(orb.x, orb.y);
           var caught = batRect && Math.abs(orb.x - batRect.x) < batRect.w * 0.55 + orb.r && Math.abs(orb.y - batRect.y) < batRect.h + orb.r;
           if (caught) {
             destroyItemSprites(orb);
@@ -3437,25 +3246,15 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       } else if (cid === 'denmark_rings') {
         for (var ri = 0; ri < active.items.length; ri++) {
           var rg = active.items[ri];
-          rg.cd = Math.max(0, rg.cd - dt);
           rg.x += rg.vx * dt;
           if (rg.x < GEO.FX0 + 110 || rg.x > GEO.FX1 - 110) rg.vx = -rg.vx;
           var rPulse = 1 + 0.07 * Math.sin(active.time * 8 + ri * 2);
-          if (rg.sp) {
-            rg.sp.setPosition(rg.x, rg.y).setDisplaySize(186 * Z * rPulse, 186 * Z * rPulse);
-            rg.sp.rotation += dt * 1.4;
-            rg.sp.setTint(rg.cd > 0 ? 0xffffff : 0x52ffb8);
-          } else {
-            gfx.lineStyle(9, rg.cd > 0 ? 0xffffff : 0x52ffb8, 0.92); gfx.strokeCircle(rg.x, rg.y, rg.r);
-          }
-          if (rg.sp2) {
-            rg.sp2.setPosition(rg.x, rg.y).setDisplaySize(128 * Z / rPulse, 128 * Z / rPulse);
-            rg.sp2.rotation -= dt * 2.1;
-          }
-          if (rg.glow) {
-            rg.glow.setPosition(rg.x, rg.y);
-            rg.glow.setAlpha(rg.cd > 0 ? 0.72 : 0.34);
-          }
+          rg.cd = Math.max(0, rg.cd - dt);
+          rg.sp.setPosition(rg.x, rg.y).setDisplaySize(186 * Z * rPulse, 186 * Z * rPulse).setTint(rg.cd > 0 ? 0xffffff : 0x52ffb8);
+          rg.sp.rotation += dt * 1.4;
+          rg.sp2.setPosition(rg.x, rg.y).setDisplaySize(128 * Z / rPulse, 128 * Z / rPulse);
+          rg.sp2.rotation -= dt * 2.1;
+          rg.glow.setPosition(rg.x, rg.y).setAlpha(rg.cd > 0 ? 0.72 : 0.34);
           // Glowing firework spark dots orbiting ring rim
           for (var spk = 0; spk < 4; spk++) {
             var sa = active.time * 2.8 + ri + spk * 1.57;
@@ -3467,7 +3266,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       } else if (cid === 'europe_storm') {
         for (var si = 0; si < active.items.length; si++) {
           var bp = active.items[si];
-          bp.cd = Math.max(0, bp.cd - dt);
           var bob = Math.sin(active.time * 4 + bp.phase) * 7;
           var sc = bp.cd > 0 ? 1.18 : (1 + 0.06 * Math.sin(active.time * 6 + bp.phase));
           if (bp.sp) {
@@ -3477,10 +3275,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           } else {
             gfx.fillStyle(bp.cd > 0 ? 0xffffff : 0x9d4edd, 0.85); gfx.fillCircle(bp.x, bp.y, bp.r);
           }
-          if (bp.glow) {
-            bp.glow.setPosition(bp.x, bp.y + bob);
-            bp.glow.setTint(bp.cd > 0 ? 0x38e8ff : 0x9d4edd).setAlpha(bp.cd > 0 ? 0.85 : 0.45);
-          }
+          bp.cd = Math.max(0, bp.cd - dt);
+          bp.glow.setPosition(bp.x, bp.y + bob).setTint(bp.cd > 0 ? 0x38e8ff : 0x9d4edd).setAlpha(bp.cd > 0 ? 0.85 : 0.45);
         }
         if (balls) balls.forEach(function (b) { if (!b.dead) hitAt(b.x, b.y, 26); });
       } else if (cid === 'vietnam_chain') {
@@ -3511,7 +3307,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           if (nd.defused && !nd.defusedApplied) {
             nd.defusedApplied = true;
             if (nd.sp) nd.sp.setTint(0x34d399).setAlpha(0.72);
-            if (nd.glow) nd.glow.setTint(0x10b981).setAlpha(0.58);
+            nd.glow.setTint(0x10b981);
           }
           if (nd.sp) {
             var sz = Z * (nd.defused ? 96 : 112 * ndPulse);
@@ -3519,7 +3315,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           } else {
             gfx.fillStyle(nd.defused ? 0x10b981 : 0xe6392e, 0.95); gfx.fillCircle(nd.x, nd.y, nd.r);
           }
-          if (nd.glow) nd.glow.setAlpha(nd.defused ? 0.45 : (0.5 + 0.25 * Math.sin(active.time * 9 + vi)));
+          nd.glow.setAlpha(nd.defused ? 0.45 : (0.5 + 0.25 * Math.sin(active.time * 9 + vi)));
         }
         if (balls) balls.forEach(function (b) { if (!b.dead) hitAt(b.x, b.y, 32); });
       } else if (cid === 'asia_train') {
@@ -3579,13 +3375,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           gfx.lineStyle(3, 0xffb703, 0.9);
           gfx.strokeCircle(car.x - 28 * Z, car.y + 34 * Z, 11 * Z);
           gfx.strokeCircle(car.x + 28 * Z, car.y + 34 * Z, 11 * Z);
-          if (car.sp) {
-            car.sp.setPosition(car.x, car.y);
-            if (car.cd > 0.35) car.sp.setTint(0xffffff); else car.sp.clearTint();
-          } else {
-            gfx.fillStyle(car.isLoco ? 0xff4d1c : 0x454a58, 0.95);
-            gfx.fillRoundedRect(car.x - car.w / 2, car.y - car.h / 2, car.w, car.h, 8);
-          }
+          car.sp.setPosition(car.x, car.y);
+          if (car.cd > 0.35) car.sp.setTint(0xffffff); else car.sp.clearTint();
           if (car.glow) car.glow.setPosition(car.x, car.y);
         }
         if (balls) balls.forEach(function (b) { if (!b.dead) hitAt(b.x, b.y, 32); });
@@ -3657,24 +3448,9 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     }
     return out;
   }
-  function light(h, t) { return mixH(h, '#FFFFFF', t); }
   function shade(h, t) { return mixH(h, '#000000', t); }
-  function intColor(h) { var c = hexRgb(h); return (c[0] << 16) | (c[1] << 8) | c[2]; }
 
   function rect(ctx, x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
-  function vGrad(ctx, x, y, w, h, cols) {
-    if (ctx.createLinearGradient && cols.length > 1) {
-      var g = ctx.createLinearGradient(x, y, x, y + h);
-      for (var i = 0; i < cols.length; i++) g.addColorStop(i / (cols.length - 1), cols[i]);
-      ctx.fillStyle = g;
-    } else ctx.fillStyle = cols[0];
-    ctx.fillRect(x, y, w, h);
-  }
-  function poly(ctx, pts, col) {
-    ctx.fillStyle = col; ctx.beginPath();
-    for (var i = 0; i < pts.length; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]); }
-    ctx.closePath(); ctx.fill();
-  }
   function traceRR(ctx, x, y, w, h, r) {
     r = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -3709,47 +3485,23 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     ')': '.##..|...#.|....#|....#|....#|...#.|.##..'
   };
 
-  function fontFor(fontKey) {
-    if (fontKey && typeof fontKey === 'object') return fontKey;
-    if (fontKey && GB.DIGITS && GB.DIGITS[fontKey]) return GB.DIGITS[fontKey];
-    return (GB.DIGITS && GB.DIGITS.D57) || LETTERS;
-  }
-  function fontWidth(font) {
-    var s = (font && (font['0'] || font['%'])) || LETTERS.A;
-    return String(s).split('|')[0].length;
-  }
-  function glyphRows(font, ch) {
-    if (font && font[ch]) return font[ch];
-    if (LETTERS[ch]) return LETTERS[ch];
-    return null;
-  }
+  // Every glyph is 5 wide and 7 high
+  function glyphRows(ch) { return GB.DIGITS[ch] || LETTERS[ch] || null; }
   function drawGlyph(ctx, rowsStr, x, y, scale, col) {
-    if (!rowsStr) return;
     ctx.fillStyle = col;
-    var rows = String(rowsStr).split('|');
+    var rows = rowsStr.split('|');
     for (var r = 0; r < rows.length; r++) {
       var row = rows[r];
       for (var c = 0; c < row.length; c++) if (row.charAt(c) === '#') ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
     }
   }
-  function textWidth(text, fontKey, scale) {
-    var font = fontFor(fontKey), adv = (fontWidth(font) + 1) * (scale || 4);
-    var t = String(text == null ? '' : text).toUpperCase();
-    return t.length ? adv * t.length - (scale || 4) : 0;
-  }
-  function drawBitmapText(ctx, text, x, y, color, fontKey, scale, shadowColor) {
-    if (!ctx) return 0;
-    scale = scale || 4;
-    var font = fontFor(fontKey), adv = (fontWidth(font) + 1) * scale;
-    var t = String(text == null ? '' : text).toUpperCase();
+  function drawBitmapText(ctx, t, color, scale, shadowColor) {
     for (var i = 0; i < t.length; i++) {
-      var rows = glyphRows(font, t.charAt(i));
+      var rows = glyphRows(t.charAt(i)), gx = i * 6 * scale;
       if (!rows) continue;
-      var gx = x + i * adv;
-      if (shadowColor) drawGlyph(ctx, rows, gx + scale, y + scale, scale, shadowColor);
-      drawGlyph(ctx, rows, gx, y, scale, color || '#FFFFFF');
+      if (shadowColor) drawGlyph(ctx, rows, gx + scale, scale, scale, shadowColor);
+      drawGlyph(ctx, rows, gx, 0, scale, color);
     }
-    return t.length ? adv * t.length - scale : 0;
   }
 
   // Capsule cell is 144x96; inset shrinks the shape. Power-ups are a pill, penalties a spiked burst.
@@ -3765,7 +3517,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     }
     ctx.closePath();
   }
-  function setHighContrast(flag) { GB._highContrast = !!flag; return GB._highContrast; }
 
   function drawDrop(ctx, id) {
     var drop = GB.DROPS[id] || GB.DROPS.solar, fam = drop.family, look = GB.FAMILY[fam];
@@ -3810,26 +3561,14 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     rect(ctx, 484, 10, 56, 24, '#000000'); rect(ctx, 487, 13, 50, 18, '#FFB703');
   }
 
-  function ctxOf(tex) {
-    if (!tex) return null;
-    if (tex.context) return tex.context;
-    if (tex.canvas && tex.canvas.getContext) { try { return tex.canvas.getContext('2d'); } catch (e) { return null; } }
-    return null;
-  }
   function makeTex(scene, key, w, h, drawFn) {
-    if (scene.textures.exists && scene.textures.exists(key)) return scene.textures.get(key);
+    if (scene.textures.exists(key)) return;
     var tex = scene.textures.createCanvas(key, w, h);
-    var ctx = ctxOf(tex);
-    if (ctx) {
-      ctx.clearRect(0, 0, w, h);
-      if (drawFn) drawFn(ctx, tex);
-      if (tex.refresh) tex.refresh();
-    }
-    return tex;
+    drawFn(tex.context, tex);
+    tex.refresh();
   }
 
   function initTextures(scene) {
-    if (!scene || !scene.textures || !scene.textures.createCanvas) return;
     makeTex(scene, 'enemy_smog', 224, 96, drawSmog);
     makeTex(scene, 'enemy_train', 144, 120, drawTrain);
     makeTex(scene, 'enemy_slick', 224, 36, drawSlick);
@@ -3837,49 +3576,23 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     GB.EraFrame.bakeProps(scene);
   }
 
-  function makeTextTexture(scene, key, text, color, scale, fontKey, shadowCol) {
-    if (!scene || !scene.textures || !scene.textures.createCanvas) return key;
-    scale = scale || 4;
-    var font = fontFor(fontKey);
-    var t = String(text == null ? '' : text).toUpperCase();
-    var maxRows = 7;
-    for (var i = 0; i < t.length; i++) {
-      var r = glyphRows(font, t.charAt(i));
-      if (r) maxRows = Math.max(maxRows, String(r).split('|').length);
-    }
-    var pad = shadowCol ? scale * 2 : scale;
-    var w = Math.max(2, Math.ceil(textWidth(t, fontKey, scale) + pad));
-    var h = Math.max(2, maxRows * scale + pad);
-    var tex = scene.textures.exists(key) ? scene.textures.get(key) : null;
-    if (!tex) {
-      tex = scene.textures.createCanvas(key, w, h);
-    } else {
-      try {
-        if (tex.canvas) { if (tex.canvas.width !== w) tex.canvas.width = w; if (tex.canvas.height !== h) tex.canvas.height = h; }
-        if (typeof tex.setSize === 'function') tex.setSize(w, h);
-        else if (typeof tex.resize === 'function') tex.resize(w, h);
-      } catch (e) {}
-    }
-    var ctx = ctxOf(tex);
-    if (ctx) {
-      ctx.clearRect(0, 0, w, h);
-      drawBitmapText(ctx, t, 0, 0, color || '#FFFFFF', fontKey, scale, shadowCol || null);
-      if (tex.refresh) tex.refresh();
-    }
-    return key;
+  function makeTextTexture(scene, key, text, color, scale, shadowCol) {
+    var t = text.toUpperCase(), pad = shadowCol ? scale * 2 : scale;
+    var w = Math.max(2, (t.length ? (6 * t.length - 1) * scale : 0) + pad), h = 7 * scale + pad;
+    var tex = scene.textures.exists(key) ? scene.textures.get(key).setSize(w, h) : scene.textures.createCanvas(key, w, h);
+    tex.context.clearRect(0, 0, w, h);
+    drawBitmapText(tex.context, t, color, scale, shadowCol);
+    tex.refresh();
   }
 
   function drawAimPreview(gfx, x, y, vx, vy, highContrast) {
-    if (!gfx) return;
-    var GEO = GB.GEO || {};
-    var FX0 = GEO.FX0 || 36, FX1 = GEO.FX1 || 1044, FY0 = GEO.FY0 || 192, FY1 = GEO.FY1 || 1648, WALL_Y = GEO.WALL_Y || 280;
-    var hc = highContrast != null ? !!highContrast : !!GB._highContrast;
-    var len = Math.hypot(vx || 0, vy || 0);
+    var GEO = GB.GEO, FX0 = GEO.FX0, FX1 = GEO.FX1, FY0 = GEO.FY0, FY1 = GEO.FY1, WALL_Y = GEO.WALL_Y;
+    var len = Math.hypot(vx, vy);
     if (!len) return;
-    var dx = vx / len, dy = vy / len, px = +x || 0, py = +y || 0;
-    var r = hc ? 7 : 5, step = hc ? 48 : 56, bounces = 0, travelled = 0;
+    var dx = vx / len, dy = vy / len, px = x, py = y;
+    var r = highContrast ? 7 : 5, step = highContrast ? 48 : 56, bounces = 0, travelled = 0;
     while (travelled < 1500) {
-      gfx.fillStyle((Math.floor(travelled / step) % 2 === 0) ? 0xffffff : 0xffd93d, hc ? 1 : 0.9);
+      gfx.fillStyle((Math.floor(travelled / step) % 2 === 0) ? 0xffffff : 0xffd93d, highContrast ? 1 : 0.9);
       gfx.fillRect(px - r, py - r, r * 2, r * 2);
       var nx = px + dx * step, ny = py + dy * step;
       travelled += step;
@@ -3893,13 +3606,10 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
   GB.Render = {
     initTextures: initTextures,
-    drawBitmapText: drawBitmapText,
     makeTextTexture: makeTextTexture,
     drawDrop: drawDrop,
-    glyphRows: function (ch) { return glyphRows(fontFor('D57'), ch); },
-    drawAimPreview: drawAimPreview,
-    setHighContrast: setHighContrast,
-    textWidth: textWidth
+    glyphRows: glyphRows,
+    drawAimPreview: drawAimPreview
   };
 })();
 
@@ -4555,15 +4265,14 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   }
 
   // ---------- change of era: the field is walled up in the blocks of the new time, then they drop away. Bat and ball stay on top. ----------
-  function transition(scene, era, calm, onCovered) {
+  function transition(scene, era, calm) {
     var cols = GEO.LAND ? 16 : 8, w = (GEO.FX1 - GEO.FX0) / cols, h = GEO.FY1 - 228, key = 'wipe_' + era, k = draw(), rows = 9, blocks = [];
     k.canvasTex(scene, key, w, Math.ceil(h / rows), function (c) { drawButton(c, era, w, Math.ceil(h / rows), k.dark(GB.Look.COL[era].gas, 0.55)); });
-    var t = 0, half = calm ? 0.16 : 0.36, covered = false;
+    var t = 0, half = calm ? 0.16 : 0.36;
     for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) blocks.push({ s: scene.add.image(GEO.FX0 + (i + 0.5) * w, 0, key).setDepth(29).setVisible(false), y: 228 + (j + 0.5) * h / rows, late: calm ? 0 : (Math.abs(i - (cols - 1) / 2) / cols * 0.5 + (rows - 1 - j) / rows * 0.5) });
     function step(time, delta) {
       t += Math.min(delta, 40) / 1000;
       var closing = t < half, p = closing ? t / half : (t - half) / half;
-      if (!closing && !covered) { covered = true; onCovered(); }
       blocks.forEach(function (b) {
         var q = Math.max(0, Math.min(1, (p - b.late * 0.6) / 0.4));
         if (calm) b.s.setAlpha(closing ? q : 1 - q).setPosition(b.s.x, b.y).setVisible(true);
@@ -4591,7 +4300,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     return {
       shatter: function (brick, era, hot) {
         var key = 'bricks_' + era, frame = GB.Look.brickFrame(era, { type: brick.type, hp: 1, maxHp: 1, baseX: brick.baseX });
-        if (!scene.textures.get(key).has(frame)) return;
         for (var i = 0; i < CUTS; i++) {
           var p = pool[next], fx = (i % 2 + 0.5) / 2, fy = (Math.floor(i / 2) + 0.5) / 2; next = (next + 1) % POOL;
           p.sp.setTexture(key, frame); var w = p.sp.frame.width, h = p.sp.frame.height;
@@ -4616,114 +4324,42 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 })();
 
 // === overlays.js ===
-// Gridbreaker overlays: GB.Overlays — field guide (15 drops incl. rockets), era postcards, toasts, era badges.
+// Gridbreaker overlays: GB.Overlays — field guide, toasts, era badges.
 // All labels via GB.Render.makeTextTexture (bitmap font, no system fonts, reused keys).
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
   var GEO = GB.GEO;
-  function famHex(fam) { return (GB.FAMILY[fam] || GB.FAMILY.catch).fill; }
-  function famInt(fam) { return parseInt(famHex(fam).slice(1), 16); }
-  var ERA_CODES = { ny: 'NY', niagara: 'NI', denmark: 'DK', europe: 'EU', vietnam: 'VN', asia: 'AS' };
-  var ERA_ORDER_FALLBACK = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'];
-  var activeGuide = null, activePostcard = null, activeToast = null;
+  function famInt(fam) { return parseInt(GB.FAMILY[fam].fill.slice(1), 16); }
+  var activeGuide = null, activeToast = null;   // each is the function that takes it off the screen
+  var SHUTDOWN = Phaser.Scenes.Events.SHUTDOWN;
 
-  function safe(fn) { try { return fn(); } catch (e) { return null; } }
-  function destroyObj(o) { if (o && o.destroy) safe(function () { o.destroy(); }); }
-  function destroyList(list) { if (!list) return; for (var i = 0; i < list.length; i++) destroyObj(list[i]); list.length = 0; }
-  function setDepth(o, d) { if (o && o.setDepth) safe(function () { o.setDepth(d); }); return o; }
-  function setStroke(o, w, c) { if (o && o.setStrokeStyle) safe(function () { o.setStrokeStyle(w, c, 1); }); return o; }
-  function hasTex(scene, key) { return safe(function () { return !!(scene && scene.textures && scene.textures.exists(key)); }) || false; }
-  function hexInt(h, fallback) {
-    if (typeof h === 'number') return h;
-    var n = parseInt(String(h || '').replace('#', ''), 16);
-    return isNaN(n) ? fallback : n;
-  }
   function makeRect(scene, list, x, y, w, h, color, alpha, depth, strokeColor, strokeW) {
-    var o = safe(function () { return scene.add.rectangle(x, y, w, h, color, alpha == null ? 1 : alpha); });
-    if (!o) return null;
-    setDepth(o, depth);
-    if (strokeColor != null) setStroke(o, strokeW || 3, strokeColor);
-    if (list) list.push(o);
+    var o = scene.add.rectangle(x, y, w, h, color, alpha).setDepth(depth);
+    if (strokeColor != null) o.setStrokeStyle(strokeW, strokeColor, 1);
+    list.push(o);
     return o;
   }
-  function makeImage(scene, list, key, x, y, w, h, depth, fallbackColor) {
-    if (key && hasTex(scene, key)) {
-      var img = safe(function () { return scene.add.image(x, y, key); });
-      if (img) {
-        if (w && h && img.setDisplaySize) safe(function () { img.setDisplaySize(w, h); });
-        setDepth(img, depth);
-        if (list) list.push(img);
-        return img;
-      }
-    }
-    return makeRect(scene, list, x, y, w || 100, h || 50, fallbackColor != null ? fallbackColor : 0x1c2733, 1, depth);
-  }
   function makeText(scene, list, hint, text, color, scale, x, y, depth) {
-    var t = String(text == null ? '' : text).toUpperCase();
-    if (GB.Render && GB.Render.makeTextTexture && scene.add && scene.add.image) {
-      var cleanHint = String(hint || 't').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 't';
-      var key = 'ov_tex_' + cleanHint;
-      safe(function () { GB.Render.makeTextTexture(scene, key, t, color || '#FFFFFF', scale || 3, 'D57'); });
-      var img = safe(function () { return scene.add.image(x, y, key); });
-      if (img) { setDepth(img, depth); if (list) list.push(img); return img; }
-    }
-    return null;
+    var key = 'ov_tex_' + hint;
+    GB.Render.makeTextTexture(scene, key, String(text).toUpperCase(), color, scale);
+    list.push(scene.add.image(x, y, key).setDepth(depth));
   }
-  function makeInteractive(o, cb) {
-    if (!o) return;
-    if (o.setInteractive) safe(function () { o.setInteractive({ useHandCursor: true }); });
-    if (o.on) safe(function () { o.on(Phaser.Input.Events.POINTER_DOWN, cb); });
-  }
-  function addKey(scene, eventName, handler, store) {
-    var kb = scene && scene.input && scene.input.keyboard;
-    if (!kb || typeof kb.on !== 'function') return null;
-    safe(function () { kb.on(eventName, handler); });
-    var rec = { kb: kb, eventName: eventName, handler: handler };
-    if (store) store.push(rec);
-    return rec;
-  }
-  function removeKeys(store) {
-    if (!store) return;
-    for (var i = 0; i < store.length; i++) {
-      var r = store[i];
-      if (r.kb && r.kb.off) safe(function () { r.kb.off(r.eventName, r.handler); });
-    }
-    store.length = 0;
-  }
-  function cancelTimer(timer) { if (timer && timer.remove) safe(function () { timer.remove(false); }); }
-  function onShutdown(scene, fn) {
-    var ev = scene && scene.events;
-    if (!ev) return null;
-    if (ev.once) safe(function () { ev.once(Phaser.Scenes.Events.SHUTDOWN, fn); });
-    return { ev: ev, fn: fn };
-  }
-  function offShutdown(rec) { if (rec && rec.ev && rec.ev.off) safe(function () { rec.ev.off(Phaser.Scenes.Events.SHUTDOWN, rec.fn); }); }
-  function addPointer(scene, fn) {
-    var inp = scene && scene.input;
-    if (!inp || typeof inp.on !== 'function') return null;
-    safe(function () { inp.on(Phaser.Input.Events.POINTER_DOWN, fn); });
-    return { inp: inp, fn: fn };
-  }
-  function removePointer(rec) { if (rec && rec.inp && rec.inp.off) safe(function () { rec.inp.off(Phaser.Input.Events.POINTER_DOWN, rec.fn); }); }
+  function destroyAll(list) { list.forEach(function (o) { o.destroy(); }); }
 
   // ---------- 1. Field guide ----------
   function openGuide(scene, onClose) {
-    if (activeGuide) closeGuide();
-    var objects = [], keys = [], shutRec = null, closed = false;
-    var handle = { objects: objects, close: function () { close(); }, destroy: function () { close(); } };
-    function cleanup() { offShutdown(shutRec); shutRec = null; destroyList(objects); removeKeys(keys); }
-    function close() {
-      if (closed) return;
-      closed = true;
-      if (activeGuide === handle) activeGuide = null;
-      cleanup();
-      if (onClose) safe(function () { onClose(); });
+    closeGuide();
+    var objects = [], KEYS = ['ESC', 'ENTER', 'SPACE', 'G', 'P'];
+    function cleanup() {
+      activeGuide = null;
+      scene.events.off(SHUTDOWN, cleanup);
+      KEYS.forEach(function (k) { scene.input.keyboard.off('keydown-' + k, closeKey); });
+      destroyAll(objects);
     }
-    handle._close = close;
-    handle._cleanupOnly = function () { if (closed) return; closed = true; if (activeGuide === handle) activeGuide = null; cleanup(); };
-    activeGuide = handle;
-    if (!scene || !scene.add) return handle;
+    function close() { if (activeGuide !== close) return; cleanup(); onClose(); }
+    function closeKey(e) { GB.Focus.eat(e); close(); }
+    activeGuide = close;
 
     var DEPTH = 110;   // above the pause menu (90 to 98)
     makeRect(scene, objects, GEO.CX, 960, GEO.W, GEO.H, 0x090b12, 0.96, DEPTH).setInteractive();   // stops clicks reaching what is below
@@ -4740,7 +4376,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       ids.forEach(function (id, i) {
         var drop = GB.DROPS[id], cellX = GEO.CX + (i % cols - (cols - 1) / 2) * (cellW + 10), cellY = y + 138 + Math.floor(i / cols) * 164;
         makeRect(scene, objects, cellX, cellY, cellW, 144, 0x151924, 0.96, DEPTH + 1, famInt(fam), 3);
-        safe(function () { objects.push(scene.add.image(cellX - cellW / 2 + 85, cellY, 'drops_ny', id).setDisplaySize(144, 96).setDepth(DEPTH + 2)); });
+        objects.push(scene.add.image(cellX - cellW / 2 + 85, cellY, 'drops_ny', id).setDisplaySize(144, 96).setDepth(DEPTH + 2));
         makeText(scene, objects, 'drop_' + id, String(drop.name).slice(0, 18), '#FFFFFF', GEO.LAND ? 3 : 2, cellX + 72, cellY - 22, DEPTH + 3);
         makeText(scene, objects, 'fx_' + id, String(drop.effect).slice(0, 24), fam === 'catch' ? '#86EFAC' : '#FCA5A5', GEO.LAND ? 3 : 2, cellX + 72, cellY + 22, DEPTH + 3);
       });
@@ -4754,107 +4390,41 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
     var btn = makeRect(scene, objects, GEO.CX, 1730, 360, 84, 0x10b981, 1, DEPTH + 2, 0xffffff, 3);
     makeText(scene, objects, 'guide_close', 'CLOSE', '#000000', 4, GEO.CX, 1730, DEPTH + 3);
-    makeInteractive(btn, close);
+    btn.setInteractive({ useHandCursor: true }).on(Phaser.Input.Events.POINTER_DOWN, close);
     makeText(scene, objects, 'guide_hint', GEO.LAND ? 'ENTER OR ESC CLOSES' : 'ESC OR TAP CLOSE', '#BCBCBC', 2, GEO.CX, 1812, DEPTH + 1);
-    function closeKey(e) { GB.Focus.eat(e); close(); }
-    ['ESC', 'ENTER', 'SPACE', 'G', 'P'].forEach(function (k) { addKey(scene, 'keydown-' + k, closeKey, keys); });
-    shutRec = onShutdown(scene, handle._cleanupOnly);
-    return handle;
+    KEYS.forEach(function (k) { scene.input.keyboard.on('keydown-' + k, closeKey); });
+    scene.events.once(SHUTDOWN, cleanup);
   }
-  function closeGuide() { if (activeGuide && activeGuide._close) activeGuide._close(); }
+  function closeGuide() { if (activeGuide) activeGuide(); }
 
-  // ---------- 2. Era postcard ----------
-  function showPostcard(scene, eraId, onDone) {
-    if (activePostcard) dismissPostcard();
-    var objects = [], keys = [], done = false, dismissed = false, timer = null, shutRec = null, pointerRec = null;
-    var handle = { objects: objects, dismiss: function () { dismiss(); }, close: function () { dismiss(); }, destroy: function () { dismiss(); } };
-    function cleanup() { cancelTimer(timer); removePointer(pointerRec); offShutdown(shutRec); removeKeys(keys); destroyList(objects); }
-    function fireDone() { if (done) return; done = true; if (onDone) safe(function () { onDone(); }); }
-    function dismiss() { if (dismissed) return; dismissed = true; if (activePostcard === handle) activePostcard = null; cleanup(); fireDone(); }
-    function cleanupOnly() { if (dismissed) return; dismissed = true; if (activePostcard === handle) activePostcard = null; cleanup(); }
-    handle._dismiss = dismiss; handle._cleanupOnly = cleanupOnly;
-    activePostcard = handle;
-    if (!scene || !scene.add) { fireDone(); return handle; }
-
-    var DEPTH = 88;
-    var era = (GB.ERAS && GB.ERAS[eraId]) || {};
-    var blocker = makeRect(scene, objects, GEO.CX, 960, GEO.W, GEO.H, 0x000000, 0.35, DEPTH);
-    makeInteractive(blocker, dismiss);
-    var frame = makeRect(scene, objects, GEO.CX, 935, 920, 740, 0x0b0e18, 0.96, DEPTH + 1, 0xffd93d, 4);
-    makeInteractive(frame, dismiss);
-    var artKey = hasTex(scene, 'bg-' + eraId) ? ('bg-' + eraId) : ('postcard-' + eraId);
-    makeImage(scene, objects, artKey, GEO.CX, 820, 840, 440, DEPTH + 2, hexInt(era.bg, 0x1c2733));
-    makeText(scene, objects, 'postcard_name', era.name || String(eraId || '').toUpperCase(), '#FFFFFF', 4, GEO.CX, 1095, DEPTH + 3);
-    var cue = String(era.ruleCue || '').toUpperCase();
-    var cueW = Math.max(320, Math.min(840, cue.length * 22 + 90));
-    makeRect(scene, objects, GEO.CX, 1170, cueW, 60, 0xffd93d, 1, DEPTH + 2);
-    if (cue) makeText(scene, objects, 'postcard_cue', cue, '#000000', 3, GEO.CX, 1170, DEPTH + 3);
-    makeText(scene, objects, 'postcard_skip', 'TAP OR SPACE TO PLAY', '#BCBCBC', 2, GEO.CX, 1248, DEPTH + 3);
-    addKey(scene, 'keydown-SPACE', function (e) { GB.Focus.eat(e); dismiss(); }, keys);
-    addKey(scene, 'keydown-ENTER', function (e) { GB.Focus.eat(e); dismiss(); }, keys);
-    pointerRec = addPointer(scene, dismiss);
-    shutRec = onShutdown(scene, cleanupOnly);
-    var ms = (GB.CONFIG && GB.CONFIG.postcardMs) || 1600;
-    if (scene.time && scene.time.delayedCall) timer = safe(function () { return scene.time.delayedCall(ms, dismiss); });
-    return handle;
-  }
-  function dismissPostcard() { if (activePostcard && activePostcard._dismiss) activePostcard._dismiss(); }
-
-  // ---------- 3. Toast (dock-level band y=1718: never overlaps bricks, bosses, challenges, or callout lane) ----------
+  // ---------- 2. Toast (dock-level band y=1718: never overlaps bricks, bosses, challenges, or callout lane) ----------
   function showToast(scene, text, family) {
-    if (activeToast) { var old = activeToast; activeToast = null; old._cleanupOnly(); }
-    var objects = [], timer = null, gone = false, shutRec = null;
-    var handle = { objects: objects, destroy: function () { cleanupOnly(); }, close: function () { cleanupOnly(); } };
-    function cleanupOnly() { if (gone) return; gone = true; if (activeToast === handle) activeToast = null; cancelTimer(timer); offShutdown(shutRec); destroyList(objects); }
-    handle._cleanupOnly = cleanupOnly;
-    activeToast = handle;
-    if (!scene || !scene.add) return handle;
-    var DEPTH = 82;
-    var look = GB.FAMILY[family], border = look ? famInt(family) : 0xffd93d;
-    var t = String(text == null ? '' : text).toUpperCase().slice(0, 32);
+    if (activeToast) activeToast();
+    var objects = [], DEPTH = 82, look = GB.FAMILY[family];
+    var t = String(text == null ? '' : text).slice(0, 32);
     var w = Math.max(260, Math.min(920, t.length * 14 + 54));
-    makeRect(scene, objects, GEO.CX, 1632, w, 46, look ? look.toastBg : 0x090b12, 0.94, DEPTH, border, 4);
+    makeRect(scene, objects, GEO.CX, 1632, w, 46, look ? look.toastBg : 0x090b12, 0.94, DEPTH, look ? famInt(family) : 0xffd93d, 4);
     makeText(scene, objects, 'toast', t, '#FFFFFF', 2, GEO.CX, 1632, DEPTH + 1);
-    shutRec = onShutdown(scene, cleanupOnly);
-    var ms = (GB.CONFIG && GB.CONFIG.toastMs) || 1200;
-    if (scene.time && scene.time.delayedCall) timer = safe(function () { return scene.time.delayedCall(ms, cleanupOnly); });
-    return handle;
+    var timer = scene.time.delayedCall(GB.CONFIG.toastMs, cleanup);
+    function cleanup() { activeToast = null; timer.remove(false); scene.events.off(SHUTDOWN, cleanup); destroyAll(objects); }
+    scene.events.once(SHUTDOWN, cleanup);
+    activeToast = cleanup;
   }
 
-  // ---------- 4. Era-clear badges ----------
+  // ---------- 3. Era-clear badges: they stay until the scene ends ----------
   function drawBadges(scene, clearedEras, x, y) {
-    var objects = [], gone = false, shutRec = null;
-    var handle = { objects: objects, destroy: function () { cleanupOnly(); }, close: function () { cleanupOnly(); } };
-    function cleanupOnly() { if (gone) return; gone = true; offShutdown(shutRec); destroyList(objects); }
-    handle._cleanupOnly = cleanupOnly;
-    if (!scene || !scene.add) return handle;
-    var DEPTH = 52;
-    var order = (GB.ERA_ORDER && GB.ERA_ORDER.length) ? GB.ERA_ORDER : ERA_ORDER_FALLBACK;
-    var cleared = {};
-    if (Array.isArray(clearedEras)) clearedEras.forEach(function (v) { if (v) cleared[String(v)] = true; });
-    var cx = x == null ? GEO.CX : x, cy = y == null ? 960 : y;
-    var size = 62, gap = 12, n = Math.min(6, order.length);
-    var startX = cx - (n * size + (n - 1) * gap) / 2 + size / 2;
-    for (var i = 0; i < n; i++) {
-      var eraId = order[i], isCleared = !!cleared[eraId];
-      var bx = startX + i * (size + gap);
-      if (isCleared) {
-        makeRect(scene, objects, bx, cy, size, size, 0xffd93d, 1, DEPTH, 0xffffff, 3);
-        makeText(scene, objects, 'badge_' + eraId, ERA_CODES[eraId] || eraId.slice(0, 2).toUpperCase(), '#111111', 3, bx, cy, DEPTH + 1);
-      } else {
-        makeRect(scene, objects, bx, cy, size, size, 0x161a24, 0.92, DEPTH, 0x555c6e, 3);
-        makeText(scene, objects, 'badge_' + eraId, ERA_CODES[eraId] || eraId.slice(0, 2).toUpperCase(), '#8890A4', 3, bx, cy, DEPTH + 1);
-      }
-    }
-    shutRec = onShutdown(scene, cleanupOnly);
-    return handle;
+    var DEPTH = 52, size = 62, gap = 12, n = GB.ERA_ORDER.length;
+    var startX = x - (n * size + (n - 1) * gap) / 2 + size / 2;
+    GB.ERA_ORDER.forEach(function (eraId, i) {
+      var on = clearedEras.indexOf(eraId) >= 0, bx = startX + i * (size + gap);
+      makeRect(scene, [], bx, y, size, size, on ? 0xffd93d : 0x161a24, on ? 1 : 0.92, DEPTH, on ? 0xffffff : 0x555c6e, 3);
+      makeText(scene, [], 'badge_' + eraId, GB.ERA_CODES[eraId], on ? '#111111' : '#8890A4', 3, bx, y, DEPTH + 1);
+    });
   }
 
   GB.Overlays = {
     openGuide: openGuide,
     closeGuide: closeGuide,
-    showPostcard: showPostcard,
-    dismissPostcard: dismissPostcard,
     showToast: showToast,
     drawBadges: drawBadges
   };
@@ -4902,7 +4472,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       });
     };
     W.clearChains = function () { queue = []; };
-    W.chainsLive = function () { return queue.length > 0; };
   } };
 })();
 
@@ -4912,9 +4481,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, CFG = GB.CONFIG;
+  var GEO = GB.GEO, CFG = GB.CONFIG, clamp = GB.clamp;
 
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function typeFor(ch) {
     if (ch === 'O' || ch === 'o') return 'oil';
     if (ch === 'G' || ch === 'g') return 'gas';
@@ -4927,21 +4495,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     if (type === 'gas') return eraId === 'ny' ? 1 : 2;
     return 1;
   }
-  function typeColor(type) { return type === 'coal' ? 0x566078 : type === 'gas' ? 0xf97316 : type === 'furnace' ? 0xffb703 : 0x8b5cf6; }
-  function familyColor(fam) { return parseInt(GB.FAMILY[fam].fill.slice(1), 16); }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
-
-  function addSprite(scene, key, frame, x, y, dw, dh, fallbackColor, fallbackAlpha) {
-    var s = null;
-    if (key && hasTex(scene, key)) {
-      s = frame ? scene.add.image(x, y, key, frame) : scene.add.image(x, y, key);
-      if (dw && dh) s.setDisplaySize(dw, dh);
-    } else {
-      s = scene.add.rectangle(x, y, dw || 72, dh || 40, fallbackColor, fallbackAlpha == null ? 1 : fallbackAlpha);
-    }
-    return s;
-  }
-  function destroyObj(o) { try { if (o && o.sprite && o.sprite.destroy) o.sprite.destroy(); } catch (e) {} }
+  function destroyObj(o) { o.sprite.destroy(); }
 
   function createWorld(scene, hooks) {
     var W = {
@@ -4951,7 +4505,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       smogCd: 0, twistGfx: null,
       surge: 0, reserveId: null, rocketsGiven: false
     };
-    W.resetRunState = function () { W.surge = 0; W.reserveId = null; W.rocketsGiven = false; };
     function balls() { return (W.hooks.getBalls && W.hooks.getBalls()) || []; }
     function audio(ev) { try { if (W.hooks.playAudio) W.hooks.playAudio(ev); } catch (e) {} }
     function toast(dropId, text, family) { try { if (W.hooks.onDropToast) W.hooks.onDropToast(dropId, text, family); } catch (e) {} }
@@ -4966,8 +4519,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     // ---------- wall ----------
     function spawnBrick(spec) {
       var type = typeFor(spec.ch);
-      var x0 = GEO.WALL_X0 != null ? GEO.WALL_X0 : GEO.FX0;
-      var x = x0 + spec.col * GEO.BW + GEO.BW / 2;
+      var x = GEO.WALL_X0 + spec.col * GEO.BW + GEO.BW / 2;
       var y = GEO.WALL_Y + spec.row * GEO.BH + GEO.BH / 2;
       var mhp = maxHpFor(type, W.eraId);
       var brick = {
@@ -4977,8 +4529,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         alive: true, locked: false, hitBounce: 0, sprite: null
       };
       var pad = GB.Look.brickPad(W.eraId) * 2 - 2;
-      brick.sprite = addSprite(scene, 'bricks_' + W.eraId, GB.Look.brickFrame(W.eraId, brick), x, y, GEO.BW + pad, GEO.BH + pad, typeColor(type), 1);
-      brick.sprite.setDepth(10);
+      brick.sprite = scene.add.image(x, y, 'bricks_' + W.eraId, GB.Look.brickFrame(W.eraId, brick)).setDisplaySize(GEO.BW + pad, GEO.BH + pad).setDepth(10);
       if (GB.Look.lit(scene, W.eraId)) brick.sprite.setLighting(true);
       W.bricks.push(brick);
       W.brickMap.set(spec.row + ',' + spec.col, brick);
@@ -4986,29 +4537,27 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     }
 
     // Shows a brick's damage or its lock in the art of the era
-    function dress(b) { if (b.alive && b.sprite && b.sprite.setFrame) b.sprite.setFrame(GB.Look.brickFrame(W.eraId, b), false, false); }
+    function dress(b) { if (b.alive) b.sprite.setFrame(GB.Look.brickFrame(W.eraId, b), false, false); }
     function lockRow(row, on) { W.bricks.forEach(function (b) { if (b.alive && (row == null || b.row === row) && b.locked !== on) { b.locked = on; dress(b); } }); }
 
     function makeTwist(eraId) {
-      var t = GB.ERAS[eraId] ? GB.ERAS[eraId].twist : 'classic';
-      if (t === 'sine') return { kind: 'sine', phase: 0 };
-      if (t === 'gust') return { kind: 'gust', state: 'idle', timer: 3.5, dir: 1, angle: 0,
+      var t = GB.ERAS[eraId].twist;
+      if (t === 'sine') return { kind: 'sine' };
+      if (t === 'gust') return { kind: 'gust', state: 'idle', timer: 3.5, dir: 1,
         turbines: [{ x: GEO.fx(250), y: 1020 }, { x: GEO.fx(830), y: 1020 }, { x: GEO.CX, y: 1260 }] };
       if (t === 'portals') return { kind: 'portals', a: { x: GEO.FX0 + 190, y: 920 }, b: { x: GEO.FX1 - 190, y: 1200 } };
       if (t === 'solarSplit') return { kind: 'solarSplit', panels: [
         { x: GEO.fx(270), y: 840, w: GEO.LAND ? 420 : 250, h: 36, cd: 0 }, { x: GEO.CX, y: 1060, w: GEO.LAND ? 420 : 250, h: 36, cd: 0 }, { x: GEO.fx(810), y: 840, w: GEO.LAND ? 420 : 250, h: 36, cd: 0 }] };
-      if (t === 'dragonBoss') return { kind: 'dragonBoss' };
       return { kind: 'classic' };
     }
 
     W.buildWall = function (eraId) {
-      W.destroyAll(); W.clearChains();
-      W.eraId = eraId; W.effects = {}; W.armed = {}; W.drops = []; W.enemies = [];
-      W.bricks = []; W.brickMap = new Map(); W.specs = []; W.time = 0; W.eraBricksBroken = 0;
+      W.clearWallOnly(); W.clearDropsOnly(); W.enemies.forEach(destroyObj);
+      W.eraId = eraId; W.effects = {}; W.armed = {}; W.enemies = []; W.specs = []; W.time = 0; W.eraBricksBroken = 0;
       W.smogCd = 0; W.firstCounterDone = {};
       W.twist = makeTwist(eraId);
-      if (!W.twistGfx) { W.twistGfx = scene.add.graphics(); if (W.twistGfx.setDepth) W.twistGfx.setDepth(6); }
-      var eraDef = GB.ERAS[eraId] || GB.ERAS.ny;
+      if (W.twistGfx) W.twistGfx.clear(); else W.twistGfx = scene.add.graphics().setDepth(6);
+      var eraDef = GB.ERAS[eraId];
       W.waveIndex = 1;
       W.maxWaves = eraDef.waves || 1;
       W.testSkipWaves = false;
@@ -5025,6 +4574,14 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       W.initialCount = W.bricks.length;
       return W.bricks;
     };
+    // A brick back in a place whose brick is gone
+    function respawn(sp) {
+      var cur = W.brickAt(sp.row, sp.col);
+      if (cur && cur.alive) return false;
+      if (cur) { var idx = W.bricks.indexOf(cur); if (idx >= 0) W.bricks.splice(idx, 1); }
+      spawnBrick(sp);
+      return true;
+    }
     W.spawnNextWave = function () {
       if (W.testSkipWaves || W.waveIndex >= (W.maxWaves || 1)) return false;
       W.waveIndex++;
@@ -5033,12 +4590,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       for (var i = 0; i < W.specs.length; i++) {
         var sp = W.specs[i];
         if (sp.row > maxRow) continue;
-        var cur = W.brickAt(sp.row, sp.col);
-        if (!cur || !cur.alive) {
-          if (cur) { var idx = W.bricks.indexOf(cur); if (idx >= 0) W.bricks.splice(idx, 1); }
-          spawnBrick(sp);
-          spawned++;
-        }
+        if (respawn(sp)) spawned++;
       }
       return spawned > 0;
     };
@@ -5053,11 +4605,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       W.drops.forEach(destroyObj);
       W.drops = [];
     };
-    W.destroyAll = function () {
-      W.bricks.forEach(destroyObj); W.drops.forEach(destroyObj); W.enemies.forEach(destroyObj);
-      W.bricks = []; W.drops = []; W.enemies = [];
-      if (W.twistGfx) { try { W.twistGfx.clear(); } catch (e) {} }
-    };
     W.bricksRemaining = function () {
       var n = 0;
       for (var i = 0; i < W.bricks.length; i++) if (W.bricks[i].alive) n++;
@@ -5070,12 +4617,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       for (var i = 0; i < W.specs.length && made < count; i++) {
         var sp = W.specs[i];
         if (typeFor(sp.ch) !== 'coal') continue;
-        var cur = W.brickAt(sp.row, sp.col);
-        if (!cur || !cur.alive) {
-          if (cur) { var idx = W.bricks.indexOf(cur); if (idx >= 0) W.bricks.splice(idx, 1); }
-          spawnBrick(sp);
-          made++;
-        }
+        if (respawn(sp)) made++;
       }
       return made;
     };
@@ -5162,10 +4704,9 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         if (W.drops.length >= (CFG.maxDrops || 12)) return null;
       }
       var dx = (x == null ? GEO.CX : x), dy = (y == null ? 640 : y);
-      var meta = GB.DROPS[dropId];
       var speedMul = dropId === 'trip' ? 1.38 : 1;
       var drop = { id: dropId, x: dx, y: dy, guaranteed: !!opts.guaranteed, vy: CFG.dropSpeed * speedMul, sprite: null };
-      drop.sprite = addSprite(scene, 'drops_' + W.eraId, dropId, dx, dy, GEO.CAP_W * 4 / 3, GEO.CAP_H * 16 / 9, familyColor(meta.family), 1);
+      drop.sprite = scene.add.image(dx, dy, 'drops_' + W.eraId, dropId).setDisplaySize(GEO.CAP_W * 4 / 3, GEO.CAP_H * 16 / 9);
       if (drop.sprite.setDepth) drop.sprite.setDepth(43); // above fireworks and weapons, below the ball
       W.drops.push(drop);
       return drop;
@@ -5196,8 +4737,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
     function applyOnce(id, opts) {
       opts = opts || {};
-      var bs = balls();
-      var isWeapon = GB.WEAPON_IDS.indexOf(id) >= 0 || id === 'battery';
+      var isWeapon = GB.WEAPON_IDS.indexOf(id) >= 0;
       if (isWeapon) {
         if (id === 'rockets') W.rocketsGiven = true;
         if (id === 'solar') W.effects.solar = 4.6;
@@ -5206,7 +4746,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         if (id === 'nuclear') { W.clearEnemies('train'); W.effects.nuclear = 5.0; W.boostBallsNuclear(); }
         if (id === 'geo') { W.armed.geo = true; W.effects.geo = 4.5; }
         if (id === 'link') { W.clearEnemies('chain'); W.splitBalls(!!opts.forceImmediate); W.effects.link = 4.5; }
-        if (id === 'battery') { W.armed.battery = true; }
         if (W.hooks.activateWeapon) W.hooks.activateWeapon(id);
         return;
       }
@@ -5214,7 +4753,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
         case 'brownout': W.effects.brownout = CFG.brownoutDurationMs / 1000; audio('dropDodge'); break;
         case 'curtail': W.effects.curtail = CFG.curtailDurationMs / 1000; audio('dropDodge'); break;
         case 'trip': if (W.hooks.loseLife) W.hooks.loseLife('trip'); break;
-        default: break;
       }
     }
 
@@ -5272,11 +4810,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     W.enemyIds = function () { return W.enemies.map(function (e) { return e.type; }); };
     function enemySprite(type, x, y) {
       var sizes = { smog: [340, 170], train: [420, 86], slick: [GEO.LAND ? 1000 : 560, 68], chain: [980 * GEO.SX, 42] };
-      var cols = { smog: 0x555555, train: 0x8a5a2a, slick: 0x222222, chain: 0xd9a441 };
-      var sz = sizes[type] || [200, 120];
-      var s = addSprite(scene, GB.Look.aged(scene, 'enemy_' + type, W.eraId, sz[0]), null, x, y, sz[0], sz[1], cols[type], type === 'smog' ? 0.52 : 0.95);
-      if (s.setDepth) s.setDepth(16);
-      return s;
+      var sz = sizes[type];
+      return scene.add.image(x, y, GB.Look.aged(scene, 'enemy_' + type, W.eraId, sz[0])).setDisplaySize(sz[0], sz[1]).setDepth(16);
     }
     W.spawnEnemy = function (enemyId, x, y) {
       if (!GB.ENEMIES[enemyId]) return null;
@@ -5311,19 +4846,15 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     W.clearEnemies = function (type) {
       for (var i = W.enemies.length - 1; i >= 0; i--) if (W.enemies[i].type === type) removeEnemyAt(i);
     };
-    W.releaseChains = function () { W.clearEnemies('chain'); };
 
     // ---------- era twists ----------
     function updateTwist(dt) {
       var tw = W.twist, gfx = W.twistGfx;
-      if (!tw && W.twistArt) { W.twistArt.destroy(); W.twistArt = null; W.artFor = null; }
-      if (!tw || !gfx) return;
       var bs = balls();
       if (W.artFor !== tw) { if (W.twistArt) W.twistArt.destroy(); W.twistArt = GB.EraFrame.twistArt(scene, tw, W.eraId); W.artFor = tw; }
       W.twistArt.update(dt, tw, W.time);
       gfx.clear();
       if (tw.kind === 'sine') {
-        tw.phase += dt * 2.4;
         bs.forEach(function (b) { if (!b.beam) { b.vx += Math.sin(W.time * 2.4 + b.y * 0.008) * 380 * dt; renormalize(b); } });
         if (bs.length) {
           var b0 = bs[0], sp = speedOf(b0), dx = b0.vx / sp, dy = b0.vy / sp, px = b0.x, py = b0.y;
@@ -5335,7 +4866,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           }
         }
       } else if (tw.kind === 'gust') {
-        tw.angle += dt * 4.2;
         if (tw.state === 'idle') { tw.timer -= dt; if (tw.timer <= 0) { tw.state = 'telegraph'; tw.timer = 1; tw.dir = Math.random() < 0.5 ? -1 : 1; } }
         else if (tw.state === 'telegraph') {
           tw.timer -= dt;
@@ -5465,7 +4995,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       W.time += dt;
       updateEffects(dt); W.updateChains(dt); updateDrops(dt); updateEnemies(dt); updateTwist(dt);
     };
-    W.isFrozenRefills = function () { return (W.effects.curtail > 0) || (W.effects.bossRefillPaused > 0); };
+    W.isFrozenRefills = function () { return W.effects.curtail > 0; };
     W.getActiveEffects = function () {
       var out = Object.keys(W.effects);
       if (W.armed.geo) out.push('geoArmed');
@@ -5476,7 +5006,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     return W;
   }
 
-  GB.Entities = { createWorld: createWorld, typeFor: typeFor };
+  GB.Entities = { createWorld: createWorld };
 })();
 
 // === scenes.js ===
@@ -5484,10 +5014,9 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, CFG = GB.CONFIG, ORDER = GB.ERA_ORDER;
+  var GEO = GB.GEO, ORDER = GB.ERA_ORDER, hasTex = GB.hasTex;
   var textSeq = 0;
 
-  function calmDefault() { return false; }
   function bestGet() { try { var v = localStorage.getItem('gb_best'); return v ? (parseInt(v, 10) || 0) : 0; } catch (e) { return 0; } }
   function bestSet(v) { try { if (v > bestGet()) localStorage.setItem('gb_best', String(v)); } catch (e) {} }
   function clearedErasGet() { try { var v = JSON.parse(localStorage.getItem('gb_cleared_eras') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
@@ -5503,12 +5032,10 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     if (GB._patchLastState) GB._patchLastState({ muted: !!m });
   }
   function musicSet(intensity) { try { if (GB.Music && GB.Music.setIntensity) GB.Music.setIntensity(intensity); } catch (e) {} }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
 
-  function textImage(scene, label, text, color, scale, x, y, fontKey, shadow) {
-    if (!GB.Render || !GB.Render.makeTextTexture) return null;
+  function textImage(scene, label, text, color, scale, x, y, shadow) {
     var key = 'txt_' + label + '_' + (++textSeq);
-    GB.Render.makeTextTexture(scene, key, text, color || '#FFFFFF', scale || 2, fontKey || 'D57', shadow || null);
+    GB.Render.makeTextTexture(scene, key, text, color, scale, shadow);
     var img = scene.add.image(x, y, key).setDepth(55);
     img.once(Phaser.GameObjects.Events.DESTROY, function () { scene.textures.remove(key); });   // each label has a texture of its own
     return img;
@@ -5516,7 +5043,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   function makeButton(scene, label, text, x, y, w, h, cb, fill, depth) {
     depth = depth || 50;
     var rect = scene.add.rectangle(x, y, w, h, fill || 0x162032, 0.94).setDepth(depth);
-    function drawLabel(t) { return textImage(scene, label, t, '#FFFFFF', btnScale(t), x, y, 'D57', '#000000').setDepth(depth + 5); }
+    function drawLabel(t) { return textImage(scene, label, t, '#FFFFFF', btnScale(t), x, y, '#000000').setDepth(depth + 5); }
     rect.setStrokeStyle(4, 0xffffff, 0.9);
     function btnScale(t) { return (String(t || '').length * 18) <= (w - 34) ? 3 : 2; }
     var btn = {
@@ -5595,11 +5122,11 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   }
 
   GB.UI = {
-    calmDefault: calmDefault, bestGet: bestGet, bestSet: bestSet,
+    bestGet: bestGet, bestSet: bestSet,
     clearedErasGet: clearedErasGet, clearedErasAdd: clearedErasAdd,
     blackoutUnlockedGet: blackoutUnlockedGet, blackoutUnlock: blackoutUnlock,
     audioPlay: audioPlay, audioUnlock: audioUnlock, audioMuted: audioMuted,
-    audioSetMuted: audioSetMuted, musicSet: musicSet, hasTex: hasTex,
+    audioSetMuted: audioSetMuted, musicSet: musicSet,
     textImage: textImage, makeButton: makeButton, setupCamera: setupCamera, refitWindow: refitWindow,
     getCameraBaseScroll: getCameraBaseScroll, checkResolutionFallback: checkResolutionFallback
   };
@@ -5613,9 +5140,9 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     GB.Look.warmBoot(this);
   };
   BootScene.prototype.create = function () {
-    try { if (GB.Render && GB.Render.initTextures) GB.Render.initTextures(this); } catch (e) {}
-    try { if (GB.Fireworks && GB.Fireworks.ensureTextures) GB.Fireworks.ensureTextures(this); } catch (e) {}
-    try { if (GB.Weapons && GB.Weapons.ensureWeaponTextures) GB.Weapons.ensureWeaponTextures(this); } catch (e) {}
+    GB.Render.initTextures(this);
+    GB.Fireworks.ensureTextures(this);
+    GB.Weapons.ensureWeaponTextures(this);
     GB.Assets.when(['title'], function () { GB.Look.bootWarm(this); this.scene.start('TitleScene'); }.bind(this));
   };
 
@@ -5625,13 +5152,9 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   TitleScene.prototype.constructor = TitleScene;
   TitleScene.prototype.create = function () {
     setupCamera(this);
-    if (GB._installTestHook) GB._installTestHook();
     this.guideOpen = false; this.shown = false;
     this.menuItems = [];
-    var self = this, calm = (GB._calmMode != null ? !!GB._calmMode : calmDefault());
-    GB._calmMode = calm;
-    var unlimited = !!GB._unlimitedLives;
-    GB._unlimitedLives = unlimited;
+    var self = this, calm = GB._calmMode, unlimited = GB._unlimitedLives;
     musicSet('title');
     GB.Look.warmLight(this);
 
@@ -5642,9 +5165,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     var ux = function (x) { return (ink && GEO.LAND ? GEO.CX - GEO.VW * 0.31 : GEO.CX) + (x - 540); };
     var C = ink ? { title: '#16110E', sub: '#A3201A', best: '#16110E', go: 0xa3201a, btn: 0x211a16, shadow: '#F3E9D2' }
       : { title: '#FFD93D', sub: '#38E8FF', best: '#FFFFFF', go: 0x15803d, btn: 0x162032, shadow: '#000000' };
-    if (heroKey) {
-      coverImage(this, heroKey);
-    }
+    if (heroKey) coverImage(this, heroKey);
     this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x050712, ink ? 0 : (heroKey === 'title' ? 0.14 : 0.45)).setDepth(2);
 
     this.titleFw = GB.Fireworks && !ink ? GB.Fireworks.createEngine(this, { depth: 8, lightDepth: 3, calm: calm }) : null;
@@ -5652,20 +5173,20 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
     // Title, subtitle, best score, era badges. The portrait ink picture has the dragon's coil at top left, so they sit right of it.
     var tx = ink && !GEO.LAND ? 700 : ux(540);
-    textImage(this, 'title', 'GRIDBREAKER', C.title, ink ? 9 : 7, tx, 152, 'D57', C.shadow);
-    textImage(this, 'subtitle', 'CLEAN POWER FIREWORKS FEVER', C.sub, 3, tx, 242, 'D57', C.shadow);
-    textImage(this, 'best', 'BEST ' + bestGet(), C.best, 3, tx, 308, 'D57', C.shadow);
-    try { if (GB.Overlays && GB.Overlays.drawBadges) GB.Overlays.drawBadges(this, clearedErasGet(), tx, 384); } catch (e) {}
+    textImage(this, 'title', 'GRIDBREAKER', C.title, ink ? 9 : 7, tx, 152, C.shadow);
+    textImage(this, 'subtitle', 'CLEAN POWER FIREWORKS FEVER', C.sub, 3, tx, 242, C.shadow);
+    textImage(this, 'best', 'BEST ' + bestGet(), C.best, 3, tx, 308, C.shadow);
+    GB.Overlays.drawBadges(this, clearedErasGet(), tx, 384);
 
     // Lower-middle calm dark band (y=1160..1620): Start Run + 2-column option grid
     makeButton(this, 'start', 'START RUN', ux(540), 1216, 680, 98, function () {
       audioUnlock(); audioPlay('start', 'ny');
-      self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() });
+      self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited });
     }, C.go);
 
     makeButton(this, 'guide', 'GUIDE', ux(364), 1326, 328, 74, function () {
       audioUnlock(); audioPlay('toggle', 'ny');
-      if (GB.Overlays && GB.Overlays.openGuide) { self.guideOpen = true; GB.Overlays.openGuide(self, function () { self.guideOpen = false; }); }
+      self.guideOpen = true; GB.Overlays.openGuide(self, function () { self.guideOpen = false; });
     }, C.btn);
     var muteBtn = makeButton(this, 'mute', audioMuted() ? 'SOUND: OFF' : 'SOUND: ON', ux(716), 1326, 328, 74, function () {
       audioUnlock(); audioSetMuted(!audioMuted()); muteBtn.setLabel(audioMuted() ? 'SOUND: OFF' : 'SOUND: ON');
@@ -5681,23 +5202,23 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     }, C.btn);
 
     var hcBtn = makeButton(this, 'highcontrast', GB._highContrast ? 'CONTRAST: HI' : 'CONTRAST: STD', ux(364), 1502, 328, 74, function () {
-      if (GB._applyHighContrast) GB._applyHighContrast(!GB._highContrast);
+      GB._applyHighContrast(!GB._highContrast);
       hcBtn.setLabel(GB._highContrast ? 'CONTRAST: HI' : 'CONTRAST: STD'); audioPlay('toggle', 'ny');
     }, C.btn);
     var trailsBtn = makeButton(this, 'trails', GB._trailsOff ? 'TRAILS: OFF' : 'TRAILS: ON', ux(716), 1502, 328, 74, function () {
-      if (GB._applyTrailsOff) GB._applyTrailsOff(!GB._trailsOff);
+      GB._applyTrailsOff(!GB._trailsOff);
       trailsBtn.setLabel(GB._trailsOff ? 'TRAILS: OFF' : 'TRAILS: ON'); audioPlay('toggle', 'ny');
     }, C.btn);
 
     if (blackoutUnlockedGet()) {
       makeButton(this, 'blackoutrun', 'BLACKOUT RUN', ux(540), 1588, 440, 68, function () {
         audioUnlock(); audioPlay('start', 'ny');
-        self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: false, blackoutMode: true, muted: audioMuted() });
+        self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: false, blackoutMode: true });
       }, 0x991b1b);
     }
     var hintY = blackoutUnlockedGet() ? 1656 : 1588;
     this.add.rectangle(ux(540), hintY, 720, 48, 0x050712, 0.86).setDepth(54);
-    textImage(this, 'hint', GEO.LAND ? 'ARROWS OR MOUSE MOVE, ENTER STARTS' : 'MOVE BAT: DRAG, MOUSE OR ARROWS', '#E8ECF4', 2, ux(540), hintY, 'D57');
+    textImage(this, 'hint', GEO.LAND ? 'ARROWS OR MOUSE MOVE, ENTER STARTS' : 'MOVE BAT: DRAG, MOUSE OR ARROWS', '#E8ECF4', 2, ux(540), hintY);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () { try { if (self.titleFw) self.titleFw.destroy(); } catch (e) {} });
     GB.Focus.attach(this, this.menuItems, function () { return !self.guideOpen; });
@@ -5730,17 +5251,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   EndScene.prototype.create = function (data) {
     setupCamera(this);
     data = data || {};
-    if (GB._installTestHook) GB._installTestHook();
     this.menuItems = [];
     var self = this, win = !!data.win;
     musicSet(win ? 'win' : 'title');
 
     this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x060812, 1).setDepth(0);
     var bgKey = 'bg-' + (win ? 'asia' : data.era || 'ny');   // a lost run ends where the lights went out
-    if (!hasTex(this, bgKey)) bgKey = null;
-    if (bgKey) {
-      coverImage(this, bgKey);
-    }
+    if (hasTex(this, bgKey)) coverImage(this, bgKey);
     // V6: Bright celebratory win screen (0.18 light scrim on win vs 0.56 on blackout)
     this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x050712, win ? 0.18 : 0.56).setDepth(2);
 
@@ -5756,24 +5273,23 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     // Huge celebratory title banner
     var titleBg = this.add.rectangle(GEO.CX, 224, 960, 124, 0x060914, win ? 0.72 : 0.85).setDepth(49);
     titleBg.setStrokeStyle(5, win ? 0xffd93d : 0xff4d6d, 1);
-    textImage(this, 'endtitle', win ? '100% CLEAN GRID!' : 'BLACKOUT', win ? '#52FFB8' : '#FF4D6D', 6, GEO.CX, 224, 'D57', '#000000');
+    textImage(this, 'endtitle', win ? '100% CLEAN GRID!' : 'BLACKOUT', win ? '#52FFB8' : '#FF4D6D', 6, GEO.CX, 224, '#000000');
 
     // Clean translucent stat card
     var statCard = this.add.rectangle(GEO.CX, 505, 840, 344, 0x070a14, win ? 0.72 : 0.84).setDepth(49);
     statCard.setStrokeStyle(4, win ? 0x38e8ff : 0x64748b, 0.92);
-    textImage(this, 'endscore', 'SCORE ' + GB.fmt(data.score || 0), '#FFFFFF', 5, GEO.CX, 392, 'D57', '#000000');
-    textImage(this, 'endshare', 'CLEAN SHARE ' + (data.share || 0) + '%', '#FFD93D', 4, GEO.CX, 480, 'D57', '#000000');
-    textImage(this, 'endcombo', 'BEST VOLLEY ' + GB.fmt(data.bestVolley || 0), '#38E8FF', 3, GEO.CX, 558, 'D57', '#000000');
-    textImage(this, 'endbest', 'HIGH SCORE ' + GB.fmt(data.best || bestGet()), '#E2E8F0', 3, GEO.CX, 626, 'D57', '#000000');
+    textImage(this, 'endscore', 'SCORE ' + GB.fmt(data.score || 0), '#FFFFFF', 5, GEO.CX, 392, '#000000');
+    textImage(this, 'endshare', 'CLEAN SHARE ' + (data.share || 0) + '%', '#FFD93D', 4, GEO.CX, 480, '#000000');
+    textImage(this, 'endcombo', 'BEST VOLLEY ' + GB.fmt(data.bestVolley || 0), '#38E8FF', 3, GEO.CX, 558, '#000000');
+    textImage(this, 'endbest', 'HIGH SCORE ' + GB.fmt(data.best || bestGet()), '#E2E8F0', 3, GEO.CX, 626, '#000000');
 
     // V6: Six BIG phone-readable stage grade tiles (era code + scale-4 grade letter)
     var grades = data.grades || {};
-    var ERA_SHORT = { ny: 'NY', niagara: 'NI', denmark: 'DK', europe: 'EU', vietnam: 'VN', asia: 'AS' };
     var GRADE_COL = { S: '#FFD93D', A: '#52FFB8', B: '#38E8FF', C: '#F97316' };
     var GRADE_BG = { S: 0x3b2c06, A: 0x0b3528, B: 0x0e2a45, C: 0x3b1d12 };
-    var cleared = clearedErasGet();
     var cardW = 148, cardH = 144, gap = 16;
     var rowW = 6 * cardW + 5 * gap, startX = GEO.CX - rowW / 2 + cardW / 2;
+    var cleared = clearedErasGet();
     for (var gi = 0; gi < ORDER.length; gi++) {
       var eid = ORDER[gi], gVal = grades[eid] || (cleared.indexOf(eid) >= 0 ? 'A' : '-');
       var cx = startX + gi * (cardW + gap), cy = 842;
@@ -5781,8 +5297,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       var borderInt = parseInt(borderHex.slice(1), 16) || 0x64748b;
       var tile = this.add.rectangle(cx, cy, cardW, cardH, GRADE_BG[gVal] || 0x111827, 0.92).setDepth(50);
       tile.setStrokeStyle(4, borderInt, 1);
-      textImage(this, 'gr_e_' + eid, ERA_SHORT[eid] || eid.slice(0, 2).toUpperCase(), '#E2E8F0', 3, cx, cy - 38, 'D57', '#000000');
-      textImage(this, 'gr_v_' + eid, gVal, borderHex, 5, cx, cy + 20, 'D57', '#000000');
+      textImage(this, 'gr_e_' + eid, GB.ERA_CODES[eid], '#E2E8F0', 3, cx, cy - 38, '#000000');
+      textImage(this, 'gr_v_' + eid, gVal, borderHex, 5, cx, cy + 20, '#000000');
     }
 
     (data.cards || []).forEach(function (c, i, all) {
@@ -5790,11 +5306,11 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     });
 
     makeButton(this, 'again', 'PLAY AGAIN', GEO.CX, 1170, 640, 108, function () {
-      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, blackoutMode: !!data.blackoutMode, muted: audioMuted() });
+      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, blackoutMode: !!data.blackoutMode });
     }, 0x15803d);
     if (win || blackoutUnlockedGet()) {
       makeButton(this, 'blackoutrun', 'BLACKOUT RUN', GEO.CX, 1308, 640, 104, function () {
-        audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: false, blackoutMode: true, muted: audioMuted() });
+        audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: false, blackoutMode: true });
       }, 0x991b1b);
     }
     makeButton(this, 'title', 'TITLE', GEO.CX, (win || blackoutUnlockedGet()) ? 1444 : 1308, 640, 104, function () {
@@ -5808,7 +5324,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       unlimitedLives: !!data.unlimitedLives, balls: 0, drops: 0, dropIds: [],
       enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [], boss: null, challenge: null,
       weapons: [], fusion: null, surge: 0, blackoutMode: !!data.blackoutMode,
-      blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), guideOpen: false, postcardEra: null
+      blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), guideOpen: false
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () { try { if (self.endFw) self.endFw.destroy(); } catch (e) {} });
@@ -5900,7 +5416,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     objects.push(scene.add.rectangle(cx, 960, GEO.W, GEO.H, 0x04060c, 0.78).setDepth(D).setInteractive());
     var frame = scene.add.rectangle(cx, 930, 860, 1060, 0x0b0e18, 0.98).setDepth(D + 1);
     frame.setStrokeStyle(5, 0xffd93d, 1); objects.push(frame);
-    objects.push(UI.textImage(scene, 'pausetitle', 'PAUSED', '#FFD93D', 7, cx, 510, 'D57', '#000000').setDepth(D + 2));
+    objects.push(UI.textImage(scene, 'pausetitle', 'PAUSED', '#FFD93D', 7, cx, 510, '#000000').setDepth(D + 2));
     function add(label, text, y, cb, fill) {
       var b = UI.makeButton(scene, label, text, cx, y, 620, 92, cb, fill, D + 2);
       items.push({ btn: b, cb: cb });
@@ -5914,7 +5430,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       actions.calm(); calm.setLabel(scene.calmMode ? 'CALM: ON' : 'CALM: OFF');
     });
     add('p_quit', 'QUIT TO TITLE', 1240, actions.quit, 0x7f1d1d);
-    objects.push(UI.textImage(scene, 'pausehint', 'ARROWS AND ENTER, P RESUMES', '#BCBCBC', 2, cx, 1390, 'D57').setDepth(D + 2));
+    objects.push(UI.textImage(scene, 'pausehint', 'ARROWS AND ENTER, P RESUMES', '#BCBCBC', 2, cx, 1390).setDepth(D + 2));
     var focus = attach(scene, items, function () { return !scene.guideOpen; });
     return {
       refreshSound: function () { sound.setLabel(UI.audioMuted() ? 'SOUND: OFF' : 'SOUND: ON'); },
@@ -5932,8 +5448,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     var rows = [['ARROWS', 'MOVE'], ['SHIFT', 'SLOW'], ['SPACE', 'SURGE'], ['P', 'PAUSE'], ['G', 'GUIDE'], ['M', 'SOUND'], ['F', 'FULL SCREEN']];
     var objs = [], x = GEO.FX0 - 36 - 200;
     rows.forEach(function (r, i) {
-      objs.push(UI.textImage(scene, 'lk' + i, r[0], '#FFD93D', 4, x, 620 + i * 120, 'D57').setDepth(90));
-      objs.push(UI.textImage(scene, 'la' + i, r[1], '#D6DCE8', 3, x, 666 + i * 120, 'D57').setDepth(90));
+      objs.push(UI.textImage(scene, 'lk' + i, r[0], '#FFD93D', 4, x, 620 + i * 120).setDepth(90));
+      objs.push(UI.textImage(scene, 'la' + i, r[1], '#D6DCE8', 3, x, 666 + i * 120).setDepth(90));
     });
     var shownFor = '';
     return { update: function () {   // only while the game is paused
@@ -6243,10 +5759,9 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, UI = GB.UI;
+  var GEO = GB.GEO, UI = GB.UI, clamp = GB.clamp;
   var MW = 0x3d8bff, MULT = 0xff4152;
 
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   GB.fmt = function (n) {
     n = Math.round(n);
     if (n >= 1e7) return (n / 1e6).toFixed(1) + 'M';
@@ -6405,7 +5920,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       put(live.mode, s.muted ? 'MUTED' : s.calm ? 'CALM' : s.blackoutMode ? 'BLACKOUT' : GB.Look.STYLE[s.eraId].label);
     }
     showCards([]);
-    return { update: update, payout: payout, settle: settle, lost: lost, bump: bump, showCards: showCards, destroy: function () { texts.length = 0; } };
+    return { update: update, payout: payout, settle: settle, lost: lost, bump: bump, showCards: showCards };
   }
 
   // ---------- callouts: one main lane between wall and bat, plus small pops where things happen ----------
@@ -6445,7 +5960,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       });
     }
     function clear() { life = 0; main.setVisible(false); pops.forEach(function (p) { p.life = 0; p.t.setVisible(false); }); }
-    return { show: show, showPop: showPop, update: update, clear: clear, destroy: clear };
+    return { show: show, showPop: showPop, update: update, clear: clear };
   }
 
   GB.Hud = { create: createHUD, createCallouts: createCallouts };
@@ -6656,7 +6171,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, CFG = GB.CONFIG, ERAS = GB.ERAS, UI = GB.UI;
+  var GEO = GB.GEO, CFG = GB.CONFIG, UI = GB.UI, clamp = GB.clamp;
   var P = (GB.PlayBalls = {});
 
   var MIN_CLIMB = 0.34;     // |vy| is never under this share of the speed (20 degrees), so no ball can stay level
@@ -6671,7 +6186,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     for (var sum = 0, i = log.length - 1; i > 0; i--) { sum += log[i].dt; if (sum >= 0.08) { log.splice(0, i - 1); break; } }
     this.batFlick = sum > 0.02 ? (this.batX - log[0].x) / Math.max(0.06, sum) : 0;
   };
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   // Runs once a frame, after wind, sine, portals, turbines and bosses have had their say.
   P.keepClimbing = function (b) {
@@ -6887,13 +6401,12 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, CFG = GB.CONFIG, ERAS = GB.ERAS, ORDER = GB.ERA_ORDER, UI = GB.UI;
+  var GEO = GB.GEO, CFG = GB.CONFIG, ERAS = GB.ERAS, ORDER = GB.ERA_ORDER, UI = GB.UI, clamp = GB.clamp;
   var gameRef = null, lastState = null, pendingActions = [];
 
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function isProd() { try { return !!(window.location && /[?&]prod=1(&|$)/.test(window.location.search || '')); } catch (e) { return false; } }
   function rankForCombo(c) {
-    var ranks = GB.COMBO_RANKS || [], label = '';
+    var ranks = GB.COMBO_RANKS, label = '';
     for (var i = 0; i < ranks.length; i++) if (c >= ranks[i].min) label = ranks[i].label;
     return label;
   }
@@ -6903,32 +6416,31 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       scene: 'TitleScene', era: 'ny', eraIndex: 0, stageBeat: 'wall',
       share: 0, lives: CFG.lives, score: 0, combo: 0, bestCombo: 0, comboRank: '',
       grades: {}, balls: 0, drops: 0, dropIds: [], enemies: 0, enemyIds: [],
-      calmMode: UI.calmDefault(), unlimitedLives: !!GB._unlimitedLives, muted: UI.audioMuted(),
+      calmMode: false, unlimitedLives: !!GB._unlimitedLives, muted: UI.audioMuted(),
       bricksRemaining: 0, fps: 0, activeEffects: [], batX: GEO.CX,
       boss: null, challenge: null, weapons: [], fusion: null, particles: 0,
       rippedOpen: false, musicPlaying: false, shaking: false,
       surge: 0, reserveId: null, highContrast: !!GB._highContrast, trailsOff: !!GB._trailsOff,
       blackoutMode: false, blackoutUnlocked: UI.blackoutUnlockedGet(), clearedEras: UI.clearedErasGet(),
-      lastToast: null, guideOpen: false, postcardEra: null,
+      lastToast: null, guideOpen: false,
       volley: { mw: 0, mult: 1, hits: 0 }, demand: GB.DEMAND.ny, banked: 0, bestVolley: 0, lastPayout: 0, sweep: 0, cards: [], cardPick: null
     };
   }
   function activePlay() { var p = GB._playScene; try { return (p && p.scene && p.scene.isActive()) ? p : null; } catch (e) { return null; } }
   function patchLastState(fields) { if (lastState) lastState = Object.assign({}, lastState, fields); }
   function setLastState(fields) { lastState = Object.assign({}, lastState || defaultState(), fields); }
-  function ensurePlay() { try { if (gameRef) { gameRef.scene.stop('TitleScene'); gameRef.scene.stop('EndScene'); gameRef.scene.start('PlayScene', { calmMode: GB._calmMode, unlimitedLives: !!GB._unlimitedLives, muted: UI.audioMuted() }); } } catch (e) {} }
+  function ensurePlay() { try { if (gameRef) { gameRef.scene.stop('TitleScene'); gameRef.scene.stop('EndScene'); gameRef.scene.start('PlayScene', { calmMode: GB._calmMode, unlimitedLives: !!GB._unlimitedLives }); } } catch (e) {} }
   function queueOrRun(fn) { var p = activePlay(); if (p) { fn(p); return; } pendingActions.push(fn); ensurePlay(); }
   function applyHighContrast(flag) {
-    GB._highContrast = !!flag; CFG.highContrast = !!flag; if (GB.Render && GB.Render.setHighContrast) GB.Render.setHighContrast(!!flag);
-    patchLastState({ highContrast: !!flag }); var p = activePlay(); if (p) { p.highContrast = !!flag; p.getState(); }
+    GB._highContrast = !!flag; patchLastState({ highContrast: !!flag }); var p = activePlay(); if (p) { p.highContrast = !!flag; p.getState(); }
   }
   function applyTrailsOff(flag) {
-    GB._trailsOff = !!flag; CFG.trailsOff = !!flag; patchLastState({ trailsOff: !!flag });
+    GB._trailsOff = !!flag; patchLastState({ trailsOff: !!flag });
     var p = activePlay(); if (p) { p.trailsOff = !!flag; p.getState(); }
   }
   function applyCalmMode(flag) {
     GB._calmMode = !!flag; patchLastState({ calmMode: !!flag }); var p = activePlay();
-    if (p) { p.calmMode = !!flag; if (p.fireworks) p.fireworks.setCalm(!!flag); if (flag) { p.shakeTimer = 0; p.slowMoTimer = 0; p.hitStopTimer = 0; } p.getState(); }
+    if (p) { p.calmMode = !!flag; p.fireworks.setCalm(!!flag); if (flag) { p.shakeTimer = 0; p.slowMoTimer = 0; p.hitStopTimer = 0; } p.getState(); }
   }
 
   function installTestHook() {
@@ -6944,10 +6456,9 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       loseLife: function () { queueOrRun(function (p) { p.testLoseLife(); }); },
       winBoss: function () { queueOrRun(function (p) { p.testWinBoss(); }); },
       setUnlimitedLives: function (flag) { GB._unlimitedLives = !!flag; var p = activePlay(); if (p) { p.unlimitedLives = !!flag; p.getState(); } },
-      setShare: function (val) { queueOrRun(function (p) { p.share = clamp(+val || 0, 0, 100); p.getState(); }); },
       setBatX: function (x) { queueOrRun(function (p) { p.testSetBatX(x); }); },
       openGuide: function () { queueOrRun(function (p) { p.openGuide(); }); },
-      closeGuide: function () { var p = activePlay(); if (p) p.closeGuide(); else { if (GB.Overlays) GB.Overlays.closeGuide(); } },
+      closeGuide: function () { var p = activePlay(); if (p) p.closeGuide(); else GB.Overlays.closeGuide(); },
       triggerSurge: function () { var p = activePlay(); if (!p) { queueOrRun(function (q) { if (q.world) q.world.triggerSurge(); }); return false; } var r = !!(p.world && p.world.triggerSurge()); p.getState(); return r; },
       stashDrop: function (dropId) { var p = activePlay(); if (!p) { queueOrRun(function (q) { if (q.world) q.world.stashDrop(dropId); }); return false; } var r = !!(p.world && p.world.stashDrop(dropId)); p.getState(); return r; },
       releaseReserve: function () { var p = activePlay(); if (!p) { queueOrRun(function (q) { if (q.world) q.world.releaseReserve(); }); return false; } var r = p.world ? p.world.releaseReserve() : false; p.getState(); return r; },
@@ -6955,9 +6466,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       setTrailsOff: applyTrailsOff,
       setCalmMode: applyCalmMode,
       setMuted: UI.audioSetMuted,
-      unlockBlackout: function () { UI.blackoutUnlock(); patchLastState({ blackoutUnlocked: true }); var p = activePlay(); if (p) p.getState(); },
-      startBlackout: function () { try { if (gameRef) { gameRef.scene.stop('TitleScene'); gameRef.scene.stop('EndScene'); gameRef.scene.start('PlayScene', { calmMode: GB._calmMode, unlimitedLives: false, blackoutMode: true, muted: UI.audioMuted() }); } } catch (e) {} return true; },
-      dismissPostcard: function () { var p = activePlay(); if (p) p.dismissPostcard(); else { if (GB.Overlays) GB.Overlays.dismissPostcard(); } },
       fireWeapon: function (id) { queueOrRun(function (p) { p.fireWeapon(id); }); },
       startChallenge: function () { queueOrRun(function (p) { p.lives = Math.max(p.lives, 3); p.startChallengeBeat(); }); },
       startBoss: function () { queueOrRun(function (p) { p.lives = Math.max(p.lives, 3); p.startBossBeat(); }); },
@@ -6975,7 +6483,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     };
   }
 
-  GB._installTestHook = installTestHook;
   GB._patchLastState = patchLastState;
   GB._setLastState = setLastState;
   GB._applyHighContrast = applyHighContrast;
@@ -6991,24 +6498,23 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     UI.setupCamera(this);
     data = data || {};
     var self = this;
-    this.calmMode = data.calmMode != null ? !!data.calmMode : UI.calmDefault();
+    this.calmMode = !!data.calmMode;
     GB._calmMode = this.calmMode;
     this.blackoutMode = !!data.blackoutMode;
     this.unlimitedLives = data.unlimitedLives != null ? !!data.unlimitedLives : !!GB._unlimitedLives;
     if (this.blackoutMode) this.unlimitedLives = false;
     GB._unlimitedLives = this.unlimitedLives;
-    this.highContrast = GB._highContrast != null ? !!GB._highContrast : !!CFG.highContrast;
-    this.trailsOff = GB._trailsOff != null ? !!GB._trailsOff : !!CFG.trailsOff;
-    if (data.muted != null) UI.audioSetMuted(!!data.muted);
+    this.highContrast = !!GB._highContrast;
+    this.trailsOff = !!GB._trailsOff;
 
-    this.paused = false; this.pauseMenu = null; this.guideOpen = false; this.postcardEra = null; this.lastToast = null;
+    this.paused = false; this.pauseMenu = null; this.guideOpen = false; this.lastToast = null;
     this.eraId = 'ny'; this.stageBeat = 'wall'; this.rippedOpen = false;
     this.score = 0; this.lives = this.blackoutMode ? 3 : CFG.lives; this.share = ERAS.ny.shareStart;
     this.combo = 0; this.bestCombo = 0; this.grades = {};
-    this.eraTimer = 0; this.eraLivesLost = 0; this.tearing = false; this.ended = false;
+    this.eraTimer = 0; this.eraLivesLost = 0; this.ended = false;
     this._pendingWin = false; this._pendingEnd = false; this._endedScene = false;
     this.fps = 60; this.batX = GEO.CX; this.batW = GEO.BAT_W; this.batSquash = 0;
-    this.balls = []; this._flashTimes = []; this.aimTimer = 0; this.aimBall = null;
+    this.balls = []; this.aimTimer = 0; this.aimBall = null;
     this.shakeTimer = 0; this.shakeMag = 0; this.hitStopTimer = 0; this.slowMoTimer = 0; this.camPunch = 0;
     this.rocketDropGuaranteed = false; this.batShockTimer = 0; this.halos = null;
 
@@ -7027,7 +6533,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       var sideW = GEO.FX0 - 36;
       [sideW / 2, GEO.W - sideW / 2].forEach(function (x) { self.add.rectangle(x, 1056, sideW, 1728, 0x05070d, 0.4).setDepth(4); });
     }
-    this.dockImg = null;
     this.hud = GB.Hud.create(this);
     this.fireworks = GB.Fireworks.createEngine(this, { depth: 34, lightDepth: 4, calm: this.calmMode });
     this.callouts = GB.Hud.createCallouts(this);
@@ -7077,7 +6582,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       spawnBossDrop: function (id, x, y) { if (self.world) self.world.spawnDrop(id, x, y, { guaranteed: true }); },
       onHazardHitBat: function () {
         self.triggerShake(0.014, 180); self.batSquash = 1.0;
-        self.batShockTimer = 3.2; self.eraHazardsHit = (self.eraHazardsHit || 0) + 1;
+        self.batShockTimer = 3.2;
         self.showCallout('SHOCKWAVE - BAT SHRUNK!', '#FF4D6D');
       },
       onPartBroken: function (x, y, opts) { self.charge(80, true, 4, opts && opts.ball); if (self.gainBall(x, y, 3)) self.callouts.showPop('NEW BALL', x, y, '#52FFB8', 'ball'); if (!self.calmMode) self.hitStopTimer = 0.06; },
@@ -7122,12 +6627,11 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
           if (!self.weapons.getFusion()) self.showCallout(text.split(' - ')[1], d.color);
           self.fireworks.burst(self.batX, GEO.BAT_Y - 30, { type: 'ring', color: parseInt(d.color.slice(1), 16), scale: 1.7 });
           if (!self.calmMode) { self.hitStopTimer = 0.08; self.triggerShake(0.01, 160); }
-        } else if (GB.Overlays && GB.Overlays.showToast) GB.Overlays.showToast(self, text, fam);
+        } else GB.Overlays.showToast(self, text, fam);
         self.getState();
       }
     });
 
-    this.world.resetRunState();
     this.world.buildWall('ny');
     this.eraBrickTotal = this.world.initialCount || 1;
     UI.musicSet('classic');
@@ -7151,10 +6655,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
     this._onWinPointerMove = function (e) {
       if (e.pointerType === 'touch' || self.ended || self.paused || self.guideOpen || self.holding || self.mouseParked(e.clientX)) return;
-      var canvas = gameRef && gameRef.canvas;
-      if (!canvas) return;
-      var rect = canvas.getBoundingClientRect();
-      if (!rect || rect.width <= 0) return;
+      var rect = gameRef.canvas.getBoundingClientRect();
+      if (rect.width <= 0) return;
       var gx = GEO.CX + ((e.clientX - rect.left) / rect.width - 0.5) * GEO.VW;
       var slick = self.world && self.world.enemies.some(function (en) { return en.type === 'slick'; });
       gx = GEO.CX + (gx - GEO.CX) * (slick ? CFG.slickFriction : 1);
@@ -7177,22 +6679,17 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () {
       self.getState();
-      try { self.input.off(Phaser.Input.Events.POINTER_DOWN, self._onPointerDown); } catch (e) {}
-      try { self.input.off(Phaser.Input.Events.POINTER_MOVE, self._onPointerMove); } catch (e) {}
-      try { self.input.off(Phaser.Input.Events.POINTER_UP, self._onPointerUp); } catch (e) {}
-      try { window.removeEventListener('pointermove', self._onWinPointerMove); } catch (e) {}
-      try { window.removeEventListener('pointerdown', self._onWinPointerDown); } catch (e) {}
+      window.removeEventListener('pointermove', self._onWinPointerMove);
+      window.removeEventListener('pointerdown', self._onWinPointerDown);
       try { if (self.fireworks) self.fireworks.destroy(); } catch (e) {}
       try { if (self.weapons) self.weapons.destroy(); } catch (e) {}
       try { if (self.bosses) self.bosses.destroy(); } catch (e) {}
       try { if (self.challenges) self.challenges.destroy(); } catch (e) {}
       try { if (self.stage) self.stage.destroy(); } catch (e) {}
-      try { if (self.callouts) self.callouts.destroy(); } catch (e) {}
       if (GB._playScene === self) GB._playScene = null;
     });
 
     GB._playScene = this;
-    installTestHook();
     this.getState();
     pendingActions.splice(0, pendingActions.length).forEach(function (fn) { try { fn(self); } catch (e) {} });
   };
@@ -7265,7 +6762,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     if (c === 'KeyF') { GB.Focus.toggleFullscreen(); return; }
     if (c === 'KeyM') { this.toggleMute(); return; }
     if (this.pauseMenu) { if (c === 'KeyP' || c === 'Escape') this.closePause(); return; }
-    if (this.postcardEra || this.guideOpen) return;
+    if (this.guideOpen) return;
     if (c === 'KeyP' || c === 'Escape') this.openPause();
     else if (c === 'KeyG') this.openGuide();
     else if (c === 'Space') this.pressSurgeOrReserve();
@@ -7277,12 +6774,12 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     if (this.pauseMenu) this.pauseMenu.refreshSound();
   };
   PlayScene.prototype.openPause = function () {
-    if (this.pauseMenu || this.ended || this.guideOpen || this.postcardEra) return;
+    if (this.pauseMenu || this.ended || this.guideOpen) return;
     var self = this;
     this.paused = true;
     this.pauseMenu = GB.Focus.openPause(this, {
       resume: function () { self.closePause(); },
-      restart: function () { self.scene.start('PlayScene', { calmMode: self.calmMode, unlimitedLives: self.unlimitedLives, blackoutMode: self.blackoutMode, muted: UI.audioMuted() }); },
+      restart: function () { self.scene.start('PlayScene', { calmMode: self.calmMode, unlimitedLives: self.unlimitedLives, blackoutMode: self.blackoutMode }); },
       guide: function () { self.openGuide(); },
       sound: function () { self.toggleMute(); },
       calm: function () { applyCalmMode(!self.calmMode); },
@@ -7336,48 +6833,41 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
 
   PlayScene.prototype.resetRun = function () {
     if (GB._playScene === this) GB._playScene = null;
-    this.scene.restart({ calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, blackoutMode: !!this.blackoutMode, muted: UI.audioMuted() });
+    this.scene.restart({ calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives, blackoutMode: !!this.blackoutMode });
   };
   PlayScene.prototype.openGuide = function () {
     if (this.guideOpen) return;
     var self = this;
     this.guideOpen = true; this.paused = true;
-    if (GB.Overlays && GB.Overlays.openGuide) GB.Overlays.openGuide(this, function () { self.paused = !!self.pauseMenu; self.guideOpen = false; self.getState(); });
+    GB.Overlays.openGuide(this, function () { self.paused = !!self.pauseMenu; self.guideOpen = false; self.getState(); });
     this.getState();
   };
   PlayScene.prototype.closeGuide = function () {
-    if (GB.Overlays) GB.Overlays.closeGuide();
+    GB.Overlays.closeGuide();
     this.paused = !!this.pauseMenu; this.guideOpen = false; this.getState();
-  };
-  PlayScene.prototype.dismissPostcard = function () {
-    if (GB.Overlays) GB.Overlays.dismissPostcard();
-    this.postcardEra = null; this._postcardDoneAt = Date.now(); this.getState();
   };
   PlayScene.prototype.pressSurgeOrReserve = function () {
     if (this.holding) return;
-    var r = false;
-    if (this.world && (this.world.surge || 0) >= (CFG.surgeNeed || 3)) r = this.world.triggerSurge();
-    else if (this.world && this.world.reserveId) r = this.world.releaseReserve();
+    if (this.world.surge >= CFG.surgeNeed) this.world.triggerSurge();
+    else this.world.releaseReserve();
     this.getState();
-    return r;
   };
 
   PlayScene.prototype.startChallengeBeat = function () {
     if (this.ended || this.waitArt(GB.Assets.eraKeys(this.eraId), this.startChallengeBeat)) return;
     if (this.eraId === 'ny' && !this.rippedOpen) this.ripOpen();
-    this.stageBeat = 'challenge'; this.eraChallengeWon = false;
+    this.stageBeat = 'challenge';
     if (this.weapons) this.weapons.resetAll();
     this.pruneBallsTo(1);
     if (this.bosses) this.bosses.clear();
-    if (this.world) { this.world.clearWallOnly(); if (this.world.clearDropsOnly) this.world.clearDropsOnly(); }
+    this.world.clearWallOnly(); this.world.clearDropsOnly();
     UI.musicSet('challenge');
-    if (this.callouts && this.callouts.clear) this.callouts.clear();
+    this.callouts.clear();
     if (this.challenges) this.challenges.startChallenge(this.eraId);
     this.getState();
   };
   PlayScene.prototype.onChallengeComplete = function (cid, won) {
     if (this.ended) return;
-    this.eraChallengeWon = !!won;
     if (won) { this.charge(100, true, 5); if (this.weapons) this.weapons.startFrenzy(CFG.frenzySec || 4.5); }
     this.bankVolley(1, true);
     this.startBossBeat(!!won);
@@ -7385,13 +6875,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   PlayScene.prototype.startBossBeat = function (keepFrenzy) {
     if (this.ended || this.waitArt(GB.Assets.eraKeys(this.eraId).concat(GB.Assets.bossKey(this.eraId)), function () { this.startBossBeat(keepFrenzy); })) return;
     if (this.eraId === 'ny' && !this.rippedOpen) this.ripOpen();
-    this.stageBeat = 'boss'; this.bossHazardHits = 0;
+    this.stageBeat = 'boss';
     if (!keepFrenzy && this.weapons) this.weapons.resetAll();
     this.pruneBallsTo(1);
     if (this.challenges) this.challenges.clear();
-    if (this.world) { this.world.clearWallOnly(); if (this.world.clearDropsOnly) this.world.clearDropsOnly(); }
+    this.world.clearWallOnly(); this.world.clearDropsOnly();
     UI.musicSet('boss');
-    if (this.callouts && this.callouts.clear) this.callouts.clear();
+    this.callouts.clear();
     if (this.bosses) this.bosses.startBoss(this.eraId);
     if (this.world) this.world.spawnDrop('rockets', GEO.CX, 820, { guaranteed: true });
     this.getState();
@@ -7476,7 +6966,6 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     if (win) { this.share = 100; UI.clearedErasAdd(this.eraId); UI.blackoutUnlock(); }
     UI.bestSet(this.score);
     UI.audioPlay(win ? 'win' : 'gameover', this.eraId);
-    try { if (this.hud && this.hud.destroy) this.hud.destroy(); } catch (e) {}
     this.hud = null;
     lastState = this.buildState('EndScene');
     this.scene.start('EndScene', {
@@ -7484,22 +6973,21 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       lives: this.lives, best: UI.bestGet(), bestCombo: this.bestCombo, bestVolley: this.bestVolley, grades: this.grades,
       cards: this.cards.map(function (c) { return { id: c.id, lvl: c.lvl }; }),
       calmMode: this.calmMode, unlimitedLives: !!this.unlimitedLives,
-      blackoutMode: !!this.blackoutMode, muted: UI.audioMuted()
+      blackoutMode: !!this.blackoutMode
     });
   };
 
   PlayScene.prototype.switchEra = function (nextId) {
-    if (!ERAS[nextId]) return false;
     var era = ERAS[nextId];
     GB.Look.ensureEra(this, nextId);
-    if (this.world) this.world.releaseChains();
+    this.world.clearEnemies('chain');
     if (this.bosses) this.bosses.clear();
     if (this.challenges) this.challenges.clear();
     if (this.weapons) this.weapons.resetAll();
-    if (this.callouts && this.callouts.clear) this.callouts.clear();
+    this.callouts.clear();
 
     this.eraId = nextId; this.stageBeat = 'wall'; this.share = era.shareStart;
-    this.eraTimer = 0; this.eraLivesLost = 0; this.eraHazardsHit = 0; this.eraChallengeWon = false; this.batShockTimer = 0; this.tearing = false;
+    this.eraTimer = 0; this.eraLivesLost = 0; this.batShockTimer = 0;
     if (nextId !== 'ny') this.rippedOpen = true;
 
     this.stage.applyEra(nextId, nextId === 'ny' && !this.rippedOpen);
@@ -7511,13 +6999,12 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     this.startDemand(nextId);
     this.fireworks.setEra(nextId); this.weapons.setEra(nextId);
     var scanKey = 'scan_' + nextId;
-    this.scan.setVisible(UI.hasTex(this, scanKey));
+    this.scan.setVisible(GB.hasTex(this, scanKey));
     if (this.scan.visible) this.scan.setTexture(scanKey);
     UI.audioPlay('tear', nextId);
     UI.musicSet((nextId === 'ny' && !this.rippedOpen) ? 'classic' : 'wall');
     this.showCallout(era.name.toUpperCase(), '#FFD93D');
     GB.Assets.eraBegan(nextId);
-    return true;
   };
   // Frame, buttons and screen effects of an era
   PlayScene.prototype.skinEra = function (era) {
@@ -7534,20 +7021,18 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     for (var i = 0; i < this.halos.length; i++) { var b = this.balls[i]; this.halos[i].setVisible(!!b); if (b) this.halos[i].setPosition(b.x, b.y).setAlpha(b.power ? 1 : 0.6); }
   };
   PlayScene.prototype.triggerTear = function (nextEraId) {
-    if (this.ended || this.tearing) return false;
+    if (this.ended) return false;
     var next = nextEraId && ERAS[nextEraId] ? nextEraId : this.nextEraId();
     if (!next || next === this.eraId) return false;
     if (this.waitArt(GB.Assets.eraKeys(next), function () { this.triggerTear(next); })) return true;
     UI.clearedErasAdd(this.eraId);
-    this.tearing = true;
     this.switchEra(next);
-    this.tearing = false;
-    GB.EraFrame.transition(this, next, this.calmMode, function () {});
+    GB.EraFrame.transition(this, next, this.calmMode);
     return true;
   };
   PlayScene.prototype.jumpEra = function (eraId) {
     if (!ERAS[eraId]) return false;
-    this.ended = false; this.tearing = false; this.lives = Math.max(this.lives, CFG.lives || 3);
+    this.ended = false; this.lives = Math.max(this.lives, CFG.lives || 3);
     if (this.weapons) this.weapons.resetAll();
     if (this.bosses) this.bosses.clear();
     if (this.challenges) this.challenges.clear();
@@ -7590,28 +7075,23 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     var want = Math.round(GEO.BAT_W * this.batScale() * (brown ? 0.65 : 1));
     if (want !== this.batW) {
       this.batW = want;
-      if (this.bat && this.bat.setDisplaySize) this.bat.setDisplaySize(want, GEO.BAT_H);
       this.batX = this.clampBatX(this.batX);
     }
     if (this.dimRect) this.dimRect.setVisible(!!brown).setAlpha(brown ? (this.calmMode ? 0.14 : 0.28) : 0);
     if (this.batSquash > 0) this.batSquash = Math.max(0, this.batSquash - dt * 8);
-    if (this.bat) {
-      this.bat.x = this.batX;
-      var sq = this.calmMode ? 0 : this.batSquash;
-      this.bat.y = GEO.BAT_Y + sq * 9;
-      if (this.bat.setDisplaySize) this.bat.setDisplaySize(this.batW * (1 + sq * 0.12), GEO.BAT_H * (1 - sq * 0.2));
-    }
+    var sq = this.calmMode ? 0 : this.batSquash;
+    this.bat.setPosition(this.batX, GEO.BAT_Y + sq * 9).setDisplaySize(this.batW * (1 + sq * 0.12), GEO.BAT_H * (1 - sq * 0.2));
   };
 
   PlayScene.prototype.update = function (time, delta) {
     if (this._endedScene) return;
-    var nowWall = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    var nowWall = performance.now();
     var wallMs = this._lastWallMs ? (nowWall - this._lastWallMs) : (delta || 16);
     this._lastWallMs = nowWall;
     var realDelta = Math.max(delta || 16, wallMs);
     this._throttled = realDelta > 24;
-    if (UI.checkResolutionFallback) UI.checkResolutionFallback(this, wallMs);
-    if (this.fireworks && this.fireworks.reportFrameMs) this.fireworks.reportFrameMs(realDelta);
+    UI.checkResolutionFallback(this, wallMs);
+    this.fireworks.reportFrameMs(realDelta);
     // Prevent positive-feedback spiral under CPU throttle by capping simulation dt
     var rawDt = Math.min(realDelta / 1000, realDelta > 26 ? 0.02 : 0.033);
     if (realDelta > 0) this.fps = this.fps ? (this.fps * 0.88 + (1000 / Math.max(8, realDelta)) * 0.12) : 60;
@@ -7622,19 +7102,16 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
     if (this._pendingWin) { this._pendingWin = false; this.doEnd(true); return; }
     if (this._pendingEnd) { this._pendingEnd = false; this.doEnd(false); return; }
 
-    var cam = this.cameras && this.cameras.main;
-    if (cam) {
-      var cb = UI.getCameraBaseScroll ? UI.getCameraBaseScroll() : { x: 0, y: 0, zoom: 1.0 };
-      if (this.shakeTimer > 0 && !this.calmMode) {
-        this.shakeTimer = Math.max(0, this.shakeTimer - rawDt);
-        var px = this.shakeMag * 900 * (this.shakeTimer > 0 ? 1 : 0);
-        cam.setScroll(cb.x + (Math.random() - 0.5) * px, cb.y + (Math.random() - 0.5) * px);
-      } else { this.shakeTimer = 0; this.shakeMag = 0; cam.setScroll(cb.x, cb.y); }
-      if (this.camPunch > 0 && !this.calmMode) {
-        this.camPunch = Math.max(0, this.camPunch - rawDt * 0.18);
-        cam.setZoom(cb.zoom * (1 + this.camPunch));
-      } else { this.camPunch = 0; cam.setZoom(cb.zoom); }
-    }
+    var cam = this.cameras.main, cb = UI.getCameraBaseScroll();
+    if (this.shakeTimer > 0 && !this.calmMode) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - rawDt);
+      var px = this.shakeMag * 900 * (this.shakeTimer > 0 ? 1 : 0);
+      cam.setScroll(cb.x + (Math.random() - 0.5) * px, cb.y + (Math.random() - 0.5) * px);
+    } else { this.shakeTimer = 0; this.shakeMag = 0; cam.setScroll(cb.x, cb.y); }
+    if (this.camPunch > 0 && !this.calmMode) {
+      this.camPunch = Math.max(0, this.camPunch - rawDt * 0.18);
+      cam.setZoom(cb.zoom * (1 + this.camPunch));
+    } else { this.camPunch = 0; cam.setZoom(cb.zoom); }
 
     if (this.cardPick) {   // the game waits while a card is chosen
       this.updatePick(rawDt);
@@ -7703,15 +7180,13 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       this.aimGfx.clear().setVisible(false);
     }
 
-    if (this.hud && this.hud.update) {
+    if (this.hud) {
       this.hud.update({
-        score: this.score, share: this.share, lives: this.lives, unlimitedLives: !!this.unlimitedLives,
+        score: this.score, lives: this.lives, unlimitedLives: !!this.unlimitedLives,
         eraId: this.eraId, calm: this.calmMode, muted: UI.audioMuted(),
         surge: this.world ? (this.world.surge || 0) : 0, surgeMax: CFG.surgeNeed || 3,
         reserveId: this.world ? (this.world.reserveId || null) : null,
-        blackoutMode: !!this.blackoutMode, highContrast: !!this.highContrast,
-        combo: this.combo, comboRank: rankForCombo(this.combo),
-        fusion: this.weapons ? this.weapons.getFusion() : null,
+        blackoutMode: !!this.blackoutMode,
         stageBeat: this.stageBeat, classic: (this.eraId === 'ny' && !this.rippedOpen), time: this.eraTimer,
         sweep: this.sweepTimer, wave: this.world ? this.world.waveIndex : 1, bossHp: this.bosses ? this.bosses.hpShare() : null
       }, rawDt);
@@ -7745,7 +7220,7 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
       highContrast: !!this.highContrast, trailsOff: !!this.trailsOff,
       blackoutMode: !!this.blackoutMode, blackoutUnlocked: UI.blackoutUnlockedGet(),
       clearedEras: UI.clearedErasGet(), lastToast: this.lastToast || null,
-      paused: !!this.paused, guideOpen: !!this.guideOpen, postcardEra: this.postcardEra || null
+      paused: !!this.paused, guideOpen: !!this.guideOpen
     });
   };
 
@@ -7769,17 +7244,8 @@ window.GB=window.GB||{};window.GB.ART={"title":"art/title.webp?v=b433784a84","ti
   };
   PlayScene.prototype.testLoseLife = function () { this.loseLife(); this.getState(); if (this._pendingEnd) { this._pendingEnd = false; this.doEnd(false); } return this.lives; };
   PlayScene.prototype.testWinBoss = function () { this.ended = true; this.share = 100; this.doEnd(true); };
-  PlayScene.prototype.flashAllowed = function () {
-    if (this.calmMode) return false;
-    var now = Date.now();
-    this._flashTimes = this._flashTimes.filter(function (t) { return now - t < 1000; });
-    if (this._flashTimes.length >= (CFG.maxFlashesPerSec || 3)) return false;
-    this._flashTimes.push(now); return true;
-  };
 
-  GB._calmMode = UI.calmDefault();
-  GB._unlimitedLives = !!GB._unlimitedLives;
-  try { if (!document.getElementById('game')) { var gd = document.createElement('div'); gd.id = 'game'; document.body.appendChild(gd); } } catch (e) {}
+  GB._calmMode = GB._unlimitedLives = false;
   var gameConfig = {
     type: Phaser.AUTO, width: Math.round(GEO.VW * GEO.SCALE), height: GEO.H * GEO.SCALE, backgroundColor: '#060812', parent: 'game',
     render: { antialias: true, antialiasGL: false, stencil: false, maxLights: 4, maxTextures: 1, skipUnreadyShaders: true, powerPreference: 'high-performance' },

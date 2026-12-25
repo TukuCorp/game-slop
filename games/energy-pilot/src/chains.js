@@ -39,6 +39,5 @@
       });
     };
     W.clearChains = function () { queue = []; };
-    W.chainsLive = function () { return queue.length > 0; };
   } };
 })();

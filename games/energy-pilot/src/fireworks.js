@@ -9,17 +9,15 @@
   var MAX_PARTICLES = 420;
   var MAX_RINGS = 24;
   var MAX_LIGHTS = 8;
-  var PI2 = Math.PI * 2;
+  var PI2 = Math.PI * 2, rand = GB.rand;
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-  function rand(a, b) { return a + Math.random() * (b - a); }
 
   // Pack all 5 firework sprites into ONE CanvasTexture atlas ('fw_atlas') so WebGL batches every firework in 1 draw call!
   function ensureTextures(scene) {
-    if (!scene || !scene.textures || !scene.textures.createCanvas) return;
     if (scene.textures.exists('fw_atlas')) return;
     var tex = scene.textures.createCanvas('fw_atlas', 256, 128);
-    var ctx = tex.context || (tex.canvas && tex.canvas.getContext('2d'));
+    var ctx = tex.context;
     if (!ctx) return;
     ctx.clearRect(0, 0, 256, 128);
 
@@ -76,7 +74,6 @@
   function createEngine(scene, opts) {
     opts = opts || {};
     ensureTextures(scene);
-    var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
     var depthBase = opts.depth != null ? opts.depth : 34;
     var lightDepth = opts.lightDepth != null ? opts.lightDepth : 4;
 
@@ -95,7 +92,7 @@
       sp.setDepth(depth);
       sp.setVisible(false);
       sp.setActive(false);
-      if (sp.setBlendMode) sp.setBlendMode(ADD);
+      sp.setBlendMode(Phaser.BlendModes.ADD);
       return sp;
     }
 
@@ -123,6 +120,8 @@
       });
     }
 
+    function kill(o) { o.alive = false; o.sp.setVisible(false).setActive(false); }
+
     function reportFrameMs(ms) {
       var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       var wall = lastWallMs ? (now - lastWallMs) : (ms || 16.7);
@@ -136,15 +135,10 @@
         var targetKill = activeCount - 30;
         var killed = 0;
         for (var i = 0; i < MAX_PARTICLES && killed < targetKill; i++) {
-          if (particles[i].alive) { particles[i].alive = false; particles[i].sp.setVisible(false).setActive(false); killed++; }
+          if (particles[i].alive) { kill(particles[i]); killed++; }
         }
         activeCount = Math.max(0, activeCount - killed);
-        for (var r = 0; r < MAX_RINGS; r++) {
-          if (rings[r].alive) { rings[r].alive = false; rings[r].sp.setVisible(false).setActive(false); }
-        }
-        for (var l = 0; l < MAX_LIGHTS; l++) {
-          if (lights[l].alive) { lights[l].alive = false; lights[l].sp.setVisible(false).setActive(false); }
-        }
+        rings.concat(lights).forEach(function (o) { if (o.alive) kill(o); });
         pendingSub.length = 0;
       }
     }
@@ -437,12 +431,7 @@
         var p = particles[i];
         if (!p.alive) continue;
         p.life -= dt;
-        if (p.life <= 0) {
-          p.alive = false;
-          p.sp.setVisible(false);
-          p.sp.setActive(false);
-          continue;
-        }
+        if (p.life <= 0) { kill(p); continue; }
         count++;
         var f = Math.pow(p.drag, dragPow);
         p.vx *= f;
@@ -463,7 +452,7 @@
         var rg = rings[r];
         if (!rg.alive) continue;
         rg.life -= dt;
-        if (rg.life <= 0) { rg.alive = false; rg.sp.setVisible(false).setActive(false); continue; }
+        if (rg.life <= 0) { kill(rg); continue; }
         count++;
         var rt = 1 - rg.life / rg.maxLife;
         var ease = 1 - (1 - rt) * (1 - rt);
@@ -475,7 +464,7 @@
         var lt = lights[l];
         if (!lt.alive) continue;
         lt.life -= dt;
-        if (lt.life <= 0) { lt.alive = false; lt.sp.setVisible(false).setActive(false); continue; }
+        if (lt.life <= 0) { kill(lt); continue; }
         var ltT = 1 - lt.life / lt.maxLife;
         lt.sp.setScale(lt.scale0 + (lt.scale1 - lt.scale0) * ltT);
         lt.sp.setAlpha(lt.alpha0 * (1 - ltT));
@@ -483,20 +472,7 @@
       activeCount = count;
     }
 
-    function clear() {
-      pendingSub.length = 0;
-      for (var i = 0; i < MAX_PARTICLES; i++) { particles[i].alive = false; particles[i].sp.setVisible(false).setActive(false); }
-      for (var r = 0; r < MAX_RINGS; r++) { rings[r].alive = false; rings[r].sp.setVisible(false).setActive(false); }
-      for (var l = 0; l < MAX_LIGHTS; l++) { lights[l].alive = false; lights[l].sp.setVisible(false).setActive(false); }
-      activeCount = 0;
-    }
-
-    function destroy() {
-      clear();
-      for (var i = 0; i < MAX_PARTICLES; i++) { try { particles[i].sp.destroy(); } catch (e) {} }
-      for (var r = 0; r < MAX_RINGS; r++) { try { rings[r].sp.destroy(); } catch (e) {} }
-      for (var l = 0; l < MAX_LIGHTS; l++) { try { lights[l].sp.destroy(); } catch (e) {} }
-    }
+    function destroy() { particles.concat(rings, lights).forEach(function (o) { o.sp.destroy(); }); }
 
     // Early eras throw square sparks; the soft backdrop light stays as it is
     function setEra(era) {
@@ -508,11 +484,8 @@
       setEra: setEra,
       burst: burst,
       trail: trail,
-      ring: spawnRing,
-      light: spawnBackdropLight,
       reportFrameMs: reportFrameMs,
       update: update,
-      clear: clear,
       destroy: destroy,
       setCalm: function (flag) { calm = !!flag; },
       getCount: function () { return activeCount; },

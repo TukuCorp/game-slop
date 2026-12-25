@@ -38,27 +38,7 @@
   function pickTrackFor(intensity) {
     discoverTracks();
     if (!trackOrder.length) return null;
-    if (intensity === 'win') {
-      for (var w = 0; w < trackOrder.length; w++) {
-        if (/finale|win|victory|end/i.test(trackOrder[w])) return trackOrder[w];
-      }
-    }
-    if (intensity === 'boss' || intensity === 'frenzy') {
-      for (var i = 0; i < trackOrder.length; i++) {
-        if (/boss|intense|fever|high/i.test(trackOrder[i])) return trackOrder[i];
-      }
-      return trackOrder[trackOrder.length - 1];
-    }
-    if (intensity === 'challenge') {
-      for (var j = 0; j < trackOrder.length; j++) {
-        if (/battle|action|fever|main|mid/i.test(trackOrder[j])) return trackOrder[j];
-      }
-      return trackOrder[Math.min(1, trackOrder.length - 1)];
-    }
-    for (var m = 0; m < trackOrder.length; m++) {
-      if (/drive|main|wall|theme|loop|base|ny/i.test(trackOrder[m])) return trackOrder[m];
-    }
-    return trackOrder[0];
+    return { boss: 'music-boss', win: 'music-finale' }[intensity] || 'music-drive';
   }
 
   function stopAllAudio() {
@@ -78,7 +58,7 @@
         var ctx = GB.Audio && GB.Audio.getContext ? GB.Audio.getContext() : null;
         if (!ctx || ctx.state !== 'running') return;
         var t = ctx.currentTime + 0.01;
-        var fast = (currentIntensity === 'boss' || currentIntensity === 'frenzy');
+        var fast = currentIntensity === 'boss';
         var o = ctx.createOscillator(), g = ctx.createGain();
         o.type = fast ? 'sawtooth' : 'triangle';
         var freq = BASS[grooveStep % BASS.length] * (fast ? 1.122 : 1.0);
@@ -122,8 +102,8 @@
       el.src = GB.Assets.music(key);
     }
     try {
-      el.volume = muted ? 0 : (currentIntensity === 'boss' || currentIntensity === 'frenzy' ? 0.34 : BASE_VOL);
-      el.playbackRate = currentIntensity === 'frenzy' ? 1.08 : (currentIntensity === 'boss' ? 1.04 : 1.0);
+      el.volume = muted ? 0 : (currentIntensity === 'boss' ? 0.34 : BASE_VOL);
+      el.playbackRate = currentIntensity === 'boss' ? 1.04 : 1.0;
       if (el.paused) {
         var p = el.play();
         if (p && p.catch) p.catch(function () {});
@@ -133,7 +113,7 @@
 
   function setIntensity(level) {
     currentIntensity = level || 'wall';
-    playing = (level !== 'stop');
+    playing = true;
     if (unlocked) applyPlayback();
   }
 
@@ -155,9 +135,7 @@
     if (!muted && unlocked && playing) applyPlayback();
   }
 
-  function isMuted() { return muted; }
   function isPlaying() { return playing && !muted && currentIntensity !== 'classic'; }
-  function getTrackCount() { discoverTracks(); return trackOrder.length; }
 
   // A page nobody looks at plays nothing: the game stands still there, and phones would keep the music going
   document.addEventListener('visibilitychange', function () {
@@ -169,8 +147,6 @@
     unlock: unlock,
     setIntensity: setIntensity,
     setMuted: setMuted,
-    isMuted: isMuted,
-    isPlaying: isPlaying,
-    getTrackCount: getTrackCount
+    isPlaying: isPlaying
   };
 })();

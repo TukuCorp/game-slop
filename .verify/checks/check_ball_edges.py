@@ -15,7 +15,7 @@ RUN = """async (c) => {
   const p = GB._playScene, g = GB.GEO, sp = GB.CONFIG.ballSpeed, ms = c.ms || 16.7, dt = Math.min(ms / 1000, ms > 26 ? 0.02 : 0.033);
   GB._game.loop.sleep();
   p.unlimitedLives = true; p.rippedOpen = true; p.weapons.resetAll(); p.weapons.activate = () => {};
-  p.tearing = false; p.jumpEra(c.era); if (GB.Overlays) GB.Overlays.dismissPostcard(); p.postcardEra = null; p.paused = false; p.hitStopTimer = 0;
+  p.jumpEra(c.era); p.paused = false; p.hitStopTimer = 0;
   const noPick = () => { p.pendingPick = null; if (p.cardPick) p.closePick(null); };   // a card pick pauses play, which is not a stuck ball
   noPick();
   if (c.boss) { p.startBossBeat(); }

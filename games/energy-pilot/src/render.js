@@ -18,24 +18,9 @@
     }
     return out;
   }
-  function light(h, t) { return mixH(h, '#FFFFFF', t); }
   function shade(h, t) { return mixH(h, '#000000', t); }
-  function intColor(h) { var c = hexRgb(h); return (c[0] << 16) | (c[1] << 8) | c[2]; }
 
   function rect(ctx, x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
-  function vGrad(ctx, x, y, w, h, cols) {
-    if (ctx.createLinearGradient && cols.length > 1) {
-      var g = ctx.createLinearGradient(x, y, x, y + h);
-      for (var i = 0; i < cols.length; i++) g.addColorStop(i / (cols.length - 1), cols[i]);
-      ctx.fillStyle = g;
-    } else ctx.fillStyle = cols[0];
-    ctx.fillRect(x, y, w, h);
-  }
-  function poly(ctx, pts, col) {
-    ctx.fillStyle = col; ctx.beginPath();
-    for (var i = 0; i < pts.length; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]); }
-    ctx.closePath(); ctx.fill();
-  }
   function traceRR(ctx, x, y, w, h, r) {
     r = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -70,47 +55,23 @@
     ')': '.##..|...#.|....#|....#|....#|...#.|.##..'
   };
 
-  function fontFor(fontKey) {
-    if (fontKey && typeof fontKey === 'object') return fontKey;
-    if (fontKey && GB.DIGITS && GB.DIGITS[fontKey]) return GB.DIGITS[fontKey];
-    return (GB.DIGITS && GB.DIGITS.D57) || LETTERS;
-  }
-  function fontWidth(font) {
-    var s = (font && (font['0'] || font['%'])) || LETTERS.A;
-    return String(s).split('|')[0].length;
-  }
-  function glyphRows(font, ch) {
-    if (font && font[ch]) return font[ch];
-    if (LETTERS[ch]) return LETTERS[ch];
-    return null;
-  }
+  // Every glyph is 5 wide and 7 high
+  function glyphRows(ch) { return GB.DIGITS[ch] || LETTERS[ch] || null; }
   function drawGlyph(ctx, rowsStr, x, y, scale, col) {
-    if (!rowsStr) return;
     ctx.fillStyle = col;
-    var rows = String(rowsStr).split('|');
+    var rows = rowsStr.split('|');
     for (var r = 0; r < rows.length; r++) {
       var row = rows[r];
       for (var c = 0; c < row.length; c++) if (row.charAt(c) === '#') ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
     }
   }
-  function textWidth(text, fontKey, scale) {
-    var font = fontFor(fontKey), adv = (fontWidth(font) + 1) * (scale || 4);
-    var t = String(text == null ? '' : text).toUpperCase();
-    return t.length ? adv * t.length - (scale || 4) : 0;
-  }
-  function drawBitmapText(ctx, text, x, y, color, fontKey, scale, shadowColor) {
-    if (!ctx) return 0;
-    scale = scale || 4;
-    var font = fontFor(fontKey), adv = (fontWidth(font) + 1) * scale;
-    var t = String(text == null ? '' : text).toUpperCase();
+  function drawBitmapText(ctx, t, color, scale, shadowColor) {
     for (var i = 0; i < t.length; i++) {
-      var rows = glyphRows(font, t.charAt(i));
+      var rows = glyphRows(t.charAt(i)), gx = i * 6 * scale;
       if (!rows) continue;
-      var gx = x + i * adv;
-      if (shadowColor) drawGlyph(ctx, rows, gx + scale, y + scale, scale, shadowColor);
-      drawGlyph(ctx, rows, gx, y, scale, color || '#FFFFFF');
+      if (shadowColor) drawGlyph(ctx, rows, gx + scale, scale, scale, shadowColor);
+      drawGlyph(ctx, rows, gx, 0, scale, color);
     }
-    return t.length ? adv * t.length - scale : 0;
   }
 
   // Capsule cell is 144x96; inset shrinks the shape. Power-ups are a pill, penalties a spiked burst.
@@ -126,7 +87,6 @@
     }
     ctx.closePath();
   }
-  function setHighContrast(flag) { GB._highContrast = !!flag; return GB._highContrast; }
 
   function drawDrop(ctx, id) {
     var drop = GB.DROPS[id] || GB.DROPS.solar, fam = drop.family, look = GB.FAMILY[fam];
@@ -171,26 +131,14 @@
     rect(ctx, 484, 10, 56, 24, '#000000'); rect(ctx, 487, 13, 50, 18, '#FFB703');
   }
 
-  function ctxOf(tex) {
-    if (!tex) return null;
-    if (tex.context) return tex.context;
-    if (tex.canvas && tex.canvas.getContext) { try { return tex.canvas.getContext('2d'); } catch (e) { return null; } }
-    return null;
-  }
   function makeTex(scene, key, w, h, drawFn) {
-    if (scene.textures.exists && scene.textures.exists(key)) return scene.textures.get(key);
+    if (scene.textures.exists(key)) return;
     var tex = scene.textures.createCanvas(key, w, h);
-    var ctx = ctxOf(tex);
-    if (ctx) {
-      ctx.clearRect(0, 0, w, h);
-      if (drawFn) drawFn(ctx, tex);
-      if (tex.refresh) tex.refresh();
-    }
-    return tex;
+    drawFn(tex.context, tex);
+    tex.refresh();
   }
 
   function initTextures(scene) {
-    if (!scene || !scene.textures || !scene.textures.createCanvas) return;
     makeTex(scene, 'enemy_smog', 224, 96, drawSmog);
     makeTex(scene, 'enemy_train', 144, 120, drawTrain);
     makeTex(scene, 'enemy_slick', 224, 36, drawSlick);
@@ -198,49 +146,23 @@
     GB.EraFrame.bakeProps(scene);
   }
 
-  function makeTextTexture(scene, key, text, color, scale, fontKey, shadowCol) {
-    if (!scene || !scene.textures || !scene.textures.createCanvas) return key;
-    scale = scale || 4;
-    var font = fontFor(fontKey);
-    var t = String(text == null ? '' : text).toUpperCase();
-    var maxRows = 7;
-    for (var i = 0; i < t.length; i++) {
-      var r = glyphRows(font, t.charAt(i));
-      if (r) maxRows = Math.max(maxRows, String(r).split('|').length);
-    }
-    var pad = shadowCol ? scale * 2 : scale;
-    var w = Math.max(2, Math.ceil(textWidth(t, fontKey, scale) + pad));
-    var h = Math.max(2, maxRows * scale + pad);
-    var tex = scene.textures.exists(key) ? scene.textures.get(key) : null;
-    if (!tex) {
-      tex = scene.textures.createCanvas(key, w, h);
-    } else {
-      try {
-        if (tex.canvas) { if (tex.canvas.width !== w) tex.canvas.width = w; if (tex.canvas.height !== h) tex.canvas.height = h; }
-        if (typeof tex.setSize === 'function') tex.setSize(w, h);
-        else if (typeof tex.resize === 'function') tex.resize(w, h);
-      } catch (e) {}
-    }
-    var ctx = ctxOf(tex);
-    if (ctx) {
-      ctx.clearRect(0, 0, w, h);
-      drawBitmapText(ctx, t, 0, 0, color || '#FFFFFF', fontKey, scale, shadowCol || null);
-      if (tex.refresh) tex.refresh();
-    }
-    return key;
+  function makeTextTexture(scene, key, text, color, scale, shadowCol) {
+    var t = text.toUpperCase(), pad = shadowCol ? scale * 2 : scale;
+    var w = Math.max(2, (t.length ? (6 * t.length - 1) * scale : 0) + pad), h = 7 * scale + pad;
+    var tex = scene.textures.exists(key) ? scene.textures.get(key).setSize(w, h) : scene.textures.createCanvas(key, w, h);
+    tex.context.clearRect(0, 0, w, h);
+    drawBitmapText(tex.context, t, color, scale, shadowCol);
+    tex.refresh();
   }
 
   function drawAimPreview(gfx, x, y, vx, vy, highContrast) {
-    if (!gfx) return;
-    var GEO = GB.GEO || {};
-    var FX0 = GEO.FX0 || 36, FX1 = GEO.FX1 || 1044, FY0 = GEO.FY0 || 192, FY1 = GEO.FY1 || 1648, WALL_Y = GEO.WALL_Y || 280;
-    var hc = highContrast != null ? !!highContrast : !!GB._highContrast;
-    var len = Math.hypot(vx || 0, vy || 0);
+    var GEO = GB.GEO, FX0 = GEO.FX0, FX1 = GEO.FX1, FY0 = GEO.FY0, FY1 = GEO.FY1, WALL_Y = GEO.WALL_Y;
+    var len = Math.hypot(vx, vy);
     if (!len) return;
-    var dx = vx / len, dy = vy / len, px = +x || 0, py = +y || 0;
-    var r = hc ? 7 : 5, step = hc ? 48 : 56, bounces = 0, travelled = 0;
+    var dx = vx / len, dy = vy / len, px = x, py = y;
+    var r = highContrast ? 7 : 5, step = highContrast ? 48 : 56, bounces = 0, travelled = 0;
     while (travelled < 1500) {
-      gfx.fillStyle((Math.floor(travelled / step) % 2 === 0) ? 0xffffff : 0xffd93d, hc ? 1 : 0.9);
+      gfx.fillStyle((Math.floor(travelled / step) % 2 === 0) ? 0xffffff : 0xffd93d, highContrast ? 1 : 0.9);
       gfx.fillRect(px - r, py - r, r * 2, r * 2);
       var nx = px + dx * step, ny = py + dy * step;
       travelled += step;
@@ -254,12 +176,9 @@
 
   GB.Render = {
     initTextures: initTextures,
-    drawBitmapText: drawBitmapText,
     makeTextTexture: makeTextTexture,
     drawDrop: drawDrop,
-    glyphRows: function (ch) { return glyphRows(fontFor('D57'), ch); },
-    drawAimPreview: drawAimPreview,
-    setHighContrast: setHighContrast,
-    textWidth: textWidth
+    glyphRows: glyphRows,
+    drawAimPreview: drawAimPreview
   };
 })();

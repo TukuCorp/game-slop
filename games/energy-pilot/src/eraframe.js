@@ -139,15 +139,14 @@
   }
 
   // ---------- change of era: the field is walled up in the blocks of the new time, then they drop away. Bat and ball stay on top. ----------
-  function transition(scene, era, calm, onCovered) {
+  function transition(scene, era, calm) {
     var cols = GEO.LAND ? 16 : 8, w = (GEO.FX1 - GEO.FX0) / cols, h = GEO.FY1 - 228, key = 'wipe_' + era, k = draw(), rows = 9, blocks = [];
     k.canvasTex(scene, key, w, Math.ceil(h / rows), function (c) { drawButton(c, era, w, Math.ceil(h / rows), k.dark(GB.Look.COL[era].gas, 0.55)); });
-    var t = 0, half = calm ? 0.16 : 0.36, covered = false;
+    var t = 0, half = calm ? 0.16 : 0.36;
     for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) blocks.push({ s: scene.add.image(GEO.FX0 + (i + 0.5) * w, 0, key).setDepth(29).setVisible(false), y: 228 + (j + 0.5) * h / rows, late: calm ? 0 : (Math.abs(i - (cols - 1) / 2) / cols * 0.5 + (rows - 1 - j) / rows * 0.5) });
     function step(time, delta) {
       t += Math.min(delta, 40) / 1000;
       var closing = t < half, p = closing ? t / half : (t - half) / half;
-      if (!closing && !covered) { covered = true; onCovered(); }
       blocks.forEach(function (b) {
         var q = Math.max(0, Math.min(1, (p - b.late * 0.6) / 0.4));
         if (calm) b.s.setAlpha(closing ? q : 1 - q).setPosition(b.s.x, b.y).setVisible(true);

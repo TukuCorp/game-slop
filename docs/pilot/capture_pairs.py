@@ -37,8 +37,10 @@ with sync_playwright() as pw:
         for e in ('ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia'):
             if e != 'ny': call(f"jumpEra('{e}')")
             elif build == 'new': call('ripOpen()')
-            p.wait_for_timeout(300); call('dismissPostcard()')
-            p.wait_for_timeout(3000); call('dismissPostcard()'); p.wait_for_timeout(700)
+            for wait in (300, 3000):   # only the old build shows a postcard
+                p.wait_for_timeout(wait)
+                if build == 'old': call('dismissPostcard()')
+            p.wait_for_timeout(700)
             if build == 'old':
                 call("spawnDrop('wind')"); p.wait_for_timeout(700); shot(f'old-{e}')
                 continue

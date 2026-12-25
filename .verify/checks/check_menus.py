@@ -86,7 +86,6 @@ with sync_playwright() as pw:
     p.set_viewport_size({'width': 1280, 'height': 900})
     p.evaluate("() => { __GB_TEST__.setUnlimitedLives(true); __GB_TEST__.jumpEra('niagara'); }")
     p.wait_for_timeout(2500)
-    p.evaluate("() => __GB_TEST__.dismissPostcard()")
     p.wait_for_timeout(300)
     key(p, 'p')
     assert p.evaluate(S + '.paused'), 'could not pause in niagara'

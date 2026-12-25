@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, CFG = GB.CONFIG, ERAS = GB.ERAS, UI = GB.UI;
+  var GEO = GB.GEO, CFG = GB.CONFIG, UI = GB.UI, clamp = GB.clamp;
   var P = (GB.PlayBalls = {});
 
   var MIN_CLIMB = 0.34;     // |vy| is never under this share of the speed (20 degrees), so no ball can stay level
@@ -17,7 +17,6 @@
     for (var sum = 0, i = log.length - 1; i > 0; i--) { sum += log[i].dt; if (sum >= 0.08) { log.splice(0, i - 1); break; } }
     this.batFlick = sum > 0.02 ? (this.batX - log[0].x) / Math.max(0.06, sum) : 0;
   };
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   // Runs once a frame, after wind, sine, portals, turbines and bosses have had their say.
   P.keepClimbing = function (b) {
