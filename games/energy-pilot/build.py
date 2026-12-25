@@ -68,17 +68,13 @@ def clean_boss_rgba(im):
     return im
 
 
-def encode_img(path, max_w, max_h, q, rgba=False, exact_size=False, clean_boss=False):
+def encode_img(path, max_w, max_h, q, rgba=False, clean_boss=False):
     im = Image.open(path).convert('RGBA' if rgba else 'RGB')
     if clean_boss and rgba:
         im = clean_boss_rgba(im)
-    if exact_size and max_w and max_h:
-        if im.width != max_w or im.height != max_h:
-            im = im.resize((max_w, max_h), Image.LANCZOS)
-    elif max_w and max_h:
-        scale = min(max_w / im.width, max_h / im.height, 1.0)
-        if scale < 1.0:
-            im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.LANCZOS)
+    scale = min(max_w / im.width, max_h / im.height, 1.0)
+    if scale < 1.0:
+        im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.LANCZOS)
     buf = io.BytesIO()
     im.save(buf, 'WEBP', quality=q, method=4)
     return 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
@@ -89,23 +85,16 @@ def scale_atlas_json(atlas, sx, sy):
     if sx == 1.0 and sy == 1.0:
         return atlas
     out = json.loads(json.dumps(atlas))
-    frames = out.get('frames')
     def scale_rect(r):
         if isinstance(r, dict):
             if 'x' in r: r['x'] = int(round(r['x'] * sx))
             if 'y' in r: r['y'] = int(round(r['y'] * sy))
             if 'w' in r: r['w'] = max(1, int(round(r['w'] * sx)))
             if 'h' in r: r['h'] = max(1, int(round(r['h'] * sy)))
-    if isinstance(frames, dict):
-        for f in frames.values():
-            scale_rect(f.get('frame'))
-            scale_rect(f.get('spriteSourceSize'))
-            scale_rect(f.get('sourceSize'))
-    elif isinstance(frames, list):
-        for f in frames:
-            scale_rect(f.get('frame'))
-            scale_rect(f.get('spriteSourceSize'))
-            scale_rect(f.get('sourceSize'))
+    for f in out['frames'].values():
+        scale_rect(f.get('frame'))
+        scale_rect(f.get('spriteSourceSize'))
+        scale_rect(f.get('sourceSize'))
     if isinstance(out.get('meta'), dict) and isinstance(out['meta'].get('size'), dict):
         scale_rect(out['meta']['size'])
     return out
@@ -143,7 +132,7 @@ def encode_audio(path):
             try: os.remove(tmp_mp3)
             except OSError: pass
     raw = open(path, 'rb').read()
-    mime = 'audio/mpeg' if ext == '.mp3' else ('audio/ogg' if ext == '.ogg' else 'audio/wav')
+    mime = 'audio/mpeg' if ext == '.mp3' else 'audio/wav'
     return f'data:{mime};base64,' + base64.b64encode(raw).decode('ascii')
 
 
@@ -289,7 +278,7 @@ def write_web(phaser, game, art, atlases, local_art):
     where = {}
     for key, uri in art.items():
         kind, body = uri.split(';base64,')
-        ext = {'data:image/webp': 'webp', 'data:audio/mpeg': 'mp3', 'data:audio/ogg': 'ogg', 'data:audio/wav': 'wav'}[kind]
+        ext = {'data:image/webp': 'webp', 'data:audio/mpeg': 'mp3', 'data:audio/wav': 'wav'}[kind]
         where[key] = add(f'art/{key}.{ext}', base64.b64decode(body))
     srcs = [add('phaser.js', phaser.encode()), add('game.js', (data_js(where, atlases, local_art) + '\n' + game).encode())]
     # The title's picture comes down beside the scripts, not after they have run
