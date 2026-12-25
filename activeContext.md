@@ -172,3 +172,22 @@ Same script before and after, phone = slow 4G and a 4x slower processor.
 - `python -I -X utf8 ~/.claude/skills/verify/scripts/verify_run.py .verify/win-hunt.json --independence inline` -> `VERDICT: verified` (6 of 6). A second agent ran all checks, a touch bot and a keyboard bot won the game.
 - Failing before and after: `check_breakout_look.py` (looks for a sentence the brief no longer has), `check_ball_matters.py` (pacing limits), `test_game.py` S1/A6 (30 fps at 4x slower).
 - Open: not tried on a real phone.
+
+## 2026-12-25: slop audit of the game code
+
+Owner: less code with the same behaviour in `games/` and its build and check scripts; ship the low-risk findings, fix real bugs met on the way. Run files in `.coop/slop-audit/`.
+
+### Plan
+- [x] Read every source and check file, list findings, have a second agent try to refute each one
+- [x] G1 dead code, G2 guards for cases that cannot happen, G3 doubles (`games/energy-pilot/src/`)
+- [x] G4 checks and build script: tests that cannot fail, dead parameters
+- [x] G5 bugs, each with a check that fails on the old build
+- [x] Review, verify (`.verify/slop-audit.json`), merge, push, look at the live page
+
+### Results
+- Game sources 7,745 to 7,208 lines. Commits c07d388 (cuts), 823c4ba (checks and build script), 51405a8 (bugs).
+- Cuts only: 48 of 48 pictures identical to 46d248f. With the bug fixes, the four end screens differ in the grade tiles, as meant.
+- Fixed: a frenzy draws all three lances; the end screen no longer grades eras this run did not reach; a finger moves the bat after the arrow keys; ring and storm-cell cooldowns count down once, play unchanged; the keyboard bot reports the real load error.
+- `check_ball_matters.py`, 18 full games per build: all finished, 16 lives lost on each. Quiet time misses its target on both (0.42 and 0.41 now, 0.45 and 0.42 before).
+- `test_game.py` "surge clears smog" can fail by chance on both builds: a coal brick broken by the surge may leak new smog. S1/A6 depends on how busy the laptop is.
+- Parked for Tung: thumb drag on phones, the reserve slot nothing fills, old `sketches/` copies and the 14 December art check, code only used without the real pictures, the turbine cooldown that runs three times too fast.
