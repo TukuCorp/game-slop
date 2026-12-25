@@ -117,9 +117,7 @@
     } }, GEO.CX, 960, GEO.VW, GEO.H, [key]).setDepth(1);
 
     return {
-      sprite: sh,
       setLit: function (v) { target = v; },
-      litShare: function () { return lit; },
       refit: function () { if (sh.width !== GEO.VW) sh.setSize(GEO.VW, GEO.H).setOrigin(0.5, 0.5); },   // the origin does not follow the size by itself
       surge: function (k) { kick = Math.max(kick, k); },   // the whole city brightens for a moment
       update: function (dt, x, y, z, calm) {

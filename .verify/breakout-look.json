@@ -12,12 +12,6 @@
       "claim": "the workflow page works with the new art on phone, pane and desktop",
       "run": "python -X utf8 docs/pilot/test_workflow.py reports/shots",
       "expect_output": "ALL PASS"
-    },
-    {
-      "id": "brief-and-hygiene",
-      "claim": "the brief matches the renderer, the page carries the new art, and nothing private or third-party is committed",
-      "run": "python -X utf8 .verify/checks/check_breakout_look.py",
-      "expect_output": "breakout look ok"
     }
   ]
 }

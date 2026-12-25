@@ -63,7 +63,7 @@
     objects.push(scene.add.rectangle(cx, 960, GEO.W, GEO.H, 0x04060c, 0.78).setDepth(D).setInteractive());
     var frame = scene.add.rectangle(cx, 930, 860, 1060, 0x0b0e18, 0.98).setDepth(D + 1);
     frame.setStrokeStyle(5, 0xffd93d, 1); objects.push(frame);
-    objects.push(UI.textImage(scene, 'pausetitle', 'PAUSED', '#FFD93D', 7, cx, 510, 'D57', '#000000').setDepth(D + 2));
+    objects.push(UI.textImage(scene, 'pausetitle', 'PAUSED', '#FFD93D', 7, cx, 510, '#000000').setDepth(D + 2));
     function add(label, text, y, cb, fill) {
       var b = UI.makeButton(scene, label, text, cx, y, 620, 92, cb, fill, D + 2);
       items.push({ btn: b, cb: cb });
@@ -77,7 +77,7 @@
       actions.calm(); calm.setLabel(scene.calmMode ? 'CALM: ON' : 'CALM: OFF');
     });
     add('p_quit', 'QUIT TO TITLE', 1240, actions.quit, 0x7f1d1d);
-    objects.push(UI.textImage(scene, 'pausehint', 'ARROWS AND ENTER, P RESUMES', '#BCBCBC', 2, cx, 1390, 'D57').setDepth(D + 2));
+    objects.push(UI.textImage(scene, 'pausehint', 'ARROWS AND ENTER, P RESUMES', '#BCBCBC', 2, cx, 1390).setDepth(D + 2));
     var focus = attach(scene, items, function () { return !scene.guideOpen; });
     return {
       refreshSound: function () { sound.setLabel(UI.audioMuted() ? 'SOUND: OFF' : 'SOUND: ON'); },
@@ -95,8 +95,8 @@
     var rows = [['ARROWS', 'MOVE'], ['SHIFT', 'SLOW'], ['SPACE', 'SURGE'], ['P', 'PAUSE'], ['G', 'GUIDE'], ['M', 'SOUND'], ['F', 'FULL SCREEN']];
     var objs = [], x = GEO.FX0 - 36 - 200;
     rows.forEach(function (r, i) {
-      objs.push(UI.textImage(scene, 'lk' + i, r[0], '#FFD93D', 4, x, 620 + i * 120, 'D57').setDepth(90));
-      objs.push(UI.textImage(scene, 'la' + i, r[1], '#D6DCE8', 3, x, 666 + i * 120, 'D57').setDepth(90));
+      objs.push(UI.textImage(scene, 'lk' + i, r[0], '#FFD93D', 4, x, 620 + i * 120).setDepth(90));
+      objs.push(UI.textImage(scene, 'la' + i, r[1], '#D6DCE8', 3, x, 666 + i * 120).setDepth(90));
     });
     var shownFor = '';
     return { update: function () {   // only while the game is paused

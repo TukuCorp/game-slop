@@ -4,11 +4,7 @@
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO;
-
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function rand(a, b) { return a + Math.random() * (b - a); }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
+  var GEO = GB.GEO, clamp = GB.clamp, rand = GB.rand, hasTex = GB.hasTex;
 
   function ensureWeaponTextures(scene) {
     if (!scene || !scene.textures || !scene.textures.createCanvas) return;
@@ -63,12 +59,11 @@
 
   function createSystem(scene, hooks) {
     ensureWeaponTextures(scene);
-    hooks = hooks || {};
     var gfx = scene.add.graphics().setDepth(35);
-    var batGfx = gfx; // Share one Graphics object to save a WebGL batch flush every frame!
     var wkey = 'weapons';   // the weapon pictures of the current era
-    function hasWpnFrame(name) { try { return hasTex(scene, 'weapons') && scene.textures.get('weapons').has(name); } catch (e) { return false; } }
+    function hasWpnFrame(name) { return hasTex(scene, 'weapons') && scene.textures.get('weapons').has(name); }
     var cannonL = null, cannonR = null, lanceL = null, lanceR = null, boltSp = null;
+    function hideAll(sprites) { sprites.forEach(function (s) { if (s) s.setVisible(false); }); }   // there are none before the first era is set
     function sprite(frame, w, h) { return scene.add.image(0, 0, wkey, frame).setDisplaySize(w, h).setDepth(36).setVisible(false); }
     function setEra(era) {
       if (!hasTex(scene, 'weapons')) return;   // only before the first weapon can be caught, see PlayScene.ripOpen
@@ -101,23 +96,11 @@
     var time = 0, ONCE = 99;   // one big strike per catch; only rockets and lances keep firing
     var WIDE = GEO.LAND ? 1.5 : 1;   // bricks are twice as wide there, so blasts have to be too
 
-    function fw() { return hooks.getFireworks ? hooks.getFireworks() : null; }
-    function bricks() { return hooks.getBricks ? hooks.getBricks() : []; }
-    function bat() { return hooks.getBatRect ? hooks.getBatRect() : { x: GEO.CX, y: GEO.BAT_Y, w: GEO.BAT_W, h: GEO.BAT_H }; }
-    function bossTarget() { return hooks.getBossHitbox ? hooks.getBossHitbox() : null; }
+    var fw = hooks.getFireworks, bricks = hooks.getBricks, bat = hooks.getBatRect, bossTarget = hooks.getBossHitbox;
+    var hitBoss = hooks.damageBoss, hitChallenge = hooks.hitChallenge, audio = hooks.playAudio, callout = hooks.callout, shake = hooks.shake;
     function hitBrick(b, dmg, shell, col) {
-      if (hooks.hitBrick) hooks.hitBrick(b, dmg, { force: true, ignoreCurtail: true, shell: shell, color: col });
+      hooks.hitBrick(b, dmg, { force: true, ignoreCurtail: true, shell: shell, color: col });
     }
-    function hitBoss(dmg, x, y) {
-      if (hooks.damageBoss) return hooks.damageBoss(dmg, x, y);
-      return false;
-    }
-    function hitChallenge(x, y, r) {
-      if (hooks.hitChallenge) hooks.hitChallenge(x, y, r);
-    }
-    function audio(ev) { if (hooks.playAudio) hooks.playAudio(ev); }
-    function callout(txt, col) { if (hooks.callout) hooks.callout(txt, col); }
-    function shake(amt, ms) { if (hooks.shake) hooks.shake(amt, ms); }
 
     function nearestTarget(x, y) {
       var bs = bricks();
@@ -142,9 +125,9 @@
       for (var i = 0; i < ids.length; i++) {
         if (ids[i] === newId) continue;
         var pair = [newId, ids[i]].sort().join('+');
-        var def = GB.FUSIONS && GB.FUSIONS[pair];
+        var def = GB.FUSIONS[pair];
         if (!def) {
-          def = { id: 'overdrive_' + pair.replace('+', '_'), name: 'OVERDRIVE FUSION', color: '#FF5EC4', shell: 'finale', desc: 'SUPER COMBO' };
+          def = { id: 'overdrive_' + pair.replace('+', '_'), name: 'OVERDRIVE FUSION', color: '#FF5EC4', shell: 'finale' };
         }
         if (!fusion || fusion.id !== def.id) {
           fusion = { id: def.id, name: def.name, color: def.color, shell: def.shell, timer: 6.5 };
@@ -254,7 +237,7 @@
         r: (powered ? 165 : 138) * WIDE, sprite: tsp, hitSet: new Set(),
         life: 2.2, maxLife: 2.2, phase: 0, powered: !!powered
       });
-      if (hooks.clearEnemies) hooks.clearEnemies('smog');
+      hooks.clearEnemies('smog');
     }
 
     function launchHydroWave(powered) {
@@ -273,16 +256,16 @@
         sprites: wSprites,
         hitSet: new Set()
       });
-      if (hooks.clearEnemies) hooks.clearEnemies('slick');
-      if (hooks.liftBalls) hooks.liftBalls();
+      hooks.clearEnemies('slick');
+      hooks.liftBalls();
       shake(0.008, 120);
     }
 
     function launchNuclearPlasma(powered) {
       var br = bat();
       audio('nuclearPulse');
-      if (hooks.clearEnemies) hooks.clearEnemies('train');
-      if (hooks.boostBallsNuclear) hooks.boostBallsNuclear(powered);
+      hooks.clearEnemies('train');
+      hooks.boostBallsNuclear(powered);
       var px = clamp(br.x, GEO.FX0 + 60, GEO.FX1 - 60);
       var sp = hasWpnFrame('plasma') ? scene.add.image(px, br.y - 52, wkey, 'plasma').setDepth(36) : scene.add.image(px, br.y - 52, 'wpn_plasma').setDepth(36);
       sp.setDisplaySize((powered ? 210 : 172) * WIDE, (powered ? 226 : 186) * WIDE);
@@ -312,7 +295,7 @@
           powered: !!powered, damaged: false
         });
       }
-      if (hooks.armGeoVent) hooks.armGeoVent();
+      hooks.armGeoVent();
       shake(0.011, 180);
     }
 
@@ -364,8 +347,8 @@
 
     function launchLinkLightning(powered) {
       var br = bat();
-      if (hooks.clearEnemies) hooks.clearEnemies('chain');
-      if (hooks.splitBalls) hooks.splitBalls();
+      hooks.clearEnemies('chain');
+      hooks.splitBalls();
       fireChainFrom(br.x - 64, br.y - 24, powered ? 9 : 7, powered);
     }
 
@@ -401,8 +384,18 @@
       audio('solarBeam');
     }
 
-    function activate(id, opts) {
-      opts = opts || {};
+    // One shot of a weapon, and the wait until its next
+    function fire(id, pow) {
+      if (id === 'rockets') { launchRocketSalvo(pow); timers.rockets = pow ? 1.3 : 1.7; }
+      else if (id === 'solar') { fireSolarTick(pow); timers.solar = pow ? 0.5 : 0.62; }
+      else if (id === 'wind') { launchTornado(pow); timers.wind = ONCE; }
+      else if (id === 'hydro') { launchHydroWave(pow); timers.hydro = ONCE; }
+      else if (id === 'nuclear') { launchNuclearPlasma(pow); timers.nuclear = ONCE; }
+      else if (id === 'geo') { launchGeoEruptions(pow); timers.geo = ONCE; }
+      else if (id === 'link') { launchLinkLightning(pow); timers.link = ONCE; }
+    }
+
+    function activate(id, keepOvercharge) {
       if (id === 'battery') {
         overcharged = true;
         callout('OVERCHARGE READY!', '#FFE066');
@@ -414,15 +407,15 @@
       }
       if (GB.WEAPON_IDS.indexOf(id) < 0) return;
 
-      var powered = !!opts.powered || overcharged;
-      if (overcharged && !opts.keepOvercharge) {
+      var powered = overcharged;
+      if (overcharged && !keepOvercharge) {
         overcharged = false;
         callout('SUPERCHARGED ' + id.toUpperCase() + '!', '#FFE066');
       }
       if (powered) overchargedIds[id] = true;
 
       var durations = { rockets: 4.8, solar: 4.4, wind: 4.2, hydro: 4.0, nuclear: 4.8, geo: 4.2, link: 4.2 };
-      var maxW = (GB.CONFIG && GB.CONFIG.maxActiveWeapons) || 2;
+      var maxW = GB.CONFIG.maxActiveWeapons || 2;
       var curKeys = Object.keys(active).filter(function (k) { return active[k] > 0 && k !== id; });
       while (curKeys.length >= maxW) {
         curKeys.sort(function (a, b) { return active[a] - active[b]; });
@@ -433,23 +426,14 @@
       active[id] = Math.max(active[id] || 0, (durations[id] || 4.4) + (powered ? 1.2 : 0));
       checkFusion(id);
 
-      // Immediate signature burst on activation (also guarantees check A4!)
-      if (id === 'rockets') { launchRocketSalvo(powered); timers.rockets = powered ? 1.3 : 1.7; }
-      else if (id === 'solar') { fireSolarTick(powered); timers.solar = powered ? 0.5 : 0.62; }
-      else if (id === 'wind') { launchTornado(powered); timers.wind = ONCE; }
-      else if (id === 'hydro') { launchHydroWave(powered); timers.hydro = ONCE; }
-      else if (id === 'nuclear') { launchNuclearPlasma(powered); timers.nuclear = ONCE; }
-      else if (id === 'geo') { launchGeoEruptions(powered); timers.geo = ONCE; }
-      else if (id === 'link') { launchLinkLightning(powered); timers.link = ONCE; }
+      fire(id, powered);   // the first one at once
     }
 
     function startFrenzy(sec) {
-      frenzyTimer = Math.max(frenzyTimer, sec || (GB.CONFIG.frenzySec || 4.5));
+      frenzyTimer = Math.max(frenzyTimer, sec);
       callout('FRENZY - SOLAR SALVO!', '#FF5EC4');
       audio('frenzy');
-      ['rockets', 'solar'].forEach(function (id) {
-        activate(id, { powered: false, keepOvercharge: true });
-      });
+      activate('rockets', true); activate('solar', true);
     }
 
     function updateRockets(dt) {
@@ -488,7 +472,7 @@
         if (!boom && bt && Math.abs(rk.x - bt.x) < bt.w * 0.45 && Math.abs(rk.y - bt.y) < bt.h * 0.45) boom = true;
         if (boom) {
           explodeRocket(rk);
-          try { if (rk.sprite) rk.sprite.destroy(); } catch (e) {}
+          if (rk.sprite) rk.sprite.destroy();
           rockets.splice(i, 1);
         }
       }
@@ -551,7 +535,7 @@
           tn.sprite.setRotation(Math.sin(tn.phase * 0.7) * 0.16);
           tn.sprite.setAlpha(Math.min(1, tn.life * 2));
         }
-        if (tn.life <= 0) { try { if (tn.sprite) tn.sprite.destroy(); } catch (e) {} tornadoes.splice(i, 1); }
+        if (tn.life <= 0) { if (tn.sprite) tn.sprite.destroy(); tornadoes.splice(i, 1); }
       }
       // Torn brick debris smashing into other bricks
       for (var di = debris.length - 1; di >= 0; di--) {
@@ -597,7 +581,7 @@
           if (f) f.burst(bt.x, w.y, { type: 'glitter', color: 0x38e8ff, scale: 1.4 });
         }
         if (w.y < GEO.FY0 + 20 || w.life <= 0) {
-          if (w.sprites) w.sprites.forEach(function (sp) { try { sp.destroy(); } catch (e) {} });
+          if (w.sprites) w.sprites.forEach(function (sp) { sp.destroy(); });
           waves.splice(i, 1);
         }
       }
@@ -650,7 +634,7 @@
           if (f) f.burst(pl.x, pl.y, { type: 'ring', color: 0xa3ff33, scale: 1.5 });
         }
         if (pl.life <= 0 || pl.y > GEO.FY1) {
-          try { if (pl.sprite) pl.sprite.destroy(); } catch (e) {}
+          if (pl.sprite) pl.sprite.destroy();
           plasmas.splice(i, 1);
         }
       }
@@ -684,7 +668,7 @@
             if (fusion && fusion.id === 'volcano_sky') launchRocketSalvo(false);
           }
           if (f && Math.random() < 0.55) f.trail(g.x + rand(-g.w * 0.35, g.w * 0.35), GEO.FY1 - rand(40, g.h), rand(-60, 60), -340, 0xff7b29, 0.9);
-          if (g.timer <= 0) { try { if (g.sprite) g.sprite.destroy(); } catch (e) {} geysers.splice(i, 1); }
+          if (g.timer <= 0) { if (g.sprite) g.sprite.destroy(); geysers.splice(i, 1); }
         }
       }
     }
@@ -694,10 +678,7 @@
       var hasAnything = ids.length > 0 || overcharged || frenzyTimer > 0 || tornadoes.length > 0 || debris.length > 0 || waves.length > 0 || geysers.length > 0 || bolts.length > 0 || embers.length > 0;
       if (!hasAnything) {
         if (gfx.visible) gfx.clear().setVisible(false);
-        if (cannonL && cannonL.visible) cannonL.setVisible(false);
-        if (cannonR && cannonR.visible) cannonR.setVisible(false);
-        if (lanceL && lanceL.visible) lanceL.setVisible(false);
-        if (lanceR && lanceR.visible) lanceR.setVisible(false);
+        hideAll([cannonL, cannonR, lanceL, lanceR]);
         return;
       }
       gfx.clear().setVisible(true);
@@ -705,8 +686,8 @@
 
       // 1. Bat weapon hardware visual upgrades!
       if (overcharged || frenzyTimer > 0) {
-        batGfx.lineStyle(5, frenzyTimer > 0 ? 0xff5ec4 : 0xffe066, 0.75 + 0.25 * Math.sin(time * 14));
-        batGfx.strokeRect(br.x - br.w / 2 - 8, br.y - br.h / 2 - 8, br.w + 16, br.h + 16);
+        gfx.lineStyle(5, frenzyTimer > 0 ? 0xff5ec4 : 0xffe066, 0.75 + 0.25 * Math.sin(time * 14));
+        gfx.strokeRect(br.x - br.w / 2 - 8, br.y - br.h / 2 - 8, br.w + 16, br.h + 16);
       }
       if (active.rockets > 0) {
         if (cannonL && cannonR) {
@@ -714,25 +695,22 @@
           cannonR.setPosition(br.x + br.w * 0.42, br.y - br.h * 0.5 - 16).setVisible(true);
         } else {
           [-br.w * 0.36, br.w * 0.36].forEach(function (ox) {
-            batGfx.fillStyle(0xff3864, 1);
-            batGfx.fillRect(br.x + ox - 12, br.y - br.h / 2 - 22, 24, 24);
-            batGfx.fillStyle(0xffd93d, 1);
-            batGfx.fillTriangle(br.x + ox - 12, br.y - br.h / 2 - 22, br.x + ox + 12, br.y - br.h / 2 - 22, br.x + ox, br.y - br.h / 2 - 38);
+            gfx.fillStyle(0xff3864, 1);
+            gfx.fillRect(br.x + ox - 12, br.y - br.h / 2 - 22, 24, 24);
+            gfx.fillStyle(0xffd93d, 1);
+            gfx.fillTriangle(br.x + ox - 12, br.y - br.h / 2 - 22, br.x + ox + 12, br.y - br.h / 2 - 22, br.x + ox, br.y - br.h / 2 - 38);
           });
         }
-      } else {
-        if (cannonL && cannonL.visible) cannonL.setVisible(false);
-        if (cannonR && cannonR.visible) cannonR.setVisible(false);
-      }
+      } else hideAll([cannonL, cannonR]);
       if (active.solar > 0) {
-        var sx = overchargedIds.solar ? [-92, 0, 92] : [-72, 72];
+        var sx = overchargedIds.solar || frenzyTimer > 0 ? [-92, 0, 92] : [-72, 72];
         if (lanceL && lanceR) {
           lanceL.setPosition(br.x - 72, br.y - br.h * 0.5 - 16).setVisible(true);
           lanceR.setPosition(br.x + 72, br.y - br.h * 0.5 - 16).setVisible(true);
         }
         sx.forEach(function (ox) {
           var lx = br.x + ox;
-          if (!lanceL) { batGfx.fillStyle(0xffd93d, 1); batGfx.fillRect(lx - 11, br.y - br.h / 2 - 19, 22, 22); }
+          if (!lanceL) { gfx.fillStyle(0xffd93d, 1); gfx.fillRect(lx - 11, br.y - br.h / 2 - 19, 22, 22); }
           // Twin blazing solar lances!
           gfx.lineStyle(52 + 10 * Math.sin(time * 30), 0xff9f1c, 0.32);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
@@ -741,33 +719,30 @@
           gfx.lineStyle(11, 0xffffff, 0.98);
           gfx.lineBetween(lx, br.y - 24, lx, GEO.FY0 + 20);
         });
-      } else {
-        if (lanceL && lanceL.visible) lanceL.setVisible(false);
-        if (lanceR && lanceR.visible) lanceR.setVisible(false);
-      }
+      } else hideAll([lanceL, lanceR]);
       if (active.link > 0) {
         [-br.w * 0.44, br.w * 0.44].forEach(function (ox) {
-          batGfx.lineStyle(4, 0x7ce8ff, 0.95);
-          batGfx.strokeRect(br.x + ox - 10, br.y - br.h / 2 - 24, 20, 20);
-          batGfx.fillStyle(0xffffff, 1);
-          batGfx.fillRect(br.x + ox - 4, br.y - br.h / 2 - 18, 8, 8);
+          gfx.lineStyle(4, 0x7ce8ff, 0.95);
+          gfx.strokeRect(br.x + ox - 10, br.y - br.h / 2 - 24, 20, 20);
+          gfx.fillStyle(0xffffff, 1);
+          gfx.fillRect(br.x + ox - 4, br.y - br.h / 2 - 18, 8, 8);
         });
       }
       if (active.wind > 0) {
-        batGfx.lineStyle(4, 0x52ffb8, 0.85);
-        batGfx.strokeRect(br.x - br.w * 0.3, br.y - br.h / 2 - 10, br.w * 0.6, 10);
+        gfx.lineStyle(4, 0x52ffb8, 0.85);
+        gfx.strokeRect(br.x - br.w * 0.3, br.y - br.h / 2 - 10, br.w * 0.6, 10);
       }
       if (active.hydro > 0) {
-        batGfx.fillStyle(0x38e8ff, 0.4);
-        batGfx.fillRect(br.x - br.w / 2 - 10, br.y - br.h / 2 - 4, br.w + 20, br.h + 8);
+        gfx.fillStyle(0x38e8ff, 0.4);
+        gfx.fillRect(br.x - br.w / 2 - 10, br.y - br.h / 2 - 4, br.w + 20, br.h + 8);
       }
       if (active.geo > 0) {
-        batGfx.fillStyle(0xff6b2b, 0.95);
-        batGfx.fillRect(br.x - 28, br.y - br.h / 2 - 10, 56, 10);
+        gfx.fillStyle(0xff6b2b, 0.95);
+        gfx.fillRect(br.x - 28, br.y - br.h / 2 - 10, 56, 10);
       }
       if (active.nuclear > 0) {
-        batGfx.fillStyle(0xa3ff33, 0.9);
-        batGfx.fillRect(br.x - 12, br.y - 12, 24, 24);
+        gfx.fillStyle(0xa3ff33, 0.9);
+        gfx.fillRect(br.x - 12, br.y - 12, 24, 24);
       }
 
       // 2. Tornadoes (skip heavy bars when painted tornado sprite is active)
@@ -867,15 +842,7 @@
         }
         var pow = !!overchargedIds[id] || frenzyTimer > 0;
         timers[id] -= dt;
-        if (timers[id] <= 0) {
-          if (id === 'rockets') { launchRocketSalvo(pow); timers.rockets = pow ? 1.3 : 1.7; }
-          else if (id === 'solar') { fireSolarTick(pow); timers.solar = pow ? 0.5 : 0.62; }
-          else if (id === 'wind') { launchTornado(pow); timers.wind = ONCE; }
-          else if (id === 'hydro') { launchHydroWave(pow); timers.hydro = ONCE; }
-          else if (id === 'nuclear') { launchNuclearPlasma(pow); timers.nuclear = ONCE; }
-          else if (id === 'geo') { launchGeoEruptions(pow); timers.geo = ONCE; }
-          else if (id === 'link') { launchLinkLightning(pow); timers.link = ONCE; }
-        }
+        if (timers[id] <= 0) fire(id, pow);
       });
 
       if (boltFlashTimer > 0) {
@@ -893,7 +860,7 @@
         if (sh.life <= 0) {
           var fsh = fw();
           if (fsh) fsh.burst(sh.x, sh.y, { type: sh.shell || 'peony', color: sh.color, scale: 1.05 });
-          try { if (sh.sprite) sh.sprite.destroy(); } catch (e) {}
+          if (sh.sprite) sh.sprite.destroy();
           shells.splice(si, 1);
         }
       }
@@ -913,21 +880,17 @@
     }
 
     function clearProjectiles() {
-      rockets.forEach(function (r) { try { if (r.sprite) r.sprite.destroy(); } catch (e) {} });
-      plasmas.forEach(function (p) { try { if (p.sprite) p.sprite.destroy(); } catch (e) {} });
-      tornadoes.forEach(function (t) { try { if (t.sprite) t.sprite.destroy(); } catch (e) {} });
-      geysers.forEach(function (g) { try { if (g.sprite) g.sprite.destroy(); } catch (e) {} });
-      waves.forEach(function (w) { if (w.sprites) w.sprites.forEach(function (sp) { try { sp.destroy(); } catch (e) {} }); });
-      shells.forEach(function (sh) { try { if (sh.sprite) sh.sprite.destroy(); } catch (e) {} });
-      if (cannonL) cannonL.setVisible(false);
-      if (cannonR) cannonR.setVisible(false);
-      if (lanceL) lanceL.setVisible(false);
-      if (lanceR) lanceR.setVisible(false);
-      if (boltSp) boltSp.setVisible(false);
+      rockets.forEach(function (r) { if (r.sprite) r.sprite.destroy(); });
+      plasmas.forEach(function (p) { if (p.sprite) p.sprite.destroy(); });
+      tornadoes.forEach(function (t) { if (t.sprite) t.sprite.destroy(); });
+      geysers.forEach(function (g) { if (g.sprite) g.sprite.destroy(); });
+      waves.forEach(function (w) { if (w.sprites) w.sprites.forEach(function (sp) { sp.destroy(); }); });
+      shells.forEach(function (sh) { if (sh.sprite) sh.sprite.destroy(); });
+      hideAll([cannonL, cannonR, lanceL, lanceR, boltSp]);
       boltFlashTimer = 0;
       rockets.length = 0; embers.length = 0; tornadoes.length = 0; debris.length = 0;
       waves.length = 0; plasmas.length = 0; geysers.length = 0; bolts.length = 0; shells.length = 0;
-      gfx.clear(); batGfx.clear();
+      gfx.clear();
     }
 
     function resetAll() {
@@ -937,12 +900,7 @@
 
     function destroy() {
       resetAll();
-      try { if (cannonL) cannonL.destroy(); } catch (e) {}
-      try { if (cannonR) cannonR.destroy(); } catch (e) {}
-      try { if (lanceL) lanceL.destroy(); } catch (e) {}
-      try { if (lanceR) lanceR.destroy(); } catch (e) {}
-      try { if (boltSp) boltSp.destroy(); } catch (e) {}
-      try { gfx.destroy(); } catch (e) {}
+      [cannonL, cannonR, lanceL, lanceR, boltSp, gfx].forEach(function (s) { if (s) s.destroy(); });
     }
 
     return {
@@ -950,14 +908,10 @@
       setEra: setEra,
       startFrenzy: startFrenzy,
       update: update,
-      clearProjectiles: clearProjectiles,
       resetAll: resetAll,
       destroy: destroy,
       getActiveIds: function () { return Object.keys(active).filter(function (k) { return active[k] > 0; }); },
-      getFusion: function () { return fusion ? fusion.name : null; },
-      isOvercharged: function () { return overcharged; },
-      isFrenzy: function () { return frenzyTimer > 0; },
-      getRocketCount: function () { return rockets.length; }
+      getFusion: function () { return fusion ? fusion.name : null; }
     };
   }
 

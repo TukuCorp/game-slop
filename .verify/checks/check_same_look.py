@@ -54,6 +54,7 @@ def shots(folder, layout):
             take(f"{era} boss", "__GB_TEST__.startBoss();", 80)
         take("card pick", "GB._playScene.queuePick(() => {});", 60)
         page.evaluate("() => GB._playScene.chooseCard(0)")
+        page.evaluate("() => localStorage.removeItem('gb_cleared_eras')")   # builds up to 46d248f gave an A here for eras of earlier runs
         take("win", "__GB_TEST__.winBoss();", 20)
         take("lost", "const g = __GB_TEST__; g.startGame(); __steps(3); GB._playScene.unlimitedLives = false; GB._playScene.ended = true; GB._playScene.doEnd(false);", 20)
         assert not errors, errors

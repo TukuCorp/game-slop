@@ -10,7 +10,6 @@
     return {
       shatter: function (brick, era, hot) {
         var key = 'bricks_' + era, frame = GB.Look.brickFrame(era, { type: brick.type, hp: 1, maxHp: 1, baseX: brick.baseX });
-        if (!scene.textures.get(key).has(frame)) return;
         for (var i = 0; i < CUTS; i++) {
           var p = pool[next], fx = (i % 2 + 0.5) / 2, fy = (Math.floor(i / 2) + 0.5) / 2; next = (next + 1) % POOL;
           p.sp.setTexture(key, frame); var w = p.sp.frame.width, h = p.sp.frame.height;

@@ -3,9 +3,8 @@
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, CFG = GB.CONFIG;
+  var GEO = GB.GEO, CFG = GB.CONFIG, clamp = GB.clamp;
 
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function typeFor(ch) {
     if (ch === 'O' || ch === 'o') return 'oil';
     if (ch === 'G' || ch === 'g') return 'gas';
@@ -18,21 +17,7 @@
     if (type === 'gas') return eraId === 'ny' ? 1 : 2;
     return 1;
   }
-  function typeColor(type) { return type === 'coal' ? 0x566078 : type === 'gas' ? 0xf97316 : type === 'furnace' ? 0xffb703 : 0x8b5cf6; }
-  function familyColor(fam) { return parseInt(GB.FAMILY[fam].fill.slice(1), 16); }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
-
-  function addSprite(scene, key, frame, x, y, dw, dh, fallbackColor, fallbackAlpha) {
-    var s = null;
-    if (key && hasTex(scene, key)) {
-      s = frame ? scene.add.image(x, y, key, frame) : scene.add.image(x, y, key);
-      if (dw && dh) s.setDisplaySize(dw, dh);
-    } else {
-      s = scene.add.rectangle(x, y, dw || 72, dh || 40, fallbackColor, fallbackAlpha == null ? 1 : fallbackAlpha);
-    }
-    return s;
-  }
-  function destroyObj(o) { try { if (o && o.sprite && o.sprite.destroy) o.sprite.destroy(); } catch (e) {} }
+  function destroyObj(o) { o.sprite.destroy(); }
 
   function createWorld(scene, hooks) {
     var W = {
@@ -42,7 +27,6 @@
       smogCd: 0, twistGfx: null,
       surge: 0, reserveId: null, rocketsGiven: false
     };
-    W.resetRunState = function () { W.surge = 0; W.reserveId = null; W.rocketsGiven = false; };
     function balls() { return (W.hooks.getBalls && W.hooks.getBalls()) || []; }
     function audio(ev) { try { if (W.hooks.playAudio) W.hooks.playAudio(ev); } catch (e) {} }
     function toast(dropId, text, family) { try { if (W.hooks.onDropToast) W.hooks.onDropToast(dropId, text, family); } catch (e) {} }
@@ -57,8 +41,7 @@
     // ---------- wall ----------
     function spawnBrick(spec) {
       var type = typeFor(spec.ch);
-      var x0 = GEO.WALL_X0 != null ? GEO.WALL_X0 : GEO.FX0;
-      var x = x0 + spec.col * GEO.BW + GEO.BW / 2;
+      var x = GEO.WALL_X0 + spec.col * GEO.BW + GEO.BW / 2;
       var y = GEO.WALL_Y + spec.row * GEO.BH + GEO.BH / 2;
       var mhp = maxHpFor(type, W.eraId);
       var brick = {
@@ -68,8 +51,7 @@
         alive: true, locked: false, hitBounce: 0, sprite: null
       };
       var pad = GB.Look.brickPad(W.eraId) * 2 - 2;
-      brick.sprite = addSprite(scene, 'bricks_' + W.eraId, GB.Look.brickFrame(W.eraId, brick), x, y, GEO.BW + pad, GEO.BH + pad, typeColor(type), 1);
-      brick.sprite.setDepth(10);
+      brick.sprite = scene.add.image(x, y, 'bricks_' + W.eraId, GB.Look.brickFrame(W.eraId, brick)).setDisplaySize(GEO.BW + pad, GEO.BH + pad).setDepth(10);
       if (GB.Look.lit(scene, W.eraId)) brick.sprite.setLighting(true);
       W.bricks.push(brick);
       W.brickMap.set(spec.row + ',' + spec.col, brick);
@@ -77,29 +59,27 @@
     }
 
     // Shows a brick's damage or its lock in the art of the era
-    function dress(b) { if (b.alive && b.sprite && b.sprite.setFrame) b.sprite.setFrame(GB.Look.brickFrame(W.eraId, b), false, false); }
+    function dress(b) { if (b.alive) b.sprite.setFrame(GB.Look.brickFrame(W.eraId, b), false, false); }
     function lockRow(row, on) { W.bricks.forEach(function (b) { if (b.alive && (row == null || b.row === row) && b.locked !== on) { b.locked = on; dress(b); } }); }
 
     function makeTwist(eraId) {
-      var t = GB.ERAS[eraId] ? GB.ERAS[eraId].twist : 'classic';
-      if (t === 'sine') return { kind: 'sine', phase: 0 };
-      if (t === 'gust') return { kind: 'gust', state: 'idle', timer: 3.5, dir: 1, angle: 0,
+      var t = GB.ERAS[eraId].twist;
+      if (t === 'sine') return { kind: 'sine' };
+      if (t === 'gust') return { kind: 'gust', state: 'idle', timer: 3.5, dir: 1,
         turbines: [{ x: GEO.fx(250), y: 1020 }, { x: GEO.fx(830), y: 1020 }, { x: GEO.CX, y: 1260 }] };
       if (t === 'portals') return { kind: 'portals', a: { x: GEO.FX0 + 190, y: 920 }, b: { x: GEO.FX1 - 190, y: 1200 } };
       if (t === 'solarSplit') return { kind: 'solarSplit', panels: [
         { x: GEO.fx(270), y: 840, w: GEO.LAND ? 420 : 250, h: 36, cd: 0 }, { x: GEO.CX, y: 1060, w: GEO.LAND ? 420 : 250, h: 36, cd: 0 }, { x: GEO.fx(810), y: 840, w: GEO.LAND ? 420 : 250, h: 36, cd: 0 }] };
-      if (t === 'dragonBoss') return { kind: 'dragonBoss' };
       return { kind: 'classic' };
     }
 
     W.buildWall = function (eraId) {
-      W.destroyAll(); W.clearChains();
-      W.eraId = eraId; W.effects = {}; W.armed = {}; W.drops = []; W.enemies = [];
-      W.bricks = []; W.brickMap = new Map(); W.specs = []; W.time = 0; W.eraBricksBroken = 0;
+      W.clearWallOnly(); W.clearDropsOnly(); W.enemies.forEach(destroyObj);
+      W.eraId = eraId; W.effects = {}; W.armed = {}; W.enemies = []; W.specs = []; W.time = 0; W.eraBricksBroken = 0;
       W.smogCd = 0; W.firstCounterDone = {};
       W.twist = makeTwist(eraId);
-      if (!W.twistGfx) { W.twistGfx = scene.add.graphics(); if (W.twistGfx.setDepth) W.twistGfx.setDepth(6); }
-      var eraDef = GB.ERAS[eraId] || GB.ERAS.ny;
+      if (W.twistGfx) W.twistGfx.clear(); else W.twistGfx = scene.add.graphics().setDepth(6);
+      var eraDef = GB.ERAS[eraId];
       W.waveIndex = 1;
       W.maxWaves = eraDef.waves || 1;
       W.testSkipWaves = false;
@@ -116,6 +96,14 @@
       W.initialCount = W.bricks.length;
       return W.bricks;
     };
+    // A brick back in a place whose brick is gone
+    function respawn(sp) {
+      var cur = W.brickAt(sp.row, sp.col);
+      if (cur && cur.alive) return false;
+      if (cur) { var idx = W.bricks.indexOf(cur); if (idx >= 0) W.bricks.splice(idx, 1); }
+      spawnBrick(sp);
+      return true;
+    }
     W.spawnNextWave = function () {
       if (W.testSkipWaves || W.waveIndex >= (W.maxWaves || 1)) return false;
       W.waveIndex++;
@@ -124,12 +112,7 @@
       for (var i = 0; i < W.specs.length; i++) {
         var sp = W.specs[i];
         if (sp.row > maxRow) continue;
-        var cur = W.brickAt(sp.row, sp.col);
-        if (!cur || !cur.alive) {
-          if (cur) { var idx = W.bricks.indexOf(cur); if (idx >= 0) W.bricks.splice(idx, 1); }
-          spawnBrick(sp);
-          spawned++;
-        }
+        if (respawn(sp)) spawned++;
       }
       return spawned > 0;
     };
@@ -144,11 +127,6 @@
       W.drops.forEach(destroyObj);
       W.drops = [];
     };
-    W.destroyAll = function () {
-      W.bricks.forEach(destroyObj); W.drops.forEach(destroyObj); W.enemies.forEach(destroyObj);
-      W.bricks = []; W.drops = []; W.enemies = [];
-      if (W.twistGfx) { try { W.twistGfx.clear(); } catch (e) {} }
-    };
     W.bricksRemaining = function () {
       var n = 0;
       for (var i = 0; i < W.bricks.length; i++) if (W.bricks[i].alive) n++;
@@ -161,12 +139,7 @@
       for (var i = 0; i < W.specs.length && made < count; i++) {
         var sp = W.specs[i];
         if (typeFor(sp.ch) !== 'coal') continue;
-        var cur = W.brickAt(sp.row, sp.col);
-        if (!cur || !cur.alive) {
-          if (cur) { var idx = W.bricks.indexOf(cur); if (idx >= 0) W.bricks.splice(idx, 1); }
-          spawnBrick(sp);
-          made++;
-        }
+        if (respawn(sp)) made++;
       }
       return made;
     };
@@ -253,10 +226,9 @@
         if (W.drops.length >= (CFG.maxDrops || 12)) return null;
       }
       var dx = (x == null ? GEO.CX : x), dy = (y == null ? 640 : y);
-      var meta = GB.DROPS[dropId];
       var speedMul = dropId === 'trip' ? 1.38 : 1;
       var drop = { id: dropId, x: dx, y: dy, guaranteed: !!opts.guaranteed, vy: CFG.dropSpeed * speedMul, sprite: null };
-      drop.sprite = addSprite(scene, 'drops_' + W.eraId, dropId, dx, dy, GEO.CAP_W * 4 / 3, GEO.CAP_H * 16 / 9, familyColor(meta.family), 1);
+      drop.sprite = scene.add.image(dx, dy, 'drops_' + W.eraId, dropId).setDisplaySize(GEO.CAP_W * 4 / 3, GEO.CAP_H * 16 / 9);
       if (drop.sprite.setDepth) drop.sprite.setDepth(43); // above fireworks and weapons, below the ball
       W.drops.push(drop);
       return drop;
@@ -287,8 +259,7 @@
 
     function applyOnce(id, opts) {
       opts = opts || {};
-      var bs = balls();
-      var isWeapon = GB.WEAPON_IDS.indexOf(id) >= 0 || id === 'battery';
+      var isWeapon = GB.WEAPON_IDS.indexOf(id) >= 0;
       if (isWeapon) {
         if (id === 'rockets') W.rocketsGiven = true;
         if (id === 'solar') W.effects.solar = 4.6;
@@ -297,7 +268,6 @@
         if (id === 'nuclear') { W.clearEnemies('train'); W.effects.nuclear = 5.0; W.boostBallsNuclear(); }
         if (id === 'geo') { W.armed.geo = true; W.effects.geo = 4.5; }
         if (id === 'link') { W.clearEnemies('chain'); W.splitBalls(!!opts.forceImmediate); W.effects.link = 4.5; }
-        if (id === 'battery') { W.armed.battery = true; }
         if (W.hooks.activateWeapon) W.hooks.activateWeapon(id);
         return;
       }
@@ -305,7 +275,6 @@
         case 'brownout': W.effects.brownout = CFG.brownoutDurationMs / 1000; audio('dropDodge'); break;
         case 'curtail': W.effects.curtail = CFG.curtailDurationMs / 1000; audio('dropDodge'); break;
         case 'trip': if (W.hooks.loseLife) W.hooks.loseLife('trip'); break;
-        default: break;
       }
     }
 
@@ -363,11 +332,8 @@
     W.enemyIds = function () { return W.enemies.map(function (e) { return e.type; }); };
     function enemySprite(type, x, y) {
       var sizes = { smog: [340, 170], train: [420, 86], slick: [GEO.LAND ? 1000 : 560, 68], chain: [980 * GEO.SX, 42] };
-      var cols = { smog: 0x555555, train: 0x8a5a2a, slick: 0x222222, chain: 0xd9a441 };
-      var sz = sizes[type] || [200, 120];
-      var s = addSprite(scene, GB.Look.aged(scene, 'enemy_' + type, W.eraId, sz[0]), null, x, y, sz[0], sz[1], cols[type], type === 'smog' ? 0.52 : 0.95);
-      if (s.setDepth) s.setDepth(16);
-      return s;
+      var sz = sizes[type];
+      return scene.add.image(x, y, GB.Look.aged(scene, 'enemy_' + type, W.eraId, sz[0])).setDisplaySize(sz[0], sz[1]).setDepth(16);
     }
     W.spawnEnemy = function (enemyId, x, y) {
       if (!GB.ENEMIES[enemyId]) return null;
@@ -402,19 +368,15 @@
     W.clearEnemies = function (type) {
       for (var i = W.enemies.length - 1; i >= 0; i--) if (W.enemies[i].type === type) removeEnemyAt(i);
     };
-    W.releaseChains = function () { W.clearEnemies('chain'); };
 
     // ---------- era twists ----------
     function updateTwist(dt) {
       var tw = W.twist, gfx = W.twistGfx;
-      if (!tw && W.twistArt) { W.twistArt.destroy(); W.twistArt = null; W.artFor = null; }
-      if (!tw || !gfx) return;
       var bs = balls();
       if (W.artFor !== tw) { if (W.twistArt) W.twistArt.destroy(); W.twistArt = GB.EraFrame.twistArt(scene, tw, W.eraId); W.artFor = tw; }
       W.twistArt.update(dt, tw, W.time);
       gfx.clear();
       if (tw.kind === 'sine') {
-        tw.phase += dt * 2.4;
         bs.forEach(function (b) { if (!b.beam) { b.vx += Math.sin(W.time * 2.4 + b.y * 0.008) * 380 * dt; renormalize(b); } });
         if (bs.length) {
           var b0 = bs[0], sp = speedOf(b0), dx = b0.vx / sp, dy = b0.vy / sp, px = b0.x, py = b0.y;
@@ -426,7 +388,6 @@
           }
         }
       } else if (tw.kind === 'gust') {
-        tw.angle += dt * 4.2;
         if (tw.state === 'idle') { tw.timer -= dt; if (tw.timer <= 0) { tw.state = 'telegraph'; tw.timer = 1; tw.dir = Math.random() < 0.5 ? -1 : 1; } }
         else if (tw.state === 'telegraph') {
           tw.timer -= dt;
@@ -556,7 +517,7 @@
       W.time += dt;
       updateEffects(dt); W.updateChains(dt); updateDrops(dt); updateEnemies(dt); updateTwist(dt);
     };
-    W.isFrozenRefills = function () { return (W.effects.curtail > 0) || (W.effects.bossRefillPaused > 0); };
+    W.isFrozenRefills = function () { return W.effects.curtail > 0; };
     W.getActiveEffects = function () {
       var out = Object.keys(W.effects);
       if (W.armed.geo) out.push('geoArmed');
@@ -567,5 +528,5 @@
     return W;
   }
 
-  GB.Entities = { createWorld: createWorld, typeFor: typeFor };
+  GB.Entities = { createWorld: createWorld };
 })();

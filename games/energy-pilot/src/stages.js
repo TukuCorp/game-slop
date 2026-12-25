@@ -2,24 +2,12 @@
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, ERAS = GB.ERAS;
-
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function hexInt(h, fb) {
-    if (typeof h === 'number') return h;
-    var n = parseInt(String(h || '').replace('#', ''), 16);
-    return isNaN(n) ? (fb || 0xffffff) : n;
-  }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
+  var GEO = GB.GEO, ERAS = GB.ERAS, clamp = GB.clamp;
 
   function createStageRenderer(scene) {
     var bgBase = scene.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x000000, 1).setDepth(0);
     var bgImg = null, city = null, cityEra = null, wantLit = 0;
-    var pulseRect = scene.add.rectangle(GEO.CX, 920, GEO.W, GEO.H, 0xffffff, 0).setDepth(3).setVisible(false);
-    var ADD = (typeof Phaser !== 'undefined' && Phaser.BlendModes) ? Phaser.BlendModes.ADD : 1;
-    if (pulseRect.setBlendMode) pulseRect.setBlendMode(ADD);
-
-    var eraId = 'ny';
+    var pulseRect = scene.add.rectangle(GEO.CX, 920, GEO.W, GEO.H, 0xffffff, 0).setDepth(3).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
     var classicMode = true;
     var pulseAlpha = 0;
     var time = 0;
@@ -33,13 +21,12 @@
       img.setScale(s);
     }
 
-    function applyEra(newEraId, isClassic) {
-      eraId = newEraId || 'ny';
-      classicMode = !!isClassic;
-      var era = ERAS[eraId] || ERAS.ny;
-      bgBase.setFillStyle(classicMode ? 0x000000 : hexInt(era.bg, 0x080c18), 1);
+    function applyEra(eraId, isClassic) {
+      classicMode = isClassic;
+      var era = ERAS[eraId];
+      bgBase.setFillStyle(classicMode ? 0x000000 : parseInt(era.bg.slice(1), 16), 1);
 
-      var key = hasTex(scene, 'bg-' + eraId) ? 'bg-' + eraId : null;   // none in the dark first seconds of a run
+      var key = GB.hasTex(scene, 'bg-' + eraId) ? 'bg-' + eraId : null;   // none in the dark first seconds of a run
       if (!bgImg && key) {
         bgImg = scene.add.image(GEO.CX, 960, key).setDepth(1);
       } else if (bgImg && key) {
@@ -94,12 +81,10 @@
       applyEra: applyEra,
       pulse: pulse,
       setLit: function (v) { wantLit = v; },
-      litShare: function () { return city ? city.litShare() : 0; },
       surge: function (k) { if (city) city.surge(k); },
       update: update,
       refit: function () { fitBackdrop(bgImg); if (city) city.refit(); },
-      destroy: destroy,
-      isClassic: function () { return classicMode; }
+      destroy: destroy
     };
   }
 

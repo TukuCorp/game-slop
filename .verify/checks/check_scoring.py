@@ -235,6 +235,17 @@ CASES = {
     step(0.1); if (!seen()) miss.push(e + ' wall'); p.startBossBeat(); step(0.1); if (!seen()) miss.push(e + ' boss');
   });
   return [!miss.length, miss.join()];""",
+"a frenzy draws every solar lance it fires": """
+  const p = fresh(), xs = new Set(), G = Phaser.GameObjects.Graphics.prototype, was = G.lineBetween; one(p).parked = true; p.testSetBatX(GB.GEO.CX);
+  p.weapons.startFrenzy(4);
+  G.lineBetween = function (x1, y1, x2, y2) { if (x1 === x2 && y2 === GB.GEO.FY0 + 20) xs.add(Math.round(x1 - p.batX)); return was.apply(this, arguments); };
+  step(0.1); G.lineBetween = was; p.weapons.resetAll();
+  return [[-92, 0, 92].every(x => xs.has(x)) && xs.size === 3, JSON.stringify([...xs])];""",
+"a hit ring or storm cell can be hit again after half its set time": """
+  const out = ['denmark', 'europe'].map(era => { const p = fresh(era); one(p).parked = true; p.balls[0].y = 1700; p.startChallengeBeat(); step(0.3);
+    const c = p.challenges, prog = () => c.getState().progress, spots = []; for (let x = GB.GEO.FX0; x < GB.GEO.FX1; x += 40) for (let y = 300; y < 1200; y += 40) spots.push([x, y]);
+    const sweep = () => spots.forEach(s => c.hitAt(s[0], s[1], 24)); sweep(); const a = prog(); let t = 0; while (prog() === a && t < 2) { step(0.016); t += 0.016; sweep(); } return [a > 0, +t.toFixed(2)]; });
+  return [out[0][0] && Math.abs(out[0][1] - 0.45) < 0.04 && out[1][0] && Math.abs(out[1][1] - 0.35) < 0.04, JSON.stringify(out)];""",
 "demand rises every era and is on screen": """
   const p = fresh('niagara'), list = GB.ERA_ORDER.map(e => GB.DEMAND[e]);
   return [list.every((d, i) => !i || d > list[i - 1]) && p.getState().demand === GB.DEMAND.niagara && !!p.hud, JSON.stringify(list)];""",

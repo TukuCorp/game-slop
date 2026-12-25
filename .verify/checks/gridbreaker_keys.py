@@ -54,14 +54,6 @@ def tap_key(p, key, hold_ms=80):
     p.keyboard.up(key)
 
 
-def is_pause_state(s):
-    if not s:
-        return False
-    if s.get('scene') == 'PauseScene':
-        return True
-    return any(s.get(k) is True for k in ('paused', 'pauseOpen', 'menuOpen', 'pauseMenuOpen'))
-
-
 def lowest_ball(balls):
     if not balls:
         return None
@@ -141,6 +133,8 @@ with sync_playwright() as pw:
             p.keyboard.down(key)
             held[0] = key
 
+    log = []
+    picks = 0
     try:
         p.goto(URL, timeout=120000)
         p.wait_for_function("() => window.__GB_TEST__ && GB._game && GB._game.scene.isActive('TitleScene')", timeout=240000)
@@ -161,11 +155,9 @@ with sync_playwright() as pw:
             p.wait_for_timeout(80)
 
         t0 = time.time()
-        log = []
         last = None
         shots = 0
         last_surge = 0.0
-        picks = 0
         hand = None   # cards held when the open pick screen appeared
         swapped = False
 
@@ -174,27 +166,13 @@ with sync_playwright() as pw:
         tap_key(p, 'Escape', hold_ms=90)
         p.wait_for_timeout(300)
         s_open = st(p)
-        balls_a = get_balls(p)
-        p.wait_for_timeout(350)
-        balls_b = get_balls(p)
         p.screenshot(path=os.path.join(OUT, 'k-pause.png'))
-        flag_open = is_pause_state(s_open)
-        frozen_open = (
-            bool(balls_a)
-            and len(balls_a) == len(balls_b)
-            and all(
-                abs(a['x'] - c['x']) <= 1 and abs(a['y'] - c['y']) <= 1
-                for a, c in zip(balls_a, balls_b)
-            )
-        )
         tap_key(p, 'Escape', hold_ms=90)
         p.wait_for_timeout(400)
         s_closed = st(p)
         res['pause_check'] = {
-            'opened': bool(flag_open or frozen_open),
-            'flag_open': flag_open,
-            'frozen_open': frozen_open,
-            'closed': (s_closed.get('scene') == 'PlayScene') and not is_pause_state(s_closed),
+            'opened': s_open.get('paused') is True,
+            'closed': s_closed.get('scene') == 'PlayScene' and s_closed.get('paused') is False,
             'open_scene': s_open.get('scene'),
             'closed_scene': s_closed.get('scene'),
         }
@@ -264,7 +242,7 @@ with sync_playwright() as pw:
             p.wait_for_timeout(30)
     finally:
         set_held(None)
-        res['bot'] = log if 'log' in locals() else []
+        res['bot'] = log
         res['bot_err'] = errs
         res['picks'] = picks
         try:

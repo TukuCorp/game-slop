@@ -2,10 +2,9 @@
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, CFG = GB.CONFIG, ORDER = GB.ERA_ORDER;
+  var GEO = GB.GEO, ORDER = GB.ERA_ORDER, hasTex = GB.hasTex;
   var textSeq = 0;
 
-  function calmDefault() { return false; }
   function bestGet() { try { var v = localStorage.getItem('gb_best'); return v ? (parseInt(v, 10) || 0) : 0; } catch (e) { return 0; } }
   function bestSet(v) { try { if (v > bestGet()) localStorage.setItem('gb_best', String(v)); } catch (e) {} }
   function clearedErasGet() { try { var v = JSON.parse(localStorage.getItem('gb_cleared_eras') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
@@ -21,12 +20,10 @@
     if (GB._patchLastState) GB._patchLastState({ muted: !!m });
   }
   function musicSet(intensity) { try { if (GB.Music && GB.Music.setIntensity) GB.Music.setIntensity(intensity); } catch (e) {} }
-  function hasTex(scene, key) { try { return !!(scene && scene.textures && scene.textures.exists(key)); } catch (e) { return false; } }
 
-  function textImage(scene, label, text, color, scale, x, y, fontKey, shadow) {
-    if (!GB.Render || !GB.Render.makeTextTexture) return null;
+  function textImage(scene, label, text, color, scale, x, y, shadow) {
     var key = 'txt_' + label + '_' + (++textSeq);
-    GB.Render.makeTextTexture(scene, key, text, color || '#FFFFFF', scale || 2, fontKey || 'D57', shadow || null);
+    GB.Render.makeTextTexture(scene, key, text, color, scale, shadow);
     var img = scene.add.image(x, y, key).setDepth(55);
     img.once(Phaser.GameObjects.Events.DESTROY, function () { scene.textures.remove(key); });   // each label has a texture of its own
     return img;
@@ -34,7 +31,7 @@
   function makeButton(scene, label, text, x, y, w, h, cb, fill, depth) {
     depth = depth || 50;
     var rect = scene.add.rectangle(x, y, w, h, fill || 0x162032, 0.94).setDepth(depth);
-    function drawLabel(t) { return textImage(scene, label, t, '#FFFFFF', btnScale(t), x, y, 'D57', '#000000').setDepth(depth + 5); }
+    function drawLabel(t) { return textImage(scene, label, t, '#FFFFFF', btnScale(t), x, y, '#000000').setDepth(depth + 5); }
     rect.setStrokeStyle(4, 0xffffff, 0.9);
     function btnScale(t) { return (String(t || '').length * 18) <= (w - 34) ? 3 : 2; }
     var btn = {
@@ -113,11 +110,11 @@
   }
 
   GB.UI = {
-    calmDefault: calmDefault, bestGet: bestGet, bestSet: bestSet,
+    bestGet: bestGet, bestSet: bestSet,
     clearedErasGet: clearedErasGet, clearedErasAdd: clearedErasAdd,
     blackoutUnlockedGet: blackoutUnlockedGet, blackoutUnlock: blackoutUnlock,
     audioPlay: audioPlay, audioUnlock: audioUnlock, audioMuted: audioMuted,
-    audioSetMuted: audioSetMuted, musicSet: musicSet, hasTex: hasTex,
+    audioSetMuted: audioSetMuted, musicSet: musicSet,
     textImage: textImage, makeButton: makeButton, setupCamera: setupCamera, refitWindow: refitWindow,
     getCameraBaseScroll: getCameraBaseScroll, checkResolutionFallback: checkResolutionFallback
   };
@@ -131,9 +128,9 @@
     GB.Look.warmBoot(this);
   };
   BootScene.prototype.create = function () {
-    try { if (GB.Render && GB.Render.initTextures) GB.Render.initTextures(this); } catch (e) {}
-    try { if (GB.Fireworks && GB.Fireworks.ensureTextures) GB.Fireworks.ensureTextures(this); } catch (e) {}
-    try { if (GB.Weapons && GB.Weapons.ensureWeaponTextures) GB.Weapons.ensureWeaponTextures(this); } catch (e) {}
+    GB.Render.initTextures(this);
+    GB.Fireworks.ensureTextures(this);
+    GB.Weapons.ensureWeaponTextures(this);
     GB.Assets.when(['title'], function () { GB.Look.bootWarm(this); this.scene.start('TitleScene'); }.bind(this));
   };
 
@@ -143,13 +140,9 @@
   TitleScene.prototype.constructor = TitleScene;
   TitleScene.prototype.create = function () {
     setupCamera(this);
-    if (GB._installTestHook) GB._installTestHook();
     this.guideOpen = false; this.shown = false;
     this.menuItems = [];
-    var self = this, calm = (GB._calmMode != null ? !!GB._calmMode : calmDefault());
-    GB._calmMode = calm;
-    var unlimited = !!GB._unlimitedLives;
-    GB._unlimitedLives = unlimited;
+    var self = this, calm = GB._calmMode, unlimited = GB._unlimitedLives;
     musicSet('title');
     GB.Look.warmLight(this);
 
@@ -160,9 +153,7 @@
     var ux = function (x) { return (ink && GEO.LAND ? GEO.CX - GEO.VW * 0.31 : GEO.CX) + (x - 540); };
     var C = ink ? { title: '#16110E', sub: '#A3201A', best: '#16110E', go: 0xa3201a, btn: 0x211a16, shadow: '#F3E9D2' }
       : { title: '#FFD93D', sub: '#38E8FF', best: '#FFFFFF', go: 0x15803d, btn: 0x162032, shadow: '#000000' };
-    if (heroKey) {
-      coverImage(this, heroKey);
-    }
+    if (heroKey) coverImage(this, heroKey);
     this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x050712, ink ? 0 : (heroKey === 'title' ? 0.14 : 0.45)).setDepth(2);
 
     this.titleFw = GB.Fireworks && !ink ? GB.Fireworks.createEngine(this, { depth: 8, lightDepth: 3, calm: calm }) : null;
@@ -170,20 +161,20 @@
 
     // Title, subtitle, best score, era badges. The portrait ink picture has the dragon's coil at top left, so they sit right of it.
     var tx = ink && !GEO.LAND ? 700 : ux(540);
-    textImage(this, 'title', 'GRIDBREAKER', C.title, ink ? 9 : 7, tx, 152, 'D57', C.shadow);
-    textImage(this, 'subtitle', 'CLEAN POWER FIREWORKS FEVER', C.sub, 3, tx, 242, 'D57', C.shadow);
-    textImage(this, 'best', 'BEST ' + bestGet(), C.best, 3, tx, 308, 'D57', C.shadow);
-    try { if (GB.Overlays && GB.Overlays.drawBadges) GB.Overlays.drawBadges(this, clearedErasGet(), tx, 384); } catch (e) {}
+    textImage(this, 'title', 'GRIDBREAKER', C.title, ink ? 9 : 7, tx, 152, C.shadow);
+    textImage(this, 'subtitle', 'CLEAN POWER FIREWORKS FEVER', C.sub, 3, tx, 242, C.shadow);
+    textImage(this, 'best', 'BEST ' + bestGet(), C.best, 3, tx, 308, C.shadow);
+    GB.Overlays.drawBadges(this, clearedErasGet(), tx, 384);
 
     // Lower-middle calm dark band (y=1160..1620): Start Run + 2-column option grid
     makeButton(this, 'start', 'START RUN', ux(540), 1216, 680, 98, function () {
       audioUnlock(); audioPlay('start', 'ny');
-      self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() });
+      self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: unlimited });
     }, C.go);
 
     makeButton(this, 'guide', 'GUIDE', ux(364), 1326, 328, 74, function () {
       audioUnlock(); audioPlay('toggle', 'ny');
-      if (GB.Overlays && GB.Overlays.openGuide) { self.guideOpen = true; GB.Overlays.openGuide(self, function () { self.guideOpen = false; }); }
+      self.guideOpen = true; GB.Overlays.openGuide(self, function () { self.guideOpen = false; });
     }, C.btn);
     var muteBtn = makeButton(this, 'mute', audioMuted() ? 'SOUND: OFF' : 'SOUND: ON', ux(716), 1326, 328, 74, function () {
       audioUnlock(); audioSetMuted(!audioMuted()); muteBtn.setLabel(audioMuted() ? 'SOUND: OFF' : 'SOUND: ON');
@@ -199,23 +190,23 @@
     }, C.btn);
 
     var hcBtn = makeButton(this, 'highcontrast', GB._highContrast ? 'CONTRAST: HI' : 'CONTRAST: STD', ux(364), 1502, 328, 74, function () {
-      if (GB._applyHighContrast) GB._applyHighContrast(!GB._highContrast);
+      GB._applyHighContrast(!GB._highContrast);
       hcBtn.setLabel(GB._highContrast ? 'CONTRAST: HI' : 'CONTRAST: STD'); audioPlay('toggle', 'ny');
     }, C.btn);
     var trailsBtn = makeButton(this, 'trails', GB._trailsOff ? 'TRAILS: OFF' : 'TRAILS: ON', ux(716), 1502, 328, 74, function () {
-      if (GB._applyTrailsOff) GB._applyTrailsOff(!GB._trailsOff);
+      GB._applyTrailsOff(!GB._trailsOff);
       trailsBtn.setLabel(GB._trailsOff ? 'TRAILS: OFF' : 'TRAILS: ON'); audioPlay('toggle', 'ny');
     }, C.btn);
 
     if (blackoutUnlockedGet()) {
       makeButton(this, 'blackoutrun', 'BLACKOUT RUN', ux(540), 1588, 440, 68, function () {
         audioUnlock(); audioPlay('start', 'ny');
-        self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: false, blackoutMode: true, muted: audioMuted() });
+        self.scene.start('PlayScene', { calmMode: calm, unlimitedLives: false, blackoutMode: true });
       }, 0x991b1b);
     }
     var hintY = blackoutUnlockedGet() ? 1656 : 1588;
     this.add.rectangle(ux(540), hintY, 720, 48, 0x050712, 0.86).setDepth(54);
-    textImage(this, 'hint', GEO.LAND ? 'ARROWS OR MOUSE MOVE, ENTER STARTS' : 'MOVE BAT: DRAG, MOUSE OR ARROWS', '#E8ECF4', 2, ux(540), hintY, 'D57');
+    textImage(this, 'hint', GEO.LAND ? 'ARROWS OR MOUSE MOVE, ENTER STARTS' : 'MOVE BAT: DRAG, MOUSE OR ARROWS', '#E8ECF4', 2, ux(540), hintY);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () { try { if (self.titleFw) self.titleFw.destroy(); } catch (e) {} });
     GB.Focus.attach(this, this.menuItems, function () { return !self.guideOpen; });
@@ -248,17 +239,13 @@
   EndScene.prototype.create = function (data) {
     setupCamera(this);
     data = data || {};
-    if (GB._installTestHook) GB._installTestHook();
     this.menuItems = [];
     var self = this, win = !!data.win;
     musicSet(win ? 'win' : 'title');
 
     this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x060812, 1).setDepth(0);
     var bgKey = 'bg-' + (win ? 'asia' : data.era || 'ny');   // a lost run ends where the lights went out
-    if (!hasTex(this, bgKey)) bgKey = null;
-    if (bgKey) {
-      coverImage(this, bgKey);
-    }
+    if (hasTex(this, bgKey)) coverImage(this, bgKey);
     // V6: Bright celebratory win screen (0.18 light scrim on win vs 0.56 on blackout)
     this.add.rectangle(GEO.CX, 960, GEO.W, GEO.H, 0x050712, win ? 0.18 : 0.56).setDepth(2);
 
@@ -274,33 +261,31 @@
     // Huge celebratory title banner
     var titleBg = this.add.rectangle(GEO.CX, 224, 960, 124, 0x060914, win ? 0.72 : 0.85).setDepth(49);
     titleBg.setStrokeStyle(5, win ? 0xffd93d : 0xff4d6d, 1);
-    textImage(this, 'endtitle', win ? '100% CLEAN GRID!' : 'BLACKOUT', win ? '#52FFB8' : '#FF4D6D', 6, GEO.CX, 224, 'D57', '#000000');
+    textImage(this, 'endtitle', win ? '100% CLEAN GRID!' : 'BLACKOUT', win ? '#52FFB8' : '#FF4D6D', 6, GEO.CX, 224, '#000000');
 
     // Clean translucent stat card
     var statCard = this.add.rectangle(GEO.CX, 505, 840, 344, 0x070a14, win ? 0.72 : 0.84).setDepth(49);
     statCard.setStrokeStyle(4, win ? 0x38e8ff : 0x64748b, 0.92);
-    textImage(this, 'endscore', 'SCORE ' + GB.fmt(data.score || 0), '#FFFFFF', 5, GEO.CX, 392, 'D57', '#000000');
-    textImage(this, 'endshare', 'CLEAN SHARE ' + (data.share || 0) + '%', '#FFD93D', 4, GEO.CX, 480, 'D57', '#000000');
-    textImage(this, 'endcombo', 'BEST VOLLEY ' + GB.fmt(data.bestVolley || 0), '#38E8FF', 3, GEO.CX, 558, 'D57', '#000000');
-    textImage(this, 'endbest', 'HIGH SCORE ' + GB.fmt(data.best || bestGet()), '#E2E8F0', 3, GEO.CX, 626, 'D57', '#000000');
+    textImage(this, 'endscore', 'SCORE ' + GB.fmt(data.score || 0), '#FFFFFF', 5, GEO.CX, 392, '#000000');
+    textImage(this, 'endshare', 'CLEAN SHARE ' + (data.share || 0) + '%', '#FFD93D', 4, GEO.CX, 480, '#000000');
+    textImage(this, 'endcombo', 'BEST VOLLEY ' + GB.fmt(data.bestVolley || 0), '#38E8FF', 3, GEO.CX, 558, '#000000');
+    textImage(this, 'endbest', 'HIGH SCORE ' + GB.fmt(data.best || bestGet()), '#E2E8F0', 3, GEO.CX, 626, '#000000');
 
     // V6: Six BIG phone-readable stage grade tiles (era code + scale-4 grade letter)
     var grades = data.grades || {};
-    var ERA_SHORT = { ny: 'NY', niagara: 'NI', denmark: 'DK', europe: 'EU', vietnam: 'VN', asia: 'AS' };
     var GRADE_COL = { S: '#FFD93D', A: '#52FFB8', B: '#38E8FF', C: '#F97316' };
     var GRADE_BG = { S: 0x3b2c06, A: 0x0b3528, B: 0x0e2a45, C: 0x3b1d12 };
-    var cleared = clearedErasGet();
     var cardW = 148, cardH = 144, gap = 16;
     var rowW = 6 * cardW + 5 * gap, startX = GEO.CX - rowW / 2 + cardW / 2;
     for (var gi = 0; gi < ORDER.length; gi++) {
-      var eid = ORDER[gi], gVal = grades[eid] || (cleared.indexOf(eid) >= 0 ? 'A' : '-');
+      var eid = ORDER[gi], gVal = grades[eid] || '-';
       var cx = startX + gi * (cardW + gap), cy = 842;
       var borderHex = GRADE_COL[gVal] || '#64748B';
       var borderInt = parseInt(borderHex.slice(1), 16) || 0x64748b;
       var tile = this.add.rectangle(cx, cy, cardW, cardH, GRADE_BG[gVal] || 0x111827, 0.92).setDepth(50);
       tile.setStrokeStyle(4, borderInt, 1);
-      textImage(this, 'gr_e_' + eid, ERA_SHORT[eid] || eid.slice(0, 2).toUpperCase(), '#E2E8F0', 3, cx, cy - 38, 'D57', '#000000');
-      textImage(this, 'gr_v_' + eid, gVal, borderHex, 5, cx, cy + 20, 'D57', '#000000');
+      textImage(this, 'gr_e_' + eid, GB.ERA_CODES[eid], '#E2E8F0', 3, cx, cy - 38, '#000000');
+      textImage(this, 'gr_v_' + eid, gVal, borderHex, 5, cx, cy + 20, '#000000');
     }
 
     (data.cards || []).forEach(function (c, i, all) {
@@ -308,11 +293,11 @@
     });
 
     makeButton(this, 'again', 'PLAY AGAIN', GEO.CX, 1170, 640, 108, function () {
-      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, blackoutMode: !!data.blackoutMode, muted: audioMuted() });
+      audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: !!data.unlimitedLives, blackoutMode: !!data.blackoutMode });
     }, 0x15803d);
     if (win || blackoutUnlockedGet()) {
       makeButton(this, 'blackoutrun', 'BLACKOUT RUN', GEO.CX, 1308, 640, 104, function () {
-        audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: false, blackoutMode: true, muted: audioMuted() });
+        audioUnlock(); self.scene.start('PlayScene', { calmMode: data.calmMode, unlimitedLives: false, blackoutMode: true });
       }, 0x991b1b);
     }
     makeButton(this, 'title', 'TITLE', GEO.CX, (win || blackoutUnlockedGet()) ? 1444 : 1308, 640, 104, function () {
@@ -326,7 +311,7 @@
       unlimitedLives: !!data.unlimitedLives, balls: 0, drops: 0, dropIds: [],
       enemies: 0, enemyIds: [], bricksRemaining: 0, activeEffects: [], boss: null, challenge: null,
       weapons: [], fusion: null, surge: 0, blackoutMode: !!data.blackoutMode,
-      blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), guideOpen: false, postcardEra: null
+      blackoutUnlocked: blackoutUnlockedGet(), clearedEras: clearedErasGet(), guideOpen: false
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, function () { try { if (self.endFw) self.endFw.destroy(); } catch (e) {} });

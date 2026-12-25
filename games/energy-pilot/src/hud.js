@@ -3,10 +3,9 @@
 (function () {
   'use strict';
   var GB = (window.GB = window.GB || {});
-  var GEO = GB.GEO, UI = GB.UI;
+  var GEO = GB.GEO, UI = GB.UI, clamp = GB.clamp;
   var MW = 0x3d8bff, MULT = 0xff4152;
 
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   GB.fmt = function (n) {
     n = Math.round(n);
     if (n >= 1e7) return (n / 1e6).toFixed(1) + 'M';
@@ -165,7 +164,7 @@
       put(live.mode, s.muted ? 'MUTED' : s.calm ? 'CALM' : s.blackoutMode ? 'BLACKOUT' : GB.Look.STYLE[s.eraId].label);
     }
     showCards([]);
-    return { update: update, payout: payout, settle: settle, lost: lost, bump: bump, showCards: showCards, destroy: function () { texts.length = 0; } };
+    return { update: update, payout: payout, settle: settle, lost: lost, bump: bump, showCards: showCards };
   }
 
   // ---------- callouts: one main lane between wall and bat, plus small pops where things happen ----------
@@ -205,7 +204,7 @@
       });
     }
     function clear() { life = 0; main.setVisible(false); pops.forEach(function (p) { p.life = 0; p.t.setVisible(false); }); }
-    return { show: show, showPop: showPop, update: update, clear: clear, destroy: clear };
+    return { show: show, showPop: showPop, update: update, clear: clear };
   }
 
   GB.Hud = { create: createHUD, createCallouts: createCallouts };
