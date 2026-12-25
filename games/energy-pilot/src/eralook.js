@@ -357,10 +357,13 @@
   // The light shader takes seconds to compile on a laptop. A pixel drawn with it, out of sight, on the title screen makes the browser
   // compile it in the background; until it is ready, or where the browser cannot do that, the bricks stay unlit.
   function canLight(scene) { return scene.renderer.type === Phaser.WEBGL && !!scene.renderer.parallelShaderCompileExtension; }
+  var lightReady = false;
   function lit(scene, era) {
     if (era !== 'asia' || !canLight(scene)) return false;
+    if (lightReady) return true;
     var programs = scene.renderer.glProgramWrappers.filter(function (p) { return p.fragmentSource.indexOf('uLights') >= 0; });
-    return programs.length > 0 && programs.every(function (p) { return !p.compiling; });
+    lightReady = programs.length > 0 && programs.every(function (p) { return !p.compiling; });
+    return lightReady;
   }
   function warmLight(scene) {
     if (!canLight(scene)) return;
@@ -371,6 +374,18 @@
     var cfg = scene.game.config, off = scene.add.renderTexture(0, 0, 4, 4).setVisible(false);
     cfg.skipUnreadyShaders = true; off.draw(pixel, 2, 2).render(); cfg.skipUnreadyShaders = false;
     pixel.destroy(); off.destroy();
+  }
+  // Pictures, plain boxes and outlined ones: the graphics card builds their shaders while the title's picture is still coming down
+  function warmBoot(scene) {
+    if (!scene.game.config.skipUnreadyShaders) return;   // off where the browser cannot build them in the background
+    var things = [scene.add.image(0, 0, '__WHITE'), scene.add.rectangle(0, 0, 2, 2, 0xffffff), scene.add.rectangle(0, 0, 2, 2, 0xffffff).setStrokeStyle(1, 0xffffff)], off = scene.add.renderTexture(0, 0, 4, 4).setVisible(false);
+    off.draw(things, 2, 2).render();
+    things.concat(off).forEach(function (o) { o.destroy(); });
+  }
+  // From here on nothing is drawn with a shader that is not ready, see warmLight
+  function bootWarm(scene) {
+    scene.game.config.skipUnreadyShaders = false;
+    (scene.renderer.glProgramWrappers || []).forEach(function (p) { if (p.compiling) p._completeProgram(); });
   }
   function createLights(scene) {
     if (!canLight(scene)) return null;
@@ -489,5 +504,5 @@
     STEPS[ahead++ % STEPS.length](scene, era);
   }
 
-  GB.Look = { COL: COL, kit: { rect: rect, poly: poly, disc: disc, light: light, dark: dark, noise: noise, dither: dither, canvasTex: canvasTex }, STYLE: STYLE, ensureEra: ensureEra, bakeAhead: bakeAhead, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
+  GB.Look = { COL: COL, kit: { rect: rect, poly: poly, disc: disc, light: light, dark: dark, noise: noise, dither: dither, canvasTex: canvasTex }, STYLE: STYLE, ensureEra: ensureEra, bakeAhead: bakeAhead, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, warmBoot: warmBoot, bootWarm: bootWarm, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
 })();

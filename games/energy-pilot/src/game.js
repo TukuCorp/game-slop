@@ -266,7 +266,7 @@
     this.input.on(Phaser.Input.Events.POINTER_UP, this._onPointerUp);
 
     this._onWinPointerMove = function (e) {
-      if (e.pointerType === 'touch' || self.ended || self.paused || self.guideOpen || self.mouseParked(e.clientX)) return;
+      if (e.pointerType === 'touch' || self.ended || self.paused || self.guideOpen || self.holding || self.mouseParked(e.clientX)) return;
       var canvas = gameRef && gameRef.canvas;
       if (!canvas) return;
       var rect = canvas.getBoundingClientRect();
@@ -337,8 +337,8 @@
   PlayScene.prototype.testSetBatX = function (x) { this.batX = this.clampBatX(+x || GEO.CX); if (this.bat) this.bat.x = this.batX; return this.batX; };
 
   PlayScene.prototype.handlePointerMove = function (p) {
-    if (this.paused || this.guideOpen) this.lastPointerX = null;   // a drag held across resume must not jump the bat
-    if (this.ended || this.paused || this.guideOpen) return;
+    if (this.paused || this.guideOpen || this.holding) this.lastPointerX = null;   // a drag held across resume must not jump the bat
+    if (this.ended || this.paused || this.guideOpen || this.holding) return;
     var isTouch = p.pointerType === 'touch' || (p.sourceEvent && p.sourceEvent.pointerType === 'touch');
     var slick = this.world && this.world.enemies.some(function (e) { return e.type === 'slick'; });
     var factor = slick ? CFG.slickFriction : 1;
@@ -385,7 +385,7 @@
     if (c === 'KeyP' || c === 'Escape') this.openPause();
     else if (c === 'KeyG') this.openGuide();
     else if (c === 'Space') this.pressSurgeOrReserve();
-    else if (c === 'KeyR' && this.world && this.world.reserveId) { this.world.releaseReserve(); this.getState(); }
+    else if (c === 'KeyR' && !this.holding && this.world && this.world.reserveId) { this.world.releaseReserve(); this.getState(); }
   };
   PlayScene.prototype.toggleMute = function () {
     UI.audioUnlock(); UI.audioSetMuted(!UI.audioMuted());
@@ -416,11 +416,13 @@
   // single-file game) it answers false and nothing waits; otherwise fn runs once they have come.
   PlayScene.prototype.waitArt = function (keys, fn) {
     if (GB.Assets.ready(keys)) return false;
-    var self = this, note = GB.Look.text(this, this.eraId, GEO.CX, 960, 'LOADING', 60).setDepth(120);
-    this.holding = (this.holding || 0) + 1;
+    if (!this.holding) this.loadingNote = GB.Look.text(this, this.eraId, GEO.CX, 960, 'LOADING', 60).setDepth(120);
+    var self = this, note = this.loadingNote;
+    this.holding++;
     GB.Assets.when(keys, function () {
       if (GB._playScene !== self || !note.active) return;   // the player left meanwhile
-      self.holding--; note.destroy(); fn.call(self);
+      if (!--self.holding) note.destroy();
+      fn.call(self);
     });
     return true;
   };
@@ -468,6 +470,7 @@
     this.postcardEra = null; this._postcardDoneAt = Date.now(); this.getState();
   };
   PlayScene.prototype.pressSurgeOrReserve = function () {
+    if (this.holding) return;
     var r = false;
     if (this.world && (this.world.surge || 0) >= (CFG.surgeNeed || 3)) r = this.world.triggerSurge();
     else if (this.world && this.world.reserveId) r = this.world.releaseReserve();

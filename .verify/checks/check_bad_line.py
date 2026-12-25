@@ -42,10 +42,11 @@ with sync_playwright() as pw:
     held = page.evaluate("() => { const p = GB._playScene; return [p.holding > 0, p.rippedOpen, p.eraTimer]; }")
     page.wait_for_timeout(500)
     assert held[0] and not held[1] and page.evaluate("() => GB._playScene.eraTimer") == held[2], f"should stand still at the rip-open: {held}"
-    page.screenshot(path=os.path.join(ROOT, "_bbassets", "bad-line-waiting.png")) if os.path.isdir(os.path.join(ROOT, "_bbassets")) else None
+    page.evaluate("() => GB.Assets.when(['weapons'], () => GB.Assets.when(['boss-dragon'], () => { window.__second = true; }))")
     print("line down: the run waits at the rip-open")
     line["down"] = False
     page.wait_for_function("() => { const p = GB._playScene; return p.rippedOpen && !p.holding; }", timeout=30000)
+    page.wait_for_function("() => window.__second", timeout=30000)   # a wait begun while another one ends
     print("line back: the run went on by itself")
     page.wait_for_function(SOUNDING, timeout=30000)
     page.evaluate(SET_HIDDEN, True)

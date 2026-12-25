@@ -149,7 +149,8 @@
   };
   P.closePick = function (gotId) {
     var next = this.cardPick.next, self = this;
-    if (next && this.waitArt(GB.Assets.eraKeys(this.nextEraId() || this.eraId), function () { self.closePick(gotId); })) return;
+    var era = (this.stageBeat === 'boss' && this.nextEraId()) || this.eraId;
+    if (next && this.waitArt(GB.Assets.eraKeys(era), function () { self.closePick(gotId); })) return;
     this.pickView.close(); this.pickView = null; this.cardPick = null;
     UI.audioPlay(gotId ? 'cardTake' : 'toggle', this.eraId);
     if (gotId && this.hud) this.cards.forEach(function (c, i) { if (c.id === gotId) self.hud.bump(i, true); });

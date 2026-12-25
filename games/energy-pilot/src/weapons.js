@@ -76,8 +76,7 @@
       if (!cannonL) {
         cannonL = sprite('cannon-left', 54, 60); cannonR = sprite('cannon-right', 54, 60);
         lanceL = sprite('lance', 44, 52); lanceR = sprite('lance', 44, 52); boltSp = sprite('bolt', 64, 72);
-      }
-      [cannonL, cannonR, lanceL, lanceR, boltSp].forEach(function (s) { if (s) s.setTexture(wkey, s.frame.name); });
+      } else [cannonL, cannonR, lanceL, lanceR, boltSp].forEach(function (s) { s.setTexture(wkey, s.frame.name); });
     }
     var boltFlashTimer = 0;
     var shells = [];

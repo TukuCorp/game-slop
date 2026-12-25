@@ -128,13 +128,13 @@
   BootScene.prototype.constructor = BootScene;
   BootScene.prototype.preload = function () {
     GB.Assets.preload(this);
+    GB.Look.warmBoot(this);
   };
   BootScene.prototype.create = function () {
-    this.game.config.skipUnreadyShaders = false;   // on at start only so that the light shader can use it, see eralook.js
     try { if (GB.Render && GB.Render.initTextures) GB.Render.initTextures(this); } catch (e) {}
     try { if (GB.Fireworks && GB.Fireworks.ensureTextures) GB.Fireworks.ensureTextures(this); } catch (e) {}
     try { if (GB.Weapons && GB.Weapons.ensureWeaponTextures) GB.Weapons.ensureWeaponTextures(this); } catch (e) {}
-    this.scene.start('TitleScene');
+    GB.Assets.when(['title'], function () { GB.Look.bootWarm(this); this.scene.start('TitleScene'); }.bind(this));
   };
 
   // ==================== TitleScene ====================

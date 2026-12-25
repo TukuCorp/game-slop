@@ -410,12 +410,9 @@
       if (!tw && W.twistArt) { W.twistArt.destroy(); W.twistArt = null; W.artFor = null; }
       if (!tw || !gfx) return;
       var bs = balls();
-      // Skip redundant static portal/drop redraws on odd frames when busy
-      W._twFrame = (W._twFrame || 0) + 1;
-      var redraw = (W._twFrame % 2 === 1) || (bs.length <= 8);
       if (W.artFor !== tw) { if (W.twistArt) W.twistArt.destroy(); W.twistArt = GB.EraFrame.twistArt(scene, tw, W.eraId); W.artFor = tw; }
       W.twistArt.update(dt, tw, W.time);
-      if (redraw) gfx.clear();
+      gfx.clear();
       if (tw.kind === 'sine') {
         tw.phase += dt * 2.4;
         bs.forEach(function (b) { if (!b.beam) { b.vx += Math.sin(W.time * 2.4 + b.y * 0.008) * 380 * dt; renormalize(b); } });
@@ -501,7 +498,7 @@
           });
         });
       }
-      if (redraw && !GB._trailsOff && !(W.hooks.isCalm && W.hooks.isCalm()) && bs.length <= 12) {
+      if (!GB._trailsOff && !(W.hooks.isCalm && W.hooks.isCalm()) && bs.length <= 12) {
         for (var di = 0; di < W.drops.length; di++) {
           var d = W.drops[di], meta = GB.DROPS[d.id];
           if (meta && meta.family === 'catch') {

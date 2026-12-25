@@ -350,7 +350,7 @@ canvas{display:block;touch-action:none;outline:none}
   var GB = (window.GB = window.GB || {});
   var ART = GB.ART || {}, ORDER = GB.ERA_ORDER, LANES = 3, PATIENCE = 60000;
   var whole = Object.keys(ART).every(function (k) { return ART[k].slice(0, 5) === 'data:'; });
-  var urls = {}, busy = {}, waiting = [], queue = [], open = 0, wake = [];
+  var urls = {}, busy = {}, waiting = [], queue = [], open = 0, asked = false, wake = [];
 
   function isMusic(key) { return key.indexOf('music-') === 0; }
   // Two compositions per picture: only the one this layout shows, always under the plain name
@@ -371,15 +371,19 @@ canvas{display:block;touch-action:none;outline:none}
   function has(key) { return isMusic(key) ? whole || !!urls[key] : !ART[key] || textures().exists(key); }
   function ready(keys) { return keys.every(has); }
   function settle() {
-    waiting = waiting.filter(function (w) {
-      if (!ready(w.keys)) return true;
-      w.fn(); return false;
-    });
+    var due = waiting.filter(function (w) { return ready(w.keys); });
+    waiting = waiting.filter(function (w) { return due.indexOf(w) < 0; });   // first: what runs now may wait again
+    due.forEach(function (w) { w.fn(); });
   }
 
   // ---------- fetching, with as many tries as it takes ----------
   window.addEventListener('online', function () { wake.splice(0).forEach(function (go) { go(); }); });
-  function pause(ms) { return new Promise(function (go) { wake.push(go); setTimeout(go, ms); }); }
+  function pause(ms) {
+    return new Promise(function (go) {
+      wake.push(go);
+      setTimeout(function () { wake = wake.filter(function (w) { return w !== go; }); go(); }, ms);
+    });
+  }
   function fetchFile(url, tries) {
     var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, PATIENCE);
     return fetch(url, { signal: stop.signal }).then(function (r) {
@@ -415,7 +419,7 @@ canvas{display:block;touch-action:none;outline:none}
       if (GB.ATLAS[key]) textures().addAtlas(key, img, GB.ATLAS[key]); else textures().addImage(key, img);
       settle();
     }
-    img.decode().then(add, add);   // where it cannot be decoded ahead, drawing it does the job
+    img.decode().then(add, function () { if (img.naturalWidth) add(); else img.onload = add; });   // not decoded ahead: drawing it does the job
   }
 
   // Runs fn once all keys are there: at once when they are, so that the single-file game never waits
@@ -430,23 +434,31 @@ canvas{display:block;touch-action:none;outline:none}
     pump();
   }
 
+  // After the title: everything else, in the background
+  function fetchAll() {
+    if (whole || asked) return;
+    asked = true;
+    queue = queue.concat(inOrder().filter(function (k) { return queue.indexOf(k) < 0; }));
+    pump();
+  }
+
   GB.Assets = {
     eraKeys: eraKeys, bossKey: bossKey, ready: ready, when: when,
-    // BootScene: what must be there before the title
+    // BootScene, single-file game: every picture becomes a texture before the title
     preload: function (scene) {
-      (whole ? names() : ['title']).forEach(function (key) {
+      if (whole) names().forEach(function (key) {
         if (isMusic(key) || !ART[key]) return;
         if (GB.ATLAS[key]) scene.load.atlas(key, source(key), GB.ATLAS[key]); else scene.load.image(key, source(key));
       });
     },
-    // After the title: everything else, in the background
-    fetchAll: function () { if (!whole && !queue.length && !open) { queue = inOrder().filter(function (k) { return !urls[k]; }); pump(); } },
+    fetchAll: fetchAll,
     // An era has begun: get the pictures of its boss and of the next era ready, and let go of the ones behind it
     eraBegan: function (era) {
       if (whole) return;
       var next = ORDER[ORDER.indexOf(era) + 1], keep = eraKeys(era).concat(bossKey(era), next ? eraKeys(next) : []);
       ORDER.forEach(function (e) { ['bg-' + e, bossKey(e)].forEach(function (k) { if (keep.indexOf(k) < 0 && textures().exists(k)) textures().remove(k); }); });
       when(keep, function () {});
+      fetchAll();   // a start so quick that the title never drew
     },
     music: function (key) { return whole ? ART[key] : urls[key]; },
     settled: function () { return whole || names().every(function (k) { return k === 'title' || urls[k]; }); }
@@ -1485,8 +1497,7 @@ canvas{display:block;touch-action:none;outline:none}
       if (!cannonL) {
         cannonL = sprite('cannon-left', 54, 60); cannonR = sprite('cannon-right', 54, 60);
         lanceL = sprite('lance', 44, 52); lanceR = sprite('lance', 44, 52); boltSp = sprite('bolt', 64, 72);
-      }
-      [cannonL, cannonR, lanceL, lanceR, boltSp].forEach(function (s) { if (s) s.setTexture(wkey, s.frame.name); });
+      } else [cannonL, cannonR, lanceL, lanceR, boltSp].forEach(function (s) { s.setTexture(wkey, s.frame.name); });
     }
     var boltFlashTimer = 0;
     var shells = [];
@@ -2436,13 +2447,20 @@ canvas{display:block;touch-action:none;outline:none}
     '  vec3 full = mix(vec3(lum), c, 1.18) * (0.86 + 0.14 * uLit);',
     '  vec3 col = mix(dark, full, lit) * uDim;',
     '  col += uGlow * lamp * (0.24 + 0.55 * lum) * (0.94 + 0.06 * sin(uTime * 9.0 + p.x * 40.0));',
-    '  float drops = n(vec2(p.x * 150.0, p.y * 22.0 - uTime * 5.5));',
-    '  col += fall * (drops - 0.45) * 0.34 * (0.35 + lum) * (0.4 + 0.6 * lit);',
-    '  float glint = smoothstep(0.72, 0.95, n(vec2(p.x * 70.0 + uTime * 0.5, p.y * 420.0 - uTime * 0.7)));',
-    '  col += sea * glint * (0.10 + 0.32 * lit) * mix(vec3(0.6, 0.75, 1.0), uGlow, lit * 0.6);',
+    // The noise lookups are half the cost of a frame, so each runs only where it shows
+    '  if (fall > 0.0) {',
+    '    float drops = n(vec2(p.x * 150.0, p.y * 22.0 - uTime * 5.5));',
+    '    col += fall * (drops - 0.45) * 0.34 * (0.35 + lum) * (0.4 + 0.6 * lit);',
+    '  }',
+    '  if (sea > 0.0) {',
+    '    float glint = smoothstep(0.72, 0.95, n(vec2(p.x * 70.0 + uTime * 0.5, p.y * 420.0 - uTime * 0.7)));',
+    '    col += sea * glint * (0.10 + 0.32 * lit) * mix(vec3(0.6, 0.75, 1.0), uGlow, lit * 0.6);',
+    '  }',
     '  float band = smoothstep(uMist.x, uMist.x + 0.12, p.y) * (1.0 - smoothstep(uMist.y - 0.12, uMist.y, p.y));',
-    '  float fog = n(vec2(p.x * 3.2 - uTime * 0.05, p.y * 9.0 + uTime * 0.02)) * 0.65 + n(vec2(p.x * 8.0 + uTime * 0.07, p.y * 20.0)) * 0.35;',
-    '  col = mix(col, vec3(0.42, 0.45, 0.52) * (0.35 + 0.65 * lit) * uDim, band * smoothstep(0.42, 0.85, fog) * uMist.z * 1.6);',
+    '  if (band > 0.0) {',
+    '    float fog = n(vec2(p.x * 3.2 - uTime * 0.05, p.y * 9.0 + uTime * 0.02)) * 0.65 + n(vec2(p.x * 8.0 + uTime * 0.07, p.y * 20.0)) * 0.35;',
+    '    col = mix(col, vec3(0.42, 0.45, 0.52) * (0.35 + 0.65 * lit) * uDim, band * smoothstep(0.42, 0.85, fog) * uMist.z * 1.6);',
+    '  }',
     '  col += uGlow * uKick * (0.25 + lum);',
     '  gl_FragColor = vec4(clamp(col, 0.0, 0.74), 1.0);',       // never as bright as the ball
     '}'].join('\n');
@@ -4268,10 +4286,13 @@ canvas{display:block;touch-action:none;outline:none}
   // The light shader takes seconds to compile on a laptop. A pixel drawn with it, out of sight, on the title screen makes the browser
   // compile it in the background; until it is ready, or where the browser cannot do that, the bricks stay unlit.
   function canLight(scene) { return scene.renderer.type === Phaser.WEBGL && !!scene.renderer.parallelShaderCompileExtension; }
+  var lightReady = false;
   function lit(scene, era) {
     if (era !== 'asia' || !canLight(scene)) return false;
+    if (lightReady) return true;
     var programs = scene.renderer.glProgramWrappers.filter(function (p) { return p.fragmentSource.indexOf('uLights') >= 0; });
-    return programs.length > 0 && programs.every(function (p) { return !p.compiling; });
+    lightReady = programs.length > 0 && programs.every(function (p) { return !p.compiling; });
+    return lightReady;
   }
   function warmLight(scene) {
     if (!canLight(scene)) return;
@@ -4282,6 +4303,18 @@ canvas{display:block;touch-action:none;outline:none}
     var cfg = scene.game.config, off = scene.add.renderTexture(0, 0, 4, 4).setVisible(false);
     cfg.skipUnreadyShaders = true; off.draw(pixel, 2, 2).render(); cfg.skipUnreadyShaders = false;
     pixel.destroy(); off.destroy();
+  }
+  // Pictures, plain boxes and outlined ones: the graphics card builds their shaders while the title's picture is still coming down
+  function warmBoot(scene) {
+    if (!scene.game.config.skipUnreadyShaders) return;   // off where the browser cannot build them in the background
+    var things = [scene.add.image(0, 0, '__WHITE'), scene.add.rectangle(0, 0, 2, 2, 0xffffff), scene.add.rectangle(0, 0, 2, 2, 0xffffff).setStrokeStyle(1, 0xffffff)], off = scene.add.renderTexture(0, 0, 4, 4).setVisible(false);
+    off.draw(things, 2, 2).render();
+    things.concat(off).forEach(function (o) { o.destroy(); });
+  }
+  // From here on nothing is drawn with a shader that is not ready, see warmLight
+  function bootWarm(scene) {
+    scene.game.config.skipUnreadyShaders = false;
+    (scene.renderer.glProgramWrappers || []).forEach(function (p) { if (p.compiling) p._completeProgram(); });
   }
   function createLights(scene) {
     if (!canLight(scene)) return null;
@@ -4400,7 +4433,7 @@ canvas{display:block;touch-action:none;outline:none}
     STEPS[ahead++ % STEPS.length](scene, era);
   }
 
-  GB.Look = { COL: COL, kit: { rect: rect, poly: poly, disc: disc, light: light, dark: dark, noise: noise, dither: dither, canvasTex: canvasTex }, STYLE: STYLE, ensureEra: ensureEra, bakeAhead: bakeAhead, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
+  GB.Look = { COL: COL, kit: { rect: rect, poly: poly, disc: disc, light: light, dark: dark, noise: noise, dither: dither, canvasTex: canvasTex }, STYLE: STYLE, ensureEra: ensureEra, bakeAhead: bakeAhead, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, warmBoot: warmBoot, bootWarm: bootWarm, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
 })();
 
 // === eraframe.js ===
@@ -5309,12 +5342,9 @@ canvas{display:block;touch-action:none;outline:none}
       if (!tw && W.twistArt) { W.twistArt.destroy(); W.twistArt = null; W.artFor = null; }
       if (!tw || !gfx) return;
       var bs = balls();
-      // Skip redundant static portal/drop redraws on odd frames when busy
-      W._twFrame = (W._twFrame || 0) + 1;
-      var redraw = (W._twFrame % 2 === 1) || (bs.length <= 8);
       if (W.artFor !== tw) { if (W.twistArt) W.twistArt.destroy(); W.twistArt = GB.EraFrame.twistArt(scene, tw, W.eraId); W.artFor = tw; }
       W.twistArt.update(dt, tw, W.time);
-      if (redraw) gfx.clear();
+      gfx.clear();
       if (tw.kind === 'sine') {
         tw.phase += dt * 2.4;
         bs.forEach(function (b) { if (!b.beam) { b.vx += Math.sin(W.time * 2.4 + b.y * 0.008) * 380 * dt; renormalize(b); } });
@@ -5400,7 +5430,7 @@ canvas{display:block;touch-action:none;outline:none}
           });
         });
       }
-      if (redraw && !GB._trailsOff && !(W.hooks.isCalm && W.hooks.isCalm()) && bs.length <= 12) {
+      if (!GB._trailsOff && !(W.hooks.isCalm && W.hooks.isCalm()) && bs.length <= 12) {
         for (var di = 0; di < W.drops.length; di++) {
           var d = W.drops[di], meta = GB.DROPS[d.id];
           if (meta && meta.family === 'catch') {
@@ -5603,13 +5633,13 @@ canvas{display:block;touch-action:none;outline:none}
   BootScene.prototype.constructor = BootScene;
   BootScene.prototype.preload = function () {
     GB.Assets.preload(this);
+    GB.Look.warmBoot(this);
   };
   BootScene.prototype.create = function () {
-    this.game.config.skipUnreadyShaders = false;   // on at start only so that the light shader can use it, see eralook.js
     try { if (GB.Render && GB.Render.initTextures) GB.Render.initTextures(this); } catch (e) {}
     try { if (GB.Fireworks && GB.Fireworks.ensureTextures) GB.Fireworks.ensureTextures(this); } catch (e) {}
     try { if (GB.Weapons && GB.Weapons.ensureWeaponTextures) GB.Weapons.ensureWeaponTextures(this); } catch (e) {}
-    this.scene.start('TitleScene');
+    GB.Assets.when(['title'], function () { GB.Look.bootWarm(this); this.scene.start('TitleScene'); }.bind(this));
   };
 
   // ==================== TitleScene ====================
@@ -6093,7 +6123,8 @@ canvas{display:block;touch-action:none;outline:none}
   };
   P.closePick = function (gotId) {
     var next = this.cardPick.next, self = this;
-    if (next && this.waitArt(GB.Assets.eraKeys(this.nextEraId() || this.eraId), function () { self.closePick(gotId); })) return;
+    var era = (this.stageBeat === 'boss' && this.nextEraId()) || this.eraId;
+    if (next && this.waitArt(GB.Assets.eraKeys(era), function () { self.closePick(gotId); })) return;
     this.pickView.close(); this.pickView = null; this.cardPick = null;
     UI.audioPlay(gotId ? 'cardTake' : 'toggle', this.eraId);
     if (gotId && this.hud) this.cards.forEach(function (c, i) { if (c.id === gotId) self.hud.bump(i, true); });
@@ -6258,17 +6289,18 @@ canvas{display:block;touch-action:none;outline:none}
     live.score = say(L, 66, '0', 62, 0xffffff, 0);
     say(L, 24, 'SCORE', 32, 0xc8d4e8, 0);
     live.surgeLabel = say(L, 122, 'SURGE', 26, 0xc8d4e8, 0);
-    live.pips = [0, 1, 2].map(function (i) { return rectAt(L + i * 40, 150, 32, 16, 0x39435a, 52); });
+    // Boxes on 51, letters from 52 up: each change between the two costs a draw call
+    live.pips = [0, 1, 2].map(function (i) { return rectAt(L + i * 40, 150, 32, 16, 0x39435a, 51); });
     live.reserve = say(L + 130, 150, '', 26, 0xffd93d, 0);
     say(R, 24, 'LIVES', 32, 0xc8d4e8, 1);
-    live.lives = [0, 1, 2, 3, 4].map(function (i) { return rectAt(R - 54 - i * 64, 62, 54, 16, 0xffffff, 52); });
+    live.lives = [0, 1, 2, 3, 4].map(function (i) { return rectAt(R - 54 - i * 64, 62, 54, 16, 0xffffff, 51); });
     live.inf = say(R, 62, 'NO LIMIT', 34, 0x22c55e, 1);
     live.beat = say(R, 108, '', 34, 0xffffff, 1);
     live.mode = say(R, 148, '', 26, 0xc8d4e8, 1);
 
     live.demand = say(CX, 24, '', 32, 0xffffff, 0.5);
     rectAt(barX - 5, 60, barW + 10, 40, 0x000000, 51).setStrokeStyle(3, 0xffffff, 0.9);
-    live.fill = rectAt(barX, 60, 1, 30, 0x22c55e, 52);
+    live.fill = rectAt(barX, 60, 1, 30, 0x22c55e, 51);
     live.banked = say(CX, 61, '', 36, 0xffffff, 0.5, 53);
     var boxW = GEO.LAND ? 300 : 200;
     live.mwBox = rectAt(CX - 24 - boxW, 126, boxW, 62, MW, 51);
@@ -7141,7 +7173,7 @@ canvas{display:block;touch-action:none;outline:none}
     this.input.on(Phaser.Input.Events.POINTER_UP, this._onPointerUp);
 
     this._onWinPointerMove = function (e) {
-      if (e.pointerType === 'touch' || self.ended || self.paused || self.guideOpen || self.mouseParked(e.clientX)) return;
+      if (e.pointerType === 'touch' || self.ended || self.paused || self.guideOpen || self.holding || self.mouseParked(e.clientX)) return;
       var canvas = gameRef && gameRef.canvas;
       if (!canvas) return;
       var rect = canvas.getBoundingClientRect();
@@ -7212,8 +7244,8 @@ canvas{display:block;touch-action:none;outline:none}
   PlayScene.prototype.testSetBatX = function (x) { this.batX = this.clampBatX(+x || GEO.CX); if (this.bat) this.bat.x = this.batX; return this.batX; };
 
   PlayScene.prototype.handlePointerMove = function (p) {
-    if (this.paused || this.guideOpen) this.lastPointerX = null;   // a drag held across resume must not jump the bat
-    if (this.ended || this.paused || this.guideOpen) return;
+    if (this.paused || this.guideOpen || this.holding) this.lastPointerX = null;   // a drag held across resume must not jump the bat
+    if (this.ended || this.paused || this.guideOpen || this.holding) return;
     var isTouch = p.pointerType === 'touch' || (p.sourceEvent && p.sourceEvent.pointerType === 'touch');
     var slick = this.world && this.world.enemies.some(function (e) { return e.type === 'slick'; });
     var factor = slick ? CFG.slickFriction : 1;
@@ -7260,7 +7292,7 @@ canvas{display:block;touch-action:none;outline:none}
     if (c === 'KeyP' || c === 'Escape') this.openPause();
     else if (c === 'KeyG') this.openGuide();
     else if (c === 'Space') this.pressSurgeOrReserve();
-    else if (c === 'KeyR' && this.world && this.world.reserveId) { this.world.releaseReserve(); this.getState(); }
+    else if (c === 'KeyR' && !this.holding && this.world && this.world.reserveId) { this.world.releaseReserve(); this.getState(); }
   };
   PlayScene.prototype.toggleMute = function () {
     UI.audioUnlock(); UI.audioSetMuted(!UI.audioMuted());
@@ -7291,11 +7323,13 @@ canvas{display:block;touch-action:none;outline:none}
   // single-file game) it answers false and nothing waits; otherwise fn runs once they have come.
   PlayScene.prototype.waitArt = function (keys, fn) {
     if (GB.Assets.ready(keys)) return false;
-    var self = this, note = GB.Look.text(this, this.eraId, GEO.CX, 960, 'LOADING', 60).setDepth(120);
-    this.holding = (this.holding || 0) + 1;
+    if (!this.holding) this.loadingNote = GB.Look.text(this, this.eraId, GEO.CX, 960, 'LOADING', 60).setDepth(120);
+    var self = this, note = this.loadingNote;
+    this.holding++;
     GB.Assets.when(keys, function () {
       if (GB._playScene !== self || !note.active) return;   // the player left meanwhile
-      self.holding--; note.destroy(); fn.call(self);
+      if (!--self.holding) note.destroy();
+      fn.call(self);
     });
     return true;
   };
@@ -7343,6 +7377,7 @@ canvas{display:block;touch-action:none;outline:none}
     this.postcardEra = null; this._postcardDoneAt = Date.now(); this.getState();
   };
   PlayScene.prototype.pressSurgeOrReserve = function () {
+    if (this.holding) return;
     var r = false;
     if (this.world && (this.world.surge || 0) >= (CFG.surgeNeed || 3)) r = this.world.triggerSurge();
     else if (this.world && this.world.reserveId) r = this.world.releaseReserve();
