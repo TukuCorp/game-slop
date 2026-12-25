@@ -333,7 +333,7 @@
       }
       this.lastPointerX = wx;
     } else {
-      if (this.mouseParked(p.event && p.event.clientX)) return;
+      if (!p.wasTouch && this.mouseParked(p.event && p.event.clientX)) return;
       this.batX = this.clampBatX(GEO.CX + (wx - GEO.CX) * factor);
     }
     if (this.bat) this.bat.x = this.batX;

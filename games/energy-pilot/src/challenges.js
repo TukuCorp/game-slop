@@ -156,13 +156,13 @@
       } else if (cid === 'denmark_rings') {
         active.items.forEach(function (rg) {
           if (rg.cd <= 0 && Math.hypot(x - rg.x, y - rg.y) < rg.r + rad * 0.5) {
-            rg.cd = 0.9; addProgress(1, rg.x, rg.y);
+            rg.cd = 0.45; addProgress(1, rg.x, rg.y);
           }
         });
       } else if (cid === 'europe_storm') {
         active.items.forEach(function (bp) {
           if (bp.cd <= 0 && Math.hypot(x - bp.x, y - bp.y) < bp.r + rad * 0.5) {
-            bp.cd = 0.7; addProgress(1, bp.x, bp.y);
+            bp.cd = 0.35; addProgress(1, bp.x, bp.y);
           }
         });
       } else if (cid === 'vietnam_chain') {
@@ -268,7 +268,6 @@
           rg.x += rg.vx * dt;
           if (rg.x < GEO.FX0 + 110 || rg.x > GEO.FX1 - 110) rg.vx = -rg.vx;
           var rPulse = 1 + 0.07 * Math.sin(active.time * 8 + ri * 2);
-          rg.cd = Math.max(0, rg.cd - dt);
           rg.sp.setPosition(rg.x, rg.y).setDisplaySize(186 * Z * rPulse, 186 * Z * rPulse).setTint(rg.cd > 0 ? 0xffffff : 0x52ffb8);
           rg.sp.rotation += dt * 1.4;
           rg.sp2.setPosition(rg.x, rg.y).setDisplaySize(128 * Z / rPulse, 128 * Z / rPulse);
@@ -294,7 +293,6 @@
           } else {
             gfx.fillStyle(bp.cd > 0 ? 0xffffff : 0x9d4edd, 0.85); gfx.fillCircle(bp.x, bp.y, bp.r);
           }
-          bp.cd = Math.max(0, bp.cd - dt);
           bp.glow.setPosition(bp.x, bp.y + bob).setTint(bp.cd > 0 ? 0x38e8ff : 0x9d4edd).setAlpha(bp.cd > 0 ? 0.85 : 0.45);
         }
         if (balls) balls.forEach(function (b) { if (!b.dead) hitAt(b.x, b.y, 26); });

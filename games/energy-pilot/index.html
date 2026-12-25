@@ -2037,7 +2037,7 @@ canvas{display:block;touch-action:none;outline:none}
         }
       } else hideAll([cannonL, cannonR]);
       if (active.solar > 0) {
-        var sx = overchargedIds.solar ? [-92, 0, 92] : [-72, 72];
+        var sx = overchargedIds.solar || frenzyTimer > 0 ? [-92, 0, 92] : [-72, 72];
         if (lanceL && lanceR) {
           lanceL.setPosition(br.x - 72, br.y - br.h * 0.5 - 16).setVisible(true);
           lanceR.setPosition(br.x + 72, br.y - br.h * 0.5 - 16).setVisible(true);
@@ -3160,13 +3160,13 @@ canvas{display:block;touch-action:none;outline:none}
       } else if (cid === 'denmark_rings') {
         active.items.forEach(function (rg) {
           if (rg.cd <= 0 && Math.hypot(x - rg.x, y - rg.y) < rg.r + rad * 0.5) {
-            rg.cd = 0.9; addProgress(1, rg.x, rg.y);
+            rg.cd = 0.45; addProgress(1, rg.x, rg.y);
           }
         });
       } else if (cid === 'europe_storm') {
         active.items.forEach(function (bp) {
           if (bp.cd <= 0 && Math.hypot(x - bp.x, y - bp.y) < bp.r + rad * 0.5) {
-            bp.cd = 0.7; addProgress(1, bp.x, bp.y);
+            bp.cd = 0.35; addProgress(1, bp.x, bp.y);
           }
         });
       } else if (cid === 'vietnam_chain') {
@@ -3272,7 +3272,6 @@ canvas{display:block;touch-action:none;outline:none}
           rg.x += rg.vx * dt;
           if (rg.x < GEO.FX0 + 110 || rg.x > GEO.FX1 - 110) rg.vx = -rg.vx;
           var rPulse = 1 + 0.07 * Math.sin(active.time * 8 + ri * 2);
-          rg.cd = Math.max(0, rg.cd - dt);
           rg.sp.setPosition(rg.x, rg.y).setDisplaySize(186 * Z * rPulse, 186 * Z * rPulse).setTint(rg.cd > 0 ? 0xffffff : 0x52ffb8);
           rg.sp.rotation += dt * 1.4;
           rg.sp2.setPosition(rg.x, rg.y).setDisplaySize(128 * Z / rPulse, 128 * Z / rPulse);
@@ -3298,7 +3297,6 @@ canvas{display:block;touch-action:none;outline:none}
           } else {
             gfx.fillStyle(bp.cd > 0 ? 0xffffff : 0x9d4edd, 0.85); gfx.fillCircle(bp.x, bp.y, bp.r);
           }
-          bp.cd = Math.max(0, bp.cd - dt);
           bp.glow.setPosition(bp.x, bp.y + bob).setTint(bp.cd > 0 ? 0x38e8ff : 0x9d4edd).setAlpha(bp.cd > 0 ? 0.85 : 0.45);
         }
         if (balls) balls.forEach(function (b) { if (!b.dead) hitAt(b.x, b.y, 26); });
@@ -5312,9 +5310,8 @@ canvas{display:block;touch-action:none;outline:none}
     var GRADE_BG = { S: 0x3b2c06, A: 0x0b3528, B: 0x0e2a45, C: 0x3b1d12 };
     var cardW = 148, cardH = 144, gap = 16;
     var rowW = 6 * cardW + 5 * gap, startX = GEO.CX - rowW / 2 + cardW / 2;
-    var cleared = clearedErasGet();
     for (var gi = 0; gi < ORDER.length; gi++) {
-      var eid = ORDER[gi], gVal = grades[eid] || (cleared.indexOf(eid) >= 0 ? 'A' : '-');
+      var eid = ORDER[gi], gVal = grades[eid] || '-';
       var cx = startX + gi * (cardW + gap), cy = 842;
       var borderHex = GRADE_COL[gVal] || '#64748B';
       var borderInt = parseInt(borderHex.slice(1), 16) || 0x64748b;
@@ -6754,7 +6751,7 @@ canvas{display:block;touch-action:none;outline:none}
       }
       this.lastPointerX = wx;
     } else {
-      if (this.mouseParked(p.event && p.event.clientX)) return;
+      if (!p.wasTouch && this.mouseParked(p.event && p.event.clientX)) return;
       this.batX = this.clampBatX(GEO.CX + (wx - GEO.CX) * factor);
     }
     if (this.bat) this.bat.x = this.batX;

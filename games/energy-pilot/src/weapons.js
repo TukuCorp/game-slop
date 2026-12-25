@@ -703,7 +703,7 @@
         }
       } else hideAll([cannonL, cannonR]);
       if (active.solar > 0) {
-        var sx = overchargedIds.solar ? [-92, 0, 92] : [-72, 72];
+        var sx = overchargedIds.solar || frenzyTimer > 0 ? [-92, 0, 92] : [-72, 72];
         if (lanceL && lanceR) {
           lanceL.setPosition(br.x - 72, br.y - br.h * 0.5 - 16).setVisible(true);
           lanceR.setPosition(br.x + 72, br.y - br.h * 0.5 - 16).setVisible(true);

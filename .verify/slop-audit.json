@@ -1,0 +1,53 @@
+{
+  "task": "less code, same game; four game bugs and one bot bug fixed",
+  "claims": [
+    {
+      "id": "same-look-web",
+      "claim": "the served page draws title, guide, six eras (wall, fight, boss), card pick and both end screens like build 46d248f, in portrait and landscape",
+      "run": "rm -rf _bbassets/base-46d248f && mkdir -p _bbassets/base-46d248f && git archive 46d248f docs/gridbreaker | tar -x -C _bbassets/base-46d248f && python -X utf8 .verify/checks/check_same_look.py _bbassets/base-46d248f/docs/gridbreaker docs/gridbreaker _bbassets/look-web",
+      "expect_output": "PASS"
+    },
+    {
+      "id": "same-look-file",
+      "claim": "the single-file game draws the same scenes like build 46d248f",
+      "run": "rm -rf _bbassets/base-46d248f && mkdir -p _bbassets/base-46d248f && git archive 46d248f docs/gridbreaker | tar -x -C _bbassets/base-46d248f && python -X utf8 .verify/checks/check_same_look.py _bbassets/base-46d248f/docs/gridbreaker games/energy-pilot _bbassets/look-file",
+      "expect_output": "PASS"
+    },
+    {
+      "id": "frenzy-lances",
+      "claim": "a frenzy draws the three solar lances it fires, and a hit ring or storm cell can be hit again as soon as before",
+      "run": "python -X utf8 .verify/checks/check_scoring.py",
+      "expect_output": "SCORING_OK",
+      "fails_on_base": true,
+      "base_fail_pattern": "FAIL portrait a frenzy draws every solar lance it fires",
+      "base_setup": "cp \"$(git worktree list --porcelain | sed -n '1s/^worktree //p')\"/.verify/checks/*.py .verify/checks/"
+    },
+    {
+      "id": "end-dash-and-touch",
+      "claim": "the end screen shows a dash for eras not reached in this run, and a finger moves the bat after the arrow keys did",
+      "run": "python -X utf8 .verify/checks/check_menus.py",
+      "expect_output": "MENUS_OK",
+      "fails_on_base": true,
+      "base_fail_pattern": "touch: a finger moves the bat after the keys did",
+      "base_setup": "cp \"$(git worktree list --porcelain | sed -n '1s/^worktree //p')\"/.verify/checks/*.py .verify/checks/"
+    },
+    {
+      "id": "plays-the-same",
+      "claim": "ball edge cases, title, drops and a dropped line still pass",
+      "run": "printf '%s\\n' check_ball_edges check_title_clear check_drops check_bad_line | xargs -P 1 -I{} python -X utf8 .verify/checks/{}.py",
+      "expect_output": "BAD_LINE_OK"
+    },
+    {
+      "id": "shipped-is-built",
+      "claim": "both outputs are what build.py writes now, the served folder is the tested single file in pieces, the pictures are the local ones, and nothing private is committed",
+      "run": "python -X utf8 .verify/checks/check_build_matches.py && python -X utf8 .verify/checks/check_deploy_copy.py && python -X utf8 .verify/checks/check_local_art.py",
+      "expect_output": "LOCAL_ART_OK"
+    },
+    {
+      "id": "less-code",
+      "claim": "the game sources are at least 500 lines shorter than on 46d248f",
+      "run": "git diff --numstat 46d248f -- games/energy-pilot/src | awk '{a+=$1; d+=$2} END {print \"added\", a, \"removed\", d; exit !(d-a>=500)}'",
+      "expect_output": "removed"
+    }
+  ]
+}

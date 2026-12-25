@@ -277,9 +277,8 @@
     var GRADE_BG = { S: 0x3b2c06, A: 0x0b3528, B: 0x0e2a45, C: 0x3b1d12 };
     var cardW = 148, cardH = 144, gap = 16;
     var rowW = 6 * cardW + 5 * gap, startX = GEO.CX - rowW / 2 + cardW / 2;
-    var cleared = clearedErasGet();
     for (var gi = 0; gi < ORDER.length; gi++) {
-      var eid = ORDER[gi], gVal = grades[eid] || (cleared.indexOf(eid) >= 0 ? 'A' : '-');
+      var eid = ORDER[gi], gVal = grades[eid] || '-';
       var cx = startX + gi * (cardW + gap), cy = 842;
       var borderHex = GRADE_COL[gVal] || '#64748B';
       var borderInt = parseInt(borderHex.slice(1), 16) || 0x64748b;

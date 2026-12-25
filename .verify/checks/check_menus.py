@@ -129,6 +129,32 @@ with sync_playwright() as pw:
             ok('end: Enter on TITLE goes to the title', got == 'TitleScene', got)
         p.context.close()
 
+    # A lost run shows no grade for eras it never reached, whatever earlier runs cleared
+    p = open_page()
+    p.evaluate("() => { localStorage.setItem('gb_cleared_eras', JSON.stringify(GB.ERA_ORDER)); GB._game.scene.getScene('TitleScene').scene.start('EndScene', { win: false, grades: { ny: 'B' } }); }")
+    p.wait_for_function("() => GB._game.scene.isActive('EndScene')"); p.wait_for_timeout(400)
+    dash = p.evaluate("() => GB.UI.textImage(GB._game.scene.getScene('EndScene'), 'probe', '-', '#64748B', 5, 0, 0, ...(GB.UI.textImage.length === 9 ? ['D57', '#000000'] : ['#000000'])).texture.getSourceImage().toDataURL()")
+    shown = p.evaluate("() => { const s = GB._game.scene.getScene('EndScene'); return GB.ERA_ORDER.map(e => s.children.list.find(o => o.texture && o.texture.key.startsWith('txt_gr_v_' + e)).texture.getSourceImage().toDataURL()); }")
+    ok('end: eras not reached in this run show a dash', [g == dash for g in shown] == [False] + [True] * 5, [g == dash for g in shown])
+    p.context.close()
+
+    # A finger moves the bat after the arrow keys were used (a tablet with a keyboard)
+    ctx = b.new_context(viewport={'width': 820, 'height': 1180}, has_touch=True)
+    p = ctx.new_page(); p.set_default_timeout(240000); p.on('pageerror', lambda e: errs.append(str(e))); p.goto(URL)
+    p.wait_for_function("() => window.GB && GB._game && GB._game.scene.isActive('TitleScene')"); p.wait_for_timeout(400)
+    key(p, 'Enter', 900)
+    p.evaluate("() => __GB_TEST__.setUnlimitedLives(true)")
+    p.keyboard.press('ArrowRight', delay=250); p.wait_for_timeout(200)
+    x0 = p.evaluate(S + '.batX')
+    cdp = ctx.new_cdp_session(p)
+    touch = lambda kind, pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': 1000} for x in pts]})
+    touch('touchStart', [500])
+    for x in range(480, 180, -20):
+        touch('touchMove', [x]); p.wait_for_timeout(16)
+    p.wait_for_timeout(100); x1 = p.evaluate(S + '.batX'); touch('touchEnd', [])
+    ok('touch: a finger moves the bat after the keys did', x0 - x1 > 150, [round(x0), round(x1)])
+    ctx.close()
+
     # Buttons work by click, the title guide by key, and the end screen after a resize
     p = open_page()
     T0 = "GB._game.scene.getScene('TitleScene')"
