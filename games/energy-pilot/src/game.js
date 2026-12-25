@@ -131,6 +131,9 @@
     this.hud = null; this.callouts = null; this.world = null; this.pickView = null;   // left over when the scene restarts
     this.initScoring();
 
+    this.holding = 0;
+    GB.Look.ensureEra(this, 'ny');
+    GB.Assets.eraBegan('ny');
     this.stage = GB.Stages.createStageRenderer(this);
     this.stage.applyEra('ny', true);
     this.frame = GB.EraFrame.createFrame(this);
@@ -222,10 +225,7 @@
       playAudio: function (ev) { UI.audioPlay(ev, self.eraId, self.combo); },
       isCalm: function () { return self.calmMode; },
       isClassic: function () { return self.eraId === 'ny' && !self.rippedOpen; },
-      activateWeapon: function (id) {
-        if (self.eraId === 'ny' && !self.rippedOpen) self.ripOpen();
-        if (self.weapons) self.weapons.activate(id);
-      },
+      activateWeapon: function (id) { self.useWeapon(id); },
       onSurgeBlast: function () {
         self.triggerShake(0.015, 220);
         if (self.bosses && self.bosses.isActive()) self.bosses.damage(8, GEO.CX, 495);
@@ -412,8 +412,22 @@
     this.paused = false; this.getState();
   };
 
+  // The game stands still until the pictures of the next moment are here. With all of them at hand (always so in the
+  // single-file game) it answers false and nothing waits; otherwise fn runs once they have come.
+  PlayScene.prototype.waitArt = function (keys, fn) {
+    if (GB.Assets.ready(keys)) return false;
+    var self = this, note = GB.Look.text(this, this.eraId, GEO.CX, 960, 'LOADING', 60).setDepth(120);
+    this.holding = (this.holding || 0) + 1;
+    GB.Assets.when(keys, function () {
+      if (GB._playScene !== self || !note.active) return;   // the player left meanwhile
+      self.holding--; note.destroy(); fn.call(self);
+    });
+    return true;
+  };
+
   PlayScene.prototype.ripOpen = function () {
-    if (this.rippedOpen) return;
+    if (this.rippedOpen || this.waitArt(GB.Assets.eraKeys(this.eraId), this.ripOpen)) return;
+    this.weapons.setEra(this.eraId);
     this.rippedOpen = true;
     this.stage.applyEra(this.eraId, false);
     this.bat = this.makeBatSprite(this.eraId);
@@ -462,7 +476,7 @@
   };
 
   PlayScene.prototype.startChallengeBeat = function () {
-    if (this.ended) return;
+    if (this.ended || this.waitArt(GB.Assets.eraKeys(this.eraId), this.startChallengeBeat)) return;
     if (this.eraId === 'ny' && !this.rippedOpen) this.ripOpen();
     this.stageBeat = 'challenge'; this.eraChallengeWon = false;
     if (this.weapons) this.weapons.resetAll();
@@ -482,7 +496,7 @@
     this.startBossBeat(!!won);
   };
   PlayScene.prototype.startBossBeat = function (keepFrenzy) {
-    if (this.ended) return;
+    if (this.ended || this.waitArt(GB.Assets.eraKeys(this.eraId).concat(GB.Assets.bossKey(this.eraId)), function () { this.startBossBeat(keepFrenzy); })) return;
     if (this.eraId === 'ny' && !this.rippedOpen) this.ripOpen();
     this.stageBeat = 'boss'; this.bossHazardHits = 0;
     if (!keepFrenzy && this.weapons) this.weapons.resetAll();
@@ -570,7 +584,7 @@
     else if (!this.hasLiveRealBall()) this.spawnServeBall();
   };
   PlayScene.prototype.doEnd = function (win) {
-    if (this._endedScene) return;
+    if (this._endedScene || this.waitArt(['bg-' + (win ? 'asia' : this.eraId)], function () { this.doEnd(win); })) return;
     this._endedScene = true;
     if (win) { this.share = 100; UI.clearedErasAdd(this.eraId); UI.blackoutUnlock(); }
     UI.bestSet(this.score);
@@ -590,6 +604,7 @@
   PlayScene.prototype.switchEra = function (nextId) {
     if (!ERAS[nextId]) return false;
     var era = ERAS[nextId];
+    GB.Look.ensureEra(this, nextId);
     if (this.world) this.world.releaseChains();
     if (this.bosses) this.bosses.clear();
     if (this.challenges) this.challenges.clear();
@@ -614,6 +629,7 @@
     UI.audioPlay('tear', nextId);
     UI.musicSet((nextId === 'ny' && !this.rippedOpen) ? 'classic' : 'wall');
     this.showCallout(era.name.toUpperCase(), '#FFD93D');
+    GB.Assets.eraBegan(nextId);
     return true;
   };
   // Frame, buttons and screen effects of an era
@@ -634,6 +650,7 @@
     if (this.ended || this.tearing) return false;
     var next = nextEraId && ERAS[nextEraId] ? nextEraId : this.nextEraId();
     if (!next || next === this.eraId) return false;
+    if (this.waitArt(GB.Assets.eraKeys(next), function () { this.triggerTear(next); })) return true;
     UI.clearedErasAdd(this.eraId);
     this.tearing = true;
     this.switchEra(next);
@@ -664,9 +681,13 @@
     this.getState();
     return ok;
   };
-  PlayScene.prototype.fireWeapon = function (id) {
+  PlayScene.prototype.useWeapon = function (id) {
+    if (this.waitArt(GB.Assets.eraKeys(this.eraId), function () { this.useWeapon(id); })) return;
     if (this.eraId === 'ny' && !this.rippedOpen) this.ripOpen();
     if (this.weapons) this.weapons.activate(id);
+  };
+  PlayScene.prototype.fireWeapon = function (id) {
+    this.useWeapon(id);
     if (this.world && GB.DROPS[id]) {
       if (id === 'nuclear') { this.world.effects.nuclear = 8.5; this.world.boostBallsNuclear(); }
       if (id === 'link') this.world.clearEnemies('chain');
@@ -709,7 +730,7 @@
     if (realDelta > 0) this.fps = this.fps ? (this.fps * 0.88 + (1000 / Math.max(8, realDelta)) * 0.12) : 60;
 
     if (this.keyLegend) this.keyLegend.update();
-    if (this.paused || this.guideOpen) return;
+    if (this.paused || this.guideOpen || this.holding) return;
 
     if (this._pendingWin) { this._pendingWin = false; this.doEnd(true); return; }
     if (this._pendingEnd) { this._pendingEnd = false; this.doEnd(false); return; }
@@ -877,6 +898,7 @@
     render: { antialias: true, antialiasGL: false, stencil: false, maxLights: 4, maxTextures: 1, skipUnreadyShaders: true, powerPreference: 'high-performance' },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [GB.Scenes.BootScene, GB.Scenes.TitleScene, PlayScene, GB.Scenes.EndScene],
+    audio: { noAudio: true },   // audio.js and music.js make their own sound
     fps: { target: 60 }
   };
   gameRef = new Phaser.Game(gameConfig);

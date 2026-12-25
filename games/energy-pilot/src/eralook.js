@@ -354,7 +354,7 @@
     o.putImageData(img, 0, 0);
     return out;
   }
-  // The light shader takes seconds to compile on a laptop. A pixel drawn with it on the title screen makes the browser
+  // The light shader takes seconds to compile on a laptop. A pixel drawn with it, out of sight, on the title screen makes the browser
   // compile it in the background; until it is ready, or where the browser cannot do that, the bricks stay unlit.
   function canLight(scene) { return scene.renderer.type === Phaser.WEBGL && !!scene.renderer.parallelShaderCompileExtension; }
   function lit(scene, era) {
@@ -365,10 +365,12 @@
   function warmLight(scene) {
     if (!canLight(scene)) return;
     scene.lights.enable().setAmbientColor(0xd0c8d4);
-    var pixel = scene.add.image(GEO.CX, GEO.FY1, 'bricks_asia', brickFrame('asia', { type: 'coal' })).setDisplaySize(1, 1).setAlpha(0.01).setDepth(9).setLighting(true);
+    canvasTex(scene, 'warm', 4, 4, function (ctx, tex) { rect(ctx, 0, 0, 4, 4, '#8080FF'); tex.setDataSource(tex.canvas); });
+    var pixel = scene.add.image(0, 0, 'warm').setLighting(true);
     // Only this one shader may compile late: anything drawn with an unready shader is skipped, and a ball must never be
     var cfg = scene.game.config, off = scene.add.renderTexture(0, 0, 4, 4).setVisible(false);
     cfg.skipUnreadyShaders = true; off.draw(pixel, 2, 2).render(); cfg.skipUnreadyShaders = false;
+    pixel.destroy(); off.destroy();
   }
   function createLights(scene) {
     if (!canLight(scene)) return null;
@@ -469,15 +471,23 @@
     });
   }
 
-  function bake(scene) {
-    GB.EraFrame.bakeProps(scene);
-    ORDER.forEach(function (era) {
-      bakeBricks(scene, era);
+  // An era's textures, in steps short enough for one frame each. A step that has been done costs nothing.
+  var STEPS = [
+    bakeBricks, bakeDrops, bakeFont,
+    function (scene, era) {
       canvasTex(scene, 'ball_' + era, 44, 44, BALL[era]);
       canvasTex(scene, 'bat_' + era, GEO.BAT_W, GEO.BAT_H, function (ctx) { BAT[era](ctx, GEO.BAT_W, GEO.BAT_H); });
-      bakeDrops(scene, era); bakeFont(scene, era); bakeScan(scene, era);
-    });
+      bakeScan(scene, era);
+    }
+  ];
+  function ensureEra(scene, era) { STEPS.forEach(function (step) { step(scene, era); }); }
+  // One step a frame while the title or a card pick is on screen, so that the next era is ready before it starts
+  var ahead = 0;
+  function bakeAhead(scene) {
+    var era = ORDER[Math.floor(ahead / STEPS.length)];
+    if (!era || (era === 'asia' && !scene.textures.exists('bricks'))) return;   // the finale's bricks are painted from that picture
+    STEPS[ahead++ % STEPS.length](scene, era);
   }
 
-  GB.Look = { COL: COL, kit: { rect: rect, poly: poly, disc: disc, light: light, dark: dark, noise: noise, dither: dither, canvasTex: canvasTex }, STYLE: STYLE, bake: bake, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
+  GB.Look = { COL: COL, kit: { rect: rect, poly: poly, disc: disc, light: light, dark: dark, noise: noise, dither: dither, canvasTex: canvasTex }, STYLE: STYLE, ensureEra: ensureEra, bakeAhead: bakeAhead, brickFrame: brickFrame, brickPad: brickPad, aged: aged, lit: lit, warmLight: warmLight, createLights: createLights, text: text, setText: setText, drawPanel: drawPanel, grad: grad, round: round };
 })();

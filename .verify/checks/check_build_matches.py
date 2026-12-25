@@ -8,7 +8,7 @@ sys.path.insert(0, GAME)
 import build
 tmp_dir = os.path.join(ROOT, '_bbassets', 'verify-build'); os.makedirs(tmp_dir, exist_ok=True)
 tmp = os.path.join(tmp_dir, 'index.html')
-build.OUT_HTML = tmp
+build.OUT_HTML, build.WEB_DIR = tmp, os.path.join(tmp_dir, 'web')
 build.build()
 shipped_path = os.path.join(GAME, 'index.html')
 shipped = open(shipped_path, 'rb').read(); fresh = open(tmp, 'rb').read()
@@ -27,5 +27,9 @@ for f in sorted(glob.glob(os.path.join(GAME, 'src', '*.js'))):
 size = os.path.getsize(shipped_path)
 print(f'size_bytes={size} full_byte_identical={shipped == fresh}')
 assert shipped == fresh, 'shipped index.html is not what build.py produces now'
+for d, _, names in os.walk(build.WEB_DIR):
+    for n in names:
+        at = os.path.relpath(os.path.join(d, n), build.WEB_DIR)
+        assert open(os.path.join(d, n), 'rb').read() == open(os.path.join(ROOT, 'docs', 'gridbreaker', at), 'rb').read(), 'served file is not what build.py produces now: ' + at
 assert size <= 9 * 1024 * 1024, 'index.html over 9 MB'
 print('BUILD_MATCH_OK')

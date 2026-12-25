@@ -1,10 +1,13 @@
-"""Bundle Gridbreaker into one self-contained HTML file: games/energy-pilot/index.html.
+"""Bundle Gridbreaker twice from the same sources and art:
+  games/energy-pilot/index.html  one self-contained file, for file:// and the checks
+  docs/gridbreaker/              the page GitHub Pages serves: a small page, Phaser, the game and one file per picture or
+                                 track, so that a phone starts after the title picture and gets the rest behind it
 Enforces:
   - Every games/energy-pilot/src/*.js <= 1000 lines
   - All required Fever Dream art assets in docs/pilot/art/fever/ present (unless --allow-standins)
   - Built games/energy-pilot/index.html <= 9 MB
 """
-import base64, glob, io, json, os, shutil, subprocess, sys, tempfile
+import base64, glob, hashlib, io, json, os, shutil, subprocess, sys, tempfile
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -12,27 +15,14 @@ GAME_DIR = os.path.join(ROOT, 'games', 'energy-pilot')
 SRC_DIR = os.path.join(GAME_DIR, 'src')
 FEVER_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'fever')
 LOCAL_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'local')   # period art: title, backdrops, bosses
-ART_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'look2')
-PC_DIR = os.path.join(ROOT, 'docs', 'pilot', 'art', 'postcards')
-PHASER_JS = os.path.join(ROOT, 'node_modules', 'phaser', 'dist', 'phaser.min.js')
+PHASER_JS = os.path.join(ROOT, 'node_modules', 'phaser', 'dist', 'phaser-arcade-physics.min.js')   # all of Phaser but Matter physics, which the game does not use
 OUT_HTML = os.path.join(GAME_DIR, 'index.html')
+WEB_DIR = os.path.join(ROOT, 'docs', 'gridbreaker')
 
 ERA_IDS = ['ny', 'niagara', 'denmark', 'europe', 'vietnam', 'asia']
 BOSS_IDS = ['baron', 'sturgeon', 'kraken', 'hydra', 'junk', 'dragon']
-LEGACY_LOOK2 = {
-    'dock-ny':      (480, 120, 68),
-    'dock-niagara': (480, 120, 68),
-    'dock-denmark': (480, 120, 68),
-    'dock-europe':  (480, 120, 68),
-    'dock-vietnam': (480, 120, 68),
-    'dock-asia':    (480, 120, 68),
-    'mat-vietnam':  (240, 320, 64),
-    'mat-asia':     (240, 320, 64),
-    'tile-asia':    (192, 192, 64),
-}
-
 SRC_FILES = [
-    'config.js', 'audio.js', 'music.js', 'fireworks.js', 'weapons.js',
+    'config.js', 'assets.js', 'audio.js', 'music.js', 'fireworks.js', 'weapons.js',
     'city.js', 'stages.js', 'bossrig.js', 'bosses.js', 'challenges.js', 'render.js', 'eralook.js', 'eraframe.js', 'debris.js', 'overlays.js',
     'chains.js', 'entities.js', 'scenes.js', 'focus.js', 'cards.js', 'hud.js', 'scoring.js', 'balls.js', 'game.js',
 ]
@@ -232,16 +222,6 @@ def encode_all_art(allow_standins=False):
     if missing:
         print(f'WARN (--allow-standins): missing {len(missing)} fever assets: {", ".join(missing)}')
 
-    # 6. Legacy Field Guide / Dock art (compact WebP so legacy keys stay populated cleanly)
-    for key, (w, h, q) in LEGACY_LOOK2.items():
-        lp = os.path.join(ART_DIR, key + '.png')
-        if os.path.exists(lp):
-            art[key] = encode_img(lp, w, h, q, rgba=False, exact_size=True)
-    for era in ERA_IDS:
-        pcp = os.path.join(PC_DIR, f'postcard-{era}.png')
-        if os.path.exists(pcp):
-            art['postcard-' + era] = encode_img(pcp, 480, 270, 70, rgba=False, exact_size=True)
-
     # Where each local boss is hurt, as fractions of the cropped figure
     manifest = os.path.join(LOCAL_DIR, 'manifest.json')
     files = json.load(open(manifest, encoding='utf-8'))['files'] if os.path.exists(manifest) else []
@@ -267,21 +247,8 @@ def check_src_lines():
         raise RuntimeError('Source file(s) exceed 1000-line cap: ' + ', '.join(over))
 
 
-def build(allow_standins=False):
-    if not os.path.exists(PHASER_JS):
-        raise FileNotFoundError(f'Missing Phaser 4.3 bundle: {PHASER_JS}')
-    check_src_lines()
-    phaser = open(PHASER_JS, encoding='utf-8').read()
-    art, atlases, local_art = encode_all_art(allow_standins=allow_standins)
-    art_json = json.dumps(art, separators=(',', ':'))
-    atlas_json = json.dumps(atlases, separators=(',', ':'))
-
-    parts = []
-    for name in SRC_FILES:
-        p = os.path.join(SRC_DIR, name)
-        parts.append(f'// === {name} ===\n' + open(p, encoding='utf-8').read())
-
-    html = f"""<!DOCTYPE html>
+def page(scripts):
+    return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -296,14 +263,57 @@ canvas{{display:block;touch-action:none;outline:none}}
 </head>
 <body>
 <div id="game" tabindex="0"></div>
-<script>{phaser}</script>
-<script>window.GB=window.GB||{{}};window.GB.ART={art_json};window.GB.ATLAS={atlas_json};window.GB.LOCAL_ART={json.dumps(local_art, separators=(',', ':'))};</script>
-<script>
-{chr(10).join(parts)}
-</script>
+{scripts}
 </body>
 </html>
 """
+
+
+def data_js(art, atlases, local_art):
+    pack = lambda o: json.dumps(o, separators=(',', ':'))
+    return f'window.GB=window.GB||{{}};window.GB.ART={pack(art)};window.GB.ATLAS={pack(atlases)};window.GB.LOCAL_ART={pack(local_art)};'
+
+
+# config.js wantsLandscape() as a media query
+WIDE_MEDIA = '(pointer: fine) and (min-height: 600px) and (min-aspect-ratio: 6/5)'
+
+
+def write_web(phaser, game, art, atlases, local_art):
+    """The served page. The address of each file carries its hash, so a browser never mixes two versions."""
+    files = {}
+
+    def add(name, data):
+        files[name] = data
+        return f'{name}?v={hashlib.sha256(data).hexdigest()[:10]}'
+
+    where = {}
+    for key, uri in art.items():
+        kind, body = uri.split(';base64,')
+        ext = {'data:image/webp': 'webp', 'data:audio/mpeg': 'mp3', 'data:audio/ogg': 'ogg', 'data:audio/wav': 'wav'}[kind]
+        where[key] = add(f'art/{key}.{ext}', base64.b64decode(body))
+    srcs = [add('phaser.js', phaser.encode()), add('game.js', (data_js(where, atlases, local_art) + '\n' + game).encode())]
+    # The title's picture comes down beside the scripts, not after they have run
+    early = [f'<link rel="preload" as="fetch" crossorigin href="{where[key]}" media="{media}">'
+             for key, media in (('title', f'not all and {WIDE_MEDIA}'), ('title-wide', WIDE_MEDIA))]
+    files['index.html'] = page('\n'.join(early + [f'<script src="{s}"></script>' for s in srcs])).encode()
+    os.makedirs(os.path.join(WEB_DIR, 'art'), exist_ok=True)
+    for name, data in files.items():
+        open(os.path.join(WEB_DIR, name), 'wb').write(data)
+    for old in glob.glob(os.path.join(WEB_DIR, 'art', '*')):
+        if f'art/{os.path.basename(old)}' not in files:
+            os.remove(old)
+    print(f'Built {WEB_DIR}: {len(files)} files, {sum(map(len, files.values()))/1024:.1f} KB')
+
+
+def build(allow_standins=False):
+    if not os.path.exists(PHASER_JS):
+        raise FileNotFoundError(f'Missing Phaser 4.3 bundle: {PHASER_JS}')
+    check_src_lines()
+    phaser = open(PHASER_JS, encoding='utf-8').read()
+    art, atlases, local_art = encode_all_art(allow_standins=allow_standins)
+    game = '\n'.join(f'// === {name} ===\n' + open(os.path.join(SRC_DIR, name), encoding='utf-8').read() for name in SRC_FILES)
+
+    html = page(f'<script>{phaser}</script>\n<script>{data_js(art, atlases, local_art)}</script>\n<script>\n{game}\n</script>')
     open(OUT_HTML, 'w', encoding='utf-8', newline='\n').write(html)
     size_bytes = os.path.getsize(OUT_HTML)
     size_mb = size_bytes / (1024 * 1024)
@@ -311,6 +321,7 @@ canvas{{display:block;touch-action:none;outline:none}}
     if size_bytes > MAX_HTML_BYTES:
         print(f'ERROR: exceeds 9 MB limit ({size_mb:.2f} MB)', file=sys.stderr)
         sys.exit(1)
+    write_web(phaser, game, art, atlases, local_art)
 
 
 if __name__ == '__main__':

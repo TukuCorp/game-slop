@@ -140,3 +140,17 @@ Medians of 6 seeds per bat (`check_ball_matters.py 6`). "Before" is the build at
 - [x] GitHub repo renamed from `game-slop`; Pages moved to `https://tukucorp.github.io/grid-breaker/` (Pages does not redirect the old address)
 - [x] Old name replaced in live pages, guides and package files; `docs/archive/` and run records left as history
 - [ ] Licence: not chosen yet
+
+## 2026-12-25 Win hunt: load and run faster, look the same (/coop --full)
+
+Owner: a friend claims a 10x performance win hides in the live game. Test it, ship what measures. Run files in `.coop/win-hunt/`.
+
+### Plan
+- [ ] S0 `bench_gridbreaker.py` (load, frames, live, memory) and `check_same_look.py` (old against new, pixel by pixel)
+- [ ] S1 Drop pictures the game never draws; Phaser without Matter physics
+- [ ] S2 Bake each era when it is needed, not all six before the title
+- [ ] S3 Split web page in `docs/gridbreaker/`: title first, the rest behind it; the single file stays for the checks
+- [ ] S4 Free label, card and past-era textures
+- [ ] S5 Frame time: only what a profile shows
+- [ ] S6 Bad line and hidden tab (`check_bad_line.py`)
+- [ ] Review, verify, merge, push, measure the live page

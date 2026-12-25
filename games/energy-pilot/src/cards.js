@@ -129,11 +129,11 @@
     UI.audioPlay('cards', this.eraId);
     this.getState();
   };
-  P.updatePick = function (dt) { this.cardPick.t += dt; if (this.pickView) this.pickView.update(dt); };
+  P.updatePick = function (dt) { GB.Look.bakeAhead(this); this.cardPick.t += dt; if (this.pickView) this.pickView.update(dt); };
   P.pickReady = function () { return !!this.cardPick && this.cardPick.t >= GUARD; };
   P.chooseCard = function (i) {
     var pick = this.cardPick, o = pick && pick.stage === 'pick' && pick.offers[i];
-    if (!o) return;
+    if (!o || this.holding) return;
     if (this.grantCard(o.id, o.lvl)) { this.closePick(o.id); return; }
     pick.stage = 'swap'; pick.chosen = o; pick.t = 0;
     this.pickView.close();
@@ -143,12 +143,13 @@
   // slot 0 to 4 makes room for the new card, -1 keeps the hand as it is
   P.chooseSwap = function (slot) {
     var pick = this.cardPick;
-    if (!pick || pick.stage !== 'swap' || slot >= this.cards.length) return;
+    if (!pick || this.holding || pick.stage !== 'swap' || slot >= this.cards.length) return;
     if (slot >= 0) { this.cards[slot] = { id: pick.chosen.id, lvl: pick.chosen.lvl }; this.hud.showCards(this.cards); }
     this.closePick(slot >= 0 ? pick.chosen.id : null);
   };
   P.closePick = function (gotId) {
     var next = this.cardPick.next, self = this;
+    if (next && this.waitArt(GB.Assets.eraKeys(this.nextEraId() || this.eraId), function () { self.closePick(gotId); })) return;
     this.pickView.close(); this.pickView = null; this.cardPick = null;
     UI.audioPlay(gotId ? 'cardTake' : 'toggle', this.eraId);
     if (gotId && this.hud) this.cards.forEach(function (c, i) { if (c.id === gotId) self.hud.bump(i, true); });
@@ -273,7 +274,11 @@
         if (step) setFocus(focus < 0 ? (step > 0 ? 0 : cards.length - 1) : (focus + step + cards.length) % cards.length);
         else if ((code === 'Enter' || code === 'NumpadEnter') && focus >= 0) cards[focus].act();
       },
-      close: function () { objs.forEach(function (o) { o.destroy(); }); objs.length = 0; }
+      close: function () {
+        objs.forEach(function (o) { o.destroy(); }); objs.length = 0;
+        // A big face is a megabyte and is hardly ever the same twice; the chips stay for the dock
+        scene.textures.getTextureKeys().forEach(function (k) { if (/^card_.*_(row|tall)_/.test(k)) scene.textures.remove(k); });
+      }
     };
   }
 
