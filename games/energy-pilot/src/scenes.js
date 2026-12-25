@@ -27,7 +27,9 @@
     if (!GB.Render || !GB.Render.makeTextTexture) return null;
     var key = 'txt_' + label + '_' + (++textSeq);
     GB.Render.makeTextTexture(scene, key, text, color || '#FFFFFF', scale || 2, fontKey || 'D57', shadow || null);
-    return scene.add.image(x, y, key).setDepth(55);
+    var img = scene.add.image(x, y, key).setDepth(55);
+    img.once(Phaser.GameObjects.Events.DESTROY, function () { scene.textures.remove(key); });   // each label has a texture of its own
+    return img;
   }
   function makeButton(scene, label, text, x, y, w, h, cb, fill, depth) {
     depth = depth || 50;
@@ -125,14 +127,14 @@
   BootScene.prototype = Object.create(Phaser.Scene.prototype);
   BootScene.prototype.constructor = BootScene;
   BootScene.prototype.preload = function () {
-    try { if (GB.Render && GB.Render.preloadArt) GB.Render.preloadArt(this); } catch (e) {}
+    GB.Assets.preload(this);
+    GB.Look.warmBoot(this);
   };
   BootScene.prototype.create = function () {
-    this.game.config.skipUnreadyShaders = false;   // on at start only so that the light shader can use it, see eralook.js
     try { if (GB.Render && GB.Render.initTextures) GB.Render.initTextures(this); } catch (e) {}
     try { if (GB.Fireworks && GB.Fireworks.ensureTextures) GB.Fireworks.ensureTextures(this); } catch (e) {}
     try { if (GB.Weapons && GB.Weapons.ensureWeaponTextures) GB.Weapons.ensureWeaponTextures(this); } catch (e) {}
-    this.scene.start('TitleScene');
+    GB.Assets.when(['title'], function () { GB.Look.bootWarm(this); this.scene.start('TitleScene'); }.bind(this));
   };
 
   // ==================== TitleScene ====================
@@ -142,7 +144,7 @@
   TitleScene.prototype.create = function () {
     setupCamera(this);
     if (GB._installTestHook) GB._installTestHook();
-    this.guideOpen = false;
+    this.guideOpen = false; this.shown = false;
     this.menuItems = [];
     var self = this, calm = (GB._calmMode != null ? !!GB._calmMode : calmDefault());
     GB._calmMode = calm;
@@ -220,6 +222,8 @@
     if (GB._setLastState) GB._setLastState({ scene: 'TitleScene', calmMode: calm, unlimitedLives: unlimited, muted: audioMuted() });
   };
   TitleScene.prototype.update = function (time, delta) {
+    if (this.shown) GB.Look.bakeAhead(this);
+    else { this.shown = true; GB.Assets.fetchAll(); }
     var dt = Math.min((delta || 16) / 1000, 0.033);
     if (this.titleFw) {
       this.titleFw.update(dt);

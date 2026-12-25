@@ -39,7 +39,7 @@
       var era = ERAS[eraId] || ERAS.ny;
       bgBase.setFillStyle(classicMode ? 0x000000 : hexInt(era.bg, 0x080c18), 1);
 
-      var key = hasTex(scene, 'bg-' + eraId) ? ('bg-' + eraId) : (hasTex(scene, 'field_' + eraId) ? ('field_' + eraId) : null);
+      var key = hasTex(scene, 'bg-' + eraId) ? 'bg-' + eraId : null;   // none in the dark first seconds of a run
       if (!bgImg && key) {
         bgImg = scene.add.image(GEO.CX, 960, key).setDepth(1);
       } else if (bgImg && key) {

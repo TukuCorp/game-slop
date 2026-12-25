@@ -67,16 +67,17 @@
     var gfx = scene.add.graphics().setDepth(35);
     var batGfx = gfx; // Share one Graphics object to save a WebGL batch flush every frame!
     var wkey = 'weapons';   // the weapon pictures of the current era
-    function setEra(era) {
-      wkey = GB.Look.aged(scene, 'weapons', era, 64);
-      [cannonL, cannonR, lanceL, lanceR, boltSp].forEach(function (s) { if (s) s.setTexture(wkey, s.frame.name); });
-    }
     function hasWpnFrame(name) { try { return hasTex(scene, 'weapons') && scene.textures.get('weapons').has(name); } catch (e) { return false; } }
-    var cannonL = hasWpnFrame('cannon-left') ? scene.add.image(0, 0, wkey, 'cannon-left').setDisplaySize(54, 60).setDepth(36).setVisible(false) : null;
-    var cannonR = hasWpnFrame('cannon-right') ? scene.add.image(0, 0, wkey, 'cannon-right').setDisplaySize(54, 60).setDepth(36).setVisible(false) : null;
-    var lanceL = hasWpnFrame('lance') ? scene.add.image(0, 0, wkey, 'lance').setDisplaySize(44, 52).setDepth(36).setVisible(false) : null;
-    var lanceR = hasWpnFrame('lance') ? scene.add.image(0, 0, wkey, 'lance').setDisplaySize(44, 52).setDepth(36).setVisible(false) : null;
-    var boltSp = hasWpnFrame('bolt') ? scene.add.image(0, 0, wkey, 'bolt').setDisplaySize(64, 72).setDepth(36).setVisible(false) : null;
+    var cannonL = null, cannonR = null, lanceL = null, lanceR = null, boltSp = null;
+    function sprite(frame, w, h) { return scene.add.image(0, 0, wkey, frame).setDisplaySize(w, h).setDepth(36).setVisible(false); }
+    function setEra(era) {
+      if (!hasTex(scene, 'weapons')) return;   // only before the first weapon can be caught, see PlayScene.ripOpen
+      wkey = GB.Look.aged(scene, 'weapons', era, 64);
+      if (!cannonL) {
+        cannonL = sprite('cannon-left', 54, 60); cannonR = sprite('cannon-right', 54, 60);
+        lanceL = sprite('lance', 44, 52); lanceR = sprite('lance', 44, 52); boltSp = sprite('bolt', 64, 72);
+      } else [cannonL, cannonR, lanceL, lanceR, boltSp].forEach(function (s) { s.setTexture(wkey, s.frame.name); });
+    }
     var boltFlashTimer = 0;
     var shells = [];
     var SHELL_FRAMES = ['shell-peony', 'shell-willow', 'shell-ring', 'shell-crackle', 'shell-comet'];

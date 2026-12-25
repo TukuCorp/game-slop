@@ -140,3 +140,35 @@ Medians of 6 seeds per bat (`check_ball_matters.py 6`). "Before" is the build at
 - [x] GitHub repo renamed from `game-slop`; Pages moved to `https://tukucorp.github.io/grid-breaker/` (Pages does not redirect the old address)
 - [x] Old name replaced in live pages, guides and package files; `docs/archive/` and run records left as history
 - [ ] Licence: not chosen yet
+
+## 2026-12-25 Win hunt: load and run faster, look the same (/coop --full)
+
+Owner: a friend claims a 10x performance win hides in the live game. Test it, ship what measures. Run files in `.coop/win-hunt/`.
+
+### Plan
+- [x] S0 `bench_gridbreaker.py` (load, frames, live, memory) and `check_same_look.py` (old against new, pixel by pixel)
+- [x] S1 Drop pictures the game never draws; Phaser without Matter physics
+- [x] S2 Bake each era when it is needed, not all six before the title
+- [x] S3 Split web page in `docs/gridbreaker/`: title first, the rest behind it; the single file stays for the checks
+- [x] S4 Free label, card and past-era textures
+- [x] S5 Frame time: only what a profile shows
+- [x] S6 Bad line and hidden tab (`check_bad_line.py`)
+- [x] Review (2 rounds), verify, merge, push; the live page is measured after the push, see the report
+
+### Results
+Same script before and after, phone = slow 4G and a 4x slower processor.
+
+| | Old | New |
+|---|---|---|
+| Phone: title up | 44-49 s | 11.0-11.2 s |
+| Phone: playing | 45-52 s | 12.5-12.8 s |
+| Phone: downloaded before play | 5,422 KB | 705 KB |
+| Desktop: title up | 2.4-4.6 s | 0.8-1.1 s |
+| Texture memory after 3 runs | 92 MB | 40 MB |
+| Frame time, old and new in turns | 1 | 5-9 % shorter |
+
+- The 10x is not there: 4x on load time, 7.7x on the first download. What is left is Phaser itself (378 KB, about 2.7 s of phone processor time); a smaller bundle needs a build tool, so that is parked.
+- Look: 48 pictures (six eras, both layouts) without a differing pixel; a changed HUD colour makes the check fail.
+- `python -I -X utf8 ~/.claude/skills/verify/scripts/verify_run.py .verify/win-hunt.json --independence inline` -> `VERDICT: verified` (6 of 6). A second agent ran all checks, a touch bot and a keyboard bot won the game.
+- Failing before and after: `check_breakout_look.py` (looks for a sentence the brief no longer has), `check_ball_matters.py` (pacing limits), `test_game.py` S1/A6 (30 fps at 4x slower).
+- Open: not tried on a real phone.

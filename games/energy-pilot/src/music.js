@@ -29,7 +29,7 @@
         el.loop = true;
         el.preload = 'none';
         el.volume = muted ? 0 : BASE_VOL;
-        el.src = art[k];
+        if (GB.Assets.music(k)) el.src = GB.Assets.music(k);
         tracks[k] = el;
       } catch (e) {}
     });
@@ -102,7 +102,7 @@
   }
 
   function applyPlayback() {
-    if (!playing || muted || currentIntensity === 'classic') {
+    if (!playing || muted || document.hidden || currentIntensity === 'classic') {
       stopAllAudio();
       return;
     }
@@ -117,6 +117,10 @@
     activeKey = key;
     var el = tracks[key];
     if (!el) return;
+    if (!el.src) {
+      if (!GB.Assets.music(key)) { if (!el.waiting) { el.waiting = true; GB.Assets.when([key], function () { el.waiting = false; applyPlayback(); }); } return; }
+      el.src = GB.Assets.music(key);
+    }
     try {
       el.volume = muted ? 0 : (currentIntensity === 'boss' || currentIntensity === 'frenzy' ? 0.34 : BASE_VOL);
       el.playbackRate = currentIntensity === 'frenzy' ? 1.08 : (currentIntensity === 'boss' ? 1.04 : 1.0);
@@ -154,6 +158,12 @@
   function isMuted() { return muted; }
   function isPlaying() { return playing && !muted && currentIntensity !== 'classic'; }
   function getTrackCount() { discoverTracks(); return trackOrder.length; }
+
+  // A page nobody looks at plays nothing: the game stands still there, and phones would keep the music going
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopAllAudio();
+    else if (unlocked && playing) applyPlayback();
+  });
 
   GB.Music = {
     unlock: unlock,

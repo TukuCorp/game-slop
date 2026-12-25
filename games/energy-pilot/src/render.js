@@ -144,21 +144,6 @@
     }
   }
 
-  // Fallback painted field textures if bg-<era> isn't loaded yet
-  function drawField(ctx, era) {
-    var W = 1008, H = 1456;
-    var e = GB.ERAS[era] || GB.ERAS.ny;
-    var c0 = e.bg || '#080C18';
-    var c1 = (e.palette && e.palette[2]) || '#38B6FF';
-    var c2 = (e.palette && e.palette[3]) || '#FF7B29';
-    vGrad(ctx, 0, 0, W, H, [shade(c1, 0.72), c0, shade(c2, 0.76)]);
-    // Subtle architectural grid lines
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-    ctx.lineWidth = 2;
-    for (var y = 0; y < H; y += 96) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    for (var x = 0; x < W; x += 96) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  }
-
   function drawSmog(ctx) {
     var blobs = [[44, 50, 36], [86, 38, 46], [132, 46, 42], [178, 54, 36], [104, 62, 48]];
     for (var i = 0; i < blobs.length; i++) {
@@ -204,36 +189,13 @@
     return tex;
   }
 
-  // Called in BootScene.preload() so Phaser decodes all embedded data URIs cleanly before TitleScene!
-  function preloadArt(scene) {
-    var art = GB.ART || {};
-    var atlases = GB.ATLAS || {};
-    Object.keys(art).forEach(function (key) {
-      if (!art[key] || typeof art[key] !== 'string') return;
-      if (key.indexOf('music-') === 0) return;
-      // Two compositions per picture: load only the one this layout shows, always under the plain name
-      var wide = /-wide$/.test(key), name = key.replace(/-wide$/, '');
-      if (wide ? !GB.GEO.LAND : (GB.GEO.LAND && art[key + '-wide'])) return;
-      if (scene.textures.exists(name)) return;
-      if (atlases[key]) {
-        try { scene.load.atlas(key, art[key], atlases[key]); } catch (e) {}
-      } else {
-        try { scene.load.image(name, art[key]); } catch (e) {}
-      }
-    });
-  }
-
   function initTextures(scene) {
     if (!scene || !scene.textures || !scene.textures.createCanvas) return;
-    GB.ERA_ORDER.forEach(function (era) {
-      makeTex(scene, 'field_' + era, 504, 728, function (ctx) { ctx.save(); ctx.scale(0.5, 0.5); drawField(ctx, era); ctx.restore(); });
-    });
     makeTex(scene, 'enemy_smog', 224, 96, drawSmog);
     makeTex(scene, 'enemy_train', 144, 120, drawTrain);
     makeTex(scene, 'enemy_slick', 224, 36, drawSlick);
     makeTex(scene, 'enemy_chain', 1008, 36, drawChain);
-
-    GB.Look.bake(scene);
+    GB.EraFrame.bakeProps(scene);
   }
 
   function makeTextTexture(scene, key, text, color, scale, fontKey, shadowCol) {
@@ -291,7 +253,6 @@
   }
 
   GB.Render = {
-    preloadArt: preloadArt,
     initTextures: initTextures,
     drawBitmapText: drawBitmapText,
     makeTextTexture: makeTextTexture,

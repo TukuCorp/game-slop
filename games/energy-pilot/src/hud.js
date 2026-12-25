@@ -26,17 +26,18 @@
     live.score = say(L, 66, '0', 62, 0xffffff, 0);
     say(L, 24, 'SCORE', 32, 0xc8d4e8, 0);
     live.surgeLabel = say(L, 122, 'SURGE', 26, 0xc8d4e8, 0);
-    live.pips = [0, 1, 2].map(function (i) { return rectAt(L + i * 40, 150, 32, 16, 0x39435a, 52); });
+    // Boxes on 51, letters from 52 up: each change between the two costs a draw call
+    live.pips = [0, 1, 2].map(function (i) { return rectAt(L + i * 40, 150, 32, 16, 0x39435a, 51); });
     live.reserve = say(L + 130, 150, '', 26, 0xffd93d, 0);
     say(R, 24, 'LIVES', 32, 0xc8d4e8, 1);
-    live.lives = [0, 1, 2, 3, 4].map(function (i) { return rectAt(R - 54 - i * 64, 62, 54, 16, 0xffffff, 52); });
+    live.lives = [0, 1, 2, 3, 4].map(function (i) { return rectAt(R - 54 - i * 64, 62, 54, 16, 0xffffff, 51); });
     live.inf = say(R, 62, 'NO LIMIT', 34, 0x22c55e, 1);
     live.beat = say(R, 108, '', 34, 0xffffff, 1);
     live.mode = say(R, 148, '', 26, 0xc8d4e8, 1);
 
     live.demand = say(CX, 24, '', 32, 0xffffff, 0.5);
     rectAt(barX - 5, 60, barW + 10, 40, 0x000000, 51).setStrokeStyle(3, 0xffffff, 0.9);
-    live.fill = rectAt(barX, 60, 1, 30, 0x22c55e, 52);
+    live.fill = rectAt(barX, 60, 1, 30, 0x22c55e, 51);
     live.banked = say(CX, 61, '', 36, 0xffffff, 0.5, 53);
     var boxW = GEO.LAND ? 300 : 200;
     live.mwBox = rectAt(CX - 24 - boxW, 126, boxW, 62, MW, 51);

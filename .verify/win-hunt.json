@@ -1,0 +1,40 @@
+{
+  "task": "load faster, look and play the same",
+  "claims": [
+    {
+      "id": "loads-fast",
+      "claim": "on slow 4G with a phone-speed processor the title is up within 20 s (48.7 s before) after under 1000 KB (5422 KB before), without page errors",
+      "run": "python -X utf8 .verify/checks/bench_gridbreaker.py docs/gridbreaker load _bbassets/bench-load.json && python -X utf8 -c \"import json; d=json.load(open('_bbassets/bench-load.json'))['load']['phone_slow4g']; print(d); assert d['title_ms']<20000 and d['kb_at_play']<1000 and not d['errors']; print('LOAD_OK')\"",
+      "expect_output": "LOAD_OK"
+    },
+    {
+      "id": "same-look-web",
+      "claim": "the served page draws title, guide, six eras (wall, fight, boss), card pick and both end screens like build 02d5880, in portrait and landscape",
+      "run": "mkdir -p _bbassets/base-02d5880 && git show 02d5880:docs/gridbreaker/index.html > _bbassets/base-02d5880/index.html && python -X utf8 .verify/checks/check_same_look.py _bbassets/base-02d5880 docs/gridbreaker _bbassets/look-web",
+      "expect_output": "PASS"
+    },
+    {
+      "id": "same-look-file",
+      "claim": "the single-file game draws the same scenes like build 02d5880",
+      "run": "mkdir -p _bbassets/base-02d5880 && git show 02d5880:docs/gridbreaker/index.html > _bbassets/base-02d5880/index.html && python -X utf8 .verify/checks/check_same_look.py _bbassets/base-02d5880 games/energy-pilot _bbassets/look-file",
+      "expect_output": "PASS"
+    },
+    {
+      "id": "bad-line",
+      "claim": "the run waits when a picture is missing, goes on by itself when the line is back, and music stops in a hidden page",
+      "run": "python -X utf8 .verify/checks/check_bad_line.py",
+      "expect_output": "BAD_LINE_OK"
+    },
+    {
+      "id": "plays-the-same",
+      "claim": "scoring, ball edge cases, menus, title and drops still pass on the single file",
+      "run": "printf '%s\\n' check_menus check_ball_edges check_scoring check_title_clear check_drops | xargs -P 2 -I{} python -X utf8 .verify/checks/{}.py"
+    },
+    {
+      "id": "shipped-is-built",
+      "claim": "both outputs are what build.py writes now, and the served folder is the tested single file in pieces",
+      "run": "python -X utf8 .verify/checks/check_build_matches.py && python -X utf8 .verify/checks/check_deploy_copy.py",
+      "expect_output": "DEPLOY_COPY_OK"
+    }
+  ]
+}

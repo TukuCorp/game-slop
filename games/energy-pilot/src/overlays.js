@@ -110,6 +110,7 @@
     var DEPTH = 110;   // above the pause menu (90 to 98)
     makeRect(scene, objects, GEO.CX, 960, GEO.W, GEO.H, 0x090b12, 0.96, DEPTH).setInteractive();   // stops clicks reaching what is below
     var cols = GEO.LAND ? 4 : 2, cellW = GEO.LAND ? 620 : 490;
+    GB.Look.ensureEra(scene, 'ny');
     makeText(scene, objects, 'guide_title', 'FIELD GUIDE', '#FFD93D', 4, GEO.CX, 82, DEPTH + 1);
 
     // Two groups, same capsules as on the field: catch the green round ones, dodge the red spiked ones.
